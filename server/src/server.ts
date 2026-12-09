@@ -208,6 +208,13 @@ export function createHandler(app: App, routes: Routes): (req: IncomingMessage, 
       const url = URL.parse(req.url ?? '/', 'http://local');
       if (!url || url.host !== 'local') throw new HttpError(400, 'Bad address.', 'bad_address');
       const method = req.method ?? 'GET';
+      if (url.pathname.startsWith('/dev-idp/')) {
+        // The pretend sign-in provider exists only when the owner switches it on, on this computer (the settings refuse it anywhere else).
+        if (!app.cfg.social.devIdp) throw new HttpError(404, 'Not found.', 'not_found');
+        routeName = 'dev-idp';
+        status = 200;
+        return await (await import('./social/devIdp.ts')).devIdp(app, req, res, url);
+      }
       if (!url.pathname.startsWith(API)) {
         routeName = 'static';
         if (method !== 'GET' && method !== 'HEAD') throw new HttpError(405, 'Not allowed.', 'method');
@@ -219,13 +226,14 @@ export function createHandler(app: App, routes: Routes): (req: IncomingMessage, 
         throw new HttpError(429, 'Too many requests. Wait a minute.', 'rate_limited', {
           retry_after: app.limiter.retryAfter(`api:${ip}`, 60_000),
         });
-      if (method !== 'GET' && method !== 'HEAD') {
+      const m = routes.match(method === 'HEAD' ? 'GET' : method, url.pathname);
+      // A post from another site is refused, except to the one address that is meant to receive it (Apple's sign-in answer).
+      if (method !== 'GET' && method !== 'HEAD' && !(m && m !== 'method' && m.route.crossSite)) {
         const site = req.headers['sec-fetch-site'];
         if (typeof site === 'string' && !['same-origin', 'none'].includes(site)) throw new HttpError(403, 'Request refused.', 'cross_site');
         const origin = req.headers.origin;
         if (typeof origin === 'string' && origin !== app.cfg.origin) throw new HttpError(403, 'Request refused.', 'cross_site');
       }
-      const m = routes.match(method === 'HEAD' ? 'GET' : method, url.pathname);
       if (m === null) throw new HttpError(404, 'Not found.', 'not_found');
       if (m === 'method') throw new HttpError(405, 'Not allowed.', 'method');
       routeName = m.route.name;

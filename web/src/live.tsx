@@ -13,6 +13,8 @@ export interface LiveField {
   auto?: string;
   /** the cursor starts in this field (the boards draw the first field this way) */
   focus?: boolean;
+  /** shown and copied but not typed into (the address of an account that is being joined) */
+  readOnly?: boolean;
   /** the words shown under the field when something is wrong */
   error?: string;
   /** a number that goes up each time the field must shake and take the cursor back (a wrong password) */
@@ -81,6 +83,7 @@ function LiveInput({ label, f, el, form, patch }: { label: string; f: LiveField;
                 type={f.type === 'password' && show ? 'text' : (f.type ?? 'text')}
                 value={f.value}
                 placeholder={sample}
+                readOnly={f.readOnly}
                 onChange={(e) => f.set(e.target.value)}
                 autoComplete={f.auto}
                 autoFocus={f.focus}

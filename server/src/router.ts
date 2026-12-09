@@ -37,6 +37,8 @@ export interface RouteDef {
   guard: Guard;
   passive: boolean;
   raw: boolean;
+  /** Another site may post to it (Apple's form post). Everything else refuses cross-site posts. */
+  crossSite: boolean;
   /** Runs the handler. Throws HttpError for refusals. The return value is already checked against the answer schema. */
   exec(c: PubCtx | Ctx): Promise<unknown>;
 }
@@ -66,7 +68,11 @@ export class Routes {
     return readJson(c.req, schema);
   }
   /** A call that needs no sign-in. Use sparingly: sign-in, sign-up, the public pages. */
-  pub<E extends Endpoint>(e: E, run: (c: PubCtx, input: In<E>) => Promise<Out<E>>, opts: { raw?: boolean } = {}): void {
+  pub<E extends Endpoint>(
+    e: E,
+    run: (c: PubCtx, input: In<E>) => Promise<Out<E>>,
+    opts: { raw?: boolean; crossSite?: boolean } = {},
+  ): void {
     const { regex, keys } = compile(e.path);
     this.list.push({
       name: this.nameOf(e),
@@ -77,6 +83,7 @@ export class Routes {
       guard: { public: true },
       passive: false,
       raw: opts.raw ?? false,
+      crossSite: opts.crossSite ?? false,
       exec: async (c) => e.out.parse(await run(c, await this.input<E['in']>(e.method, e.in, c, opts.raw ?? false))),
     });
   }
@@ -91,6 +98,7 @@ export class Routes {
       guard: opts.guard,
       passive: opts.passive ?? false,
       raw: opts.raw ?? false,
+      crossSite: false,
       exec: async (c) => {
         if (!('user' in c)) throw new HttpError(500, 'Something went wrong on our side.', 'server');
         return e.out.parse(await run(c, await this.input<E['in']>(e.method, e.in, c, opts.raw ?? false)));

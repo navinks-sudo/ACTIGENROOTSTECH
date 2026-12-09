@@ -45,7 +45,7 @@ try {
     page.until("document.querySelector('.fr, .lp') && !document.querySelector('[role=status][aria-label=Loading]')", 'a page', 10000);
   const notConnected = async (what: string): Promise<boolean> => {
     await page
-      .until("document.body.innerText.includes('Not connected')", `a "Not connected" notice for ${what}`, 3000)
+      .until(`document.body.innerText.includes(${JSON.stringify(`Not connected: ${what}`)})`, `a "Not connected" notice for ${what}`, 3000)
       .catch(() => undefined);
     return (await page.text()).includes(`Not connected: ${what}`);
   };

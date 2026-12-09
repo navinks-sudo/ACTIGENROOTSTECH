@@ -56,6 +56,10 @@ const deviceName = (ua: string): string => {
   return `${browser} on ${os}`;
 };
 
+/** True when this person must pass the second step before the session is fully open: they have it on, it is required of them, or they are an Admin or Support and the server requires it of those roles. */
+export const needsSecondStep = (app: App, u: { mfa_enabled: number; mfa_required: number; role: string }): boolean =>
+  !!u.mfa_enabled || !!u.mfa_required || (app.cfg.adminMfa && (u.role === 'Admin' || u.role === 'Support'));
+
 /** A new session always gets a new token (rotation): the old cookie is never reused after sign-in or a change of role. */
 export function startSession(
   app: App,

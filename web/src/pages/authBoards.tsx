@@ -4,6 +4,7 @@
 // board draws it, and its button shows a plain "Not connected" notice.
 import { useEffect, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
 import { auth } from '../../../shared/contract/auth.ts';
+import { Provider, social } from '../../../shared/contract/social.ts';
 import { boards, type Board } from '../../../shared/contract/boards.ts';
 import { call } from '../api.ts';
 import { hasCls, kids, Node, parseStyle, textOf, Tree, type El, type Patch } from '../canvasView.tsx';
@@ -14,6 +15,7 @@ import { navigate, useRoute } from '../router.tsx';
 import { useSession } from '../session.tsx';
 import { ErrorState, Skeleton, msg, useData, useToast } from '../ui.tsx';
 import { FilmPanel, LogoFilm } from './logoFilm.tsx';
+import { socialNotice } from './socialNotice.ts';
 
 /** True on a phone-sized window; the boards have a separate phone version of sign-in and of the landing page. */
 function useNarrow(): boolean {
@@ -38,7 +40,7 @@ function Bare({ b, patch }: { b: Board; patch: Patch }): ReactNode {
   );
 }
 /** The look the owner approved for every sign-in screen: the logo film on the left, the board's own form on the right. Fields, steps and wording are the board's. */
-function Split({ children }: { children: ReactNode }): ReactNode {
+export function Split({ children }: { children: ReactNode }): ReactNode {
   return (
     <div className="fr as">
       <FilmPanel />
@@ -47,7 +49,7 @@ function Split({ children }: { children: ReactNode }): ReactNode {
   );
 }
 
-function OpenBoard({ id, patch }: { id: string; patch: Patch }): ReactNode {
+export function OpenBoard({ id, patch }: { id: string; patch: Patch }): ReactNode {
   const q = useData(() => call(boards.open, {}, { id }), `open-${id}`);
   if (q.status === 'error' && q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
   const b = q.data;
@@ -87,7 +89,7 @@ function OpenBoard({ id, patch }: { id: string; patch: Patch }): ReactNode {
 }
 
 /** Runs one request for a form: busy while it works, the plain words of the failure when it does not. */
-function useRun(): { busy: boolean; error: string; fails: number; run: (f: () => Promise<void>) => (e?: SyntheticEvent) => void } {
+export function useRun(): { busy: boolean; error: string; fails: number; run: (f: () => Promise<void>) => (e?: SyntheticEvent) => void } {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fails, setFails] = useState(0);
@@ -108,7 +110,7 @@ function useRun(): { busy: boolean; error: string; fails: number; run: (f: () =>
     },
   };
 }
-const Problem = ({ text }: { text: string }): ReactNode =>
+export const Problem = ({ text }: { text: string }): ReactNode =>
   text ? (
     <div className="ban err" role="alert">
       {text}
@@ -116,13 +118,28 @@ const Problem = ({ text }: { text: string }): ReactNode =>
   ) : null;
 
 /** The button the board draws for something that cannot work here: it shows a plain notice. */
-function useNotConnected(): (what: string) => () => void {
+export function useNotConnected(): (what: string) => () => void {
   const toast = useToast();
   return (what) => () => toast(`Not connected: ${what}.`);
 }
 const SOCIAL = ['Google', 'Microsoft', 'Apple', 'Facebook'];
-const social = (nc: (what: string) => () => void): NonNullable<Live['act']> =>
-  Object.fromEntries(SOCIAL.map((n) => [`${n === 'Facebook' ? 'f' : n[0]}${n}`, { onClick: nc(`${n} sign-in`) }]));
+/** The four social buttons. A provider that is switched on sends the browser out to sign in; one that is not says so plainly. */
+function useSocialActs(): NonNullable<Live['act']> {
+  const nc = useNotConnected();
+  return Object.fromEntries(
+    SOCIAL.map((n) => {
+      const p = Provider.parse(n.toLowerCase());
+      // asked at the moment of the click, so it is always the server's answer now
+      const click = (): void => {
+        call(social.providers).then(
+          (on) => (on[p] ? window.location.assign(`/api/auth/social/${p}/start`) : nc(`${n} sign-in`)()),
+          () => nc(`${n} sign-in`)(),
+        );
+      };
+      return [`${n === 'Facebook' ? 'f' : n[0]}${n}`, { onClick: click }];
+    }),
+  );
+}
 
 /** Puts the failure words just above a button of the board. */
 const above =
@@ -144,6 +161,7 @@ export function SignIn(): ReactNode {
   const { query } = useRoute();
   const narrow = useNarrow();
   const nc = useNotConnected();
+  const acts = useSocialActs();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const r = useRun();
@@ -165,14 +183,14 @@ export function SignIn(): ReactNode {
       'Forgot your password?': { to: '/forgot' },
       'Sign in with a passkey': { onClick: nc('passkey') },
       Passkey: { onClick: nc('passkey') },
-      ...social(nc),
+      ...acts,
       'Single sign-on for your organisation': { to: '/signin/sso' },
     },
   });
   return (
     <>
       <form id="signin" onSubmit={go} />
-      <OpenBoard id={narrow ? 'S2-07' : 'S2-01'} patch={base} />
+      <OpenBoard id={narrow ? 'S2-07' : 'S2-01'} patch={above('Sign in', socialNotice(query), base)} />
     </>
   );
 }
@@ -209,7 +227,7 @@ const strength = (pw: string): number => {
   return Math.max(1, Math.min(4, s));
 };
 const BAR = ['', 'Weak', 'Fair', 'Good', 'Strong'];
-const deep = (el: El, pred: (e: El) => boolean): El | undefined => {
+export const deep = (el: El, pred: (e: El) => boolean): El | undefined => {
   if (pred(el)) return el;
   for (const k of kids(el)) {
     const f = deep(k, pred);
@@ -217,11 +235,12 @@ const deep = (el: El, pred: (e: El) => boolean): El | undefined => {
   }
   return undefined;
 };
-const styleOf = (el: El): CSSProperties => parseStyle(el.a?.style ?? '');
+export const styleOf = (el: El): CSSProperties => parseStyle(el.a?.style ?? '');
 
 /** S2-03 (one person) and S2-04 (an organisation): real fields; the account cannot be made without e-mail, so the button says so. */
 export function SignUp({ org }: { org: boolean }): ReactNode {
   const nc = useNotConnected();
+  const acts = useSocialActs();
   const { query } = useRoute();
   const kind = org ? (query.get('type') === 'archives' ? 'Archives' : 'Enterprise') : 'Individual';
   const [name, setName] = useState('');
@@ -315,7 +334,7 @@ export function SignUp({ org }: { org: boolean }): ReactNode {
         'Organisation name': { value: company, set: setCompany, auto: 'organization' },
         Password: { value: pw, set: setPw, type: 'password', auto: 'new-password' },
       },
-      act: { 'Sign in': { to: '/signin' }, 'Create account': { submit: true }, ...social(nc) },
+      act: { 'Sign in': { to: '/signin' }, 'Create account': { submit: true }, ...acts },
     },
     extra,
   );

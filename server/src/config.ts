@@ -33,7 +33,31 @@ const Env = z.object({
   // Admins and platform staff must use a second step. On by default in production; local and test runs can leave it off.
   ACTIGEN_ADMIN_MFA: flag.optional(),
   ACTIGEN_DISK_ALERT_MB: int(1, 10_000_000).default(2048),
+  // Social sign-in. A provider is on only when all of its settings are filled. Left empty, its button says "Not connected".
+  ACTIGEN_GOOGLE_CLIENT_ID: z.string().default(''),
+  ACTIGEN_GOOGLE_CLIENT_SECRET: z.string().default(''),
+  ACTIGEN_MICROSOFT_CLIENT_ID: z.string().default(''),
+  ACTIGEN_MICROSOFT_CLIENT_SECRET: z.string().default(''),
+  ACTIGEN_MICROSOFT_TENANT: z.string().default('common'),
+  ACTIGEN_APPLE_CLIENT_ID: z.string().default(''),
+  ACTIGEN_APPLE_TEAM_ID: z.string().default(''),
+  ACTIGEN_APPLE_KEY_ID: z.string().default(''),
+  ACTIGEN_APPLE_PRIVATE_KEY: z.string().default(''),
+  ACTIGEN_FACEBOOK_APP_ID: z.string().default(''),
+  ACTIGEN_FACEBOOK_APP_SECRET: z.string().default(''),
+  // Facebook does not say whether an e-mail is confirmed. Leave 0 unless you have checked, at setup, that you accept its e-mails as confirmed.
+  ACTIGEN_FACEBOOK_EMAIL_TRUSTED: flag.default(false),
+  // 1 turns on a pretend sign-in provider on this computer for trying the whole path. Refused in production and off a loopback address.
+  ACTIGEN_DEV_IDP: flag.default(false),
 });
+
+export interface SocialConfig {
+  google: { id: string; secret: string } | null;
+  microsoft: { id: string; secret: string; tenant: string } | null;
+  apple: { id: string; team: string; key: string; privateKey: string } | null;
+  facebook: { id: string; secret: string; emailTrusted: boolean } | null;
+  devIdp: boolean;
+}
 
 export interface Config {
   env: 'local' | 'test' | 'production';
@@ -61,6 +85,7 @@ export interface Config {
   aiEngine: 'none';
   diskAlertBytes: number;
   adminMfa: boolean;
+  social: SocialConfig;
 }
 
 /** Reads and checks every setting once. Anything wrong stops the server at start-up with a plain message (never prints values). */
@@ -80,7 +105,40 @@ export function loadConfig(env: NodeJS.ProcessEnv, root = resolve(import.meta.di
     throw new Error('Settings are not valid:\n  ACTIGEN_PUBLIC_ORIGIN is required in production');
   if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_COOKIE_SECURE)
     throw new Error('Settings are not valid:\n  production needs secure cookies');
+  if (e.ACTIGEN_DEV_IDP && (e.ACTIGEN_ENV === 'production' || !loopback))
+    throw new Error('Settings are not valid:\n  ACTIGEN_DEV_IDP is allowed only on a loopback address, never in production');
+  const on = (...v: string[]): boolean => v.every((x) => x.trim() !== '');
+  const social: SocialConfig = {
+    google: on(e.ACTIGEN_GOOGLE_CLIENT_ID, e.ACTIGEN_GOOGLE_CLIENT_SECRET)
+      ? { id: e.ACTIGEN_GOOGLE_CLIENT_ID.trim(), secret: e.ACTIGEN_GOOGLE_CLIENT_SECRET.trim() }
+      : null,
+    microsoft: on(e.ACTIGEN_MICROSOFT_CLIENT_ID, e.ACTIGEN_MICROSOFT_CLIENT_SECRET)
+      ? {
+          id: e.ACTIGEN_MICROSOFT_CLIENT_ID.trim(),
+          secret: e.ACTIGEN_MICROSOFT_CLIENT_SECRET.trim(),
+          tenant: e.ACTIGEN_MICROSOFT_TENANT.trim() || 'common',
+        }
+      : null,
+    apple: on(e.ACTIGEN_APPLE_CLIENT_ID, e.ACTIGEN_APPLE_TEAM_ID, e.ACTIGEN_APPLE_KEY_ID, e.ACTIGEN_APPLE_PRIVATE_KEY)
+      ? {
+          id: e.ACTIGEN_APPLE_CLIENT_ID.trim(),
+          team: e.ACTIGEN_APPLE_TEAM_ID.trim(),
+          key: e.ACTIGEN_APPLE_KEY_ID.trim(),
+          // a key kept on one line in a settings file has its line breaks written as \n
+          privateKey: e.ACTIGEN_APPLE_PRIVATE_KEY.replaceAll('\\n', '\n'),
+        }
+      : null,
+    facebook: on(e.ACTIGEN_FACEBOOK_APP_ID, e.ACTIGEN_FACEBOOK_APP_SECRET)
+      ? {
+          id: e.ACTIGEN_FACEBOOK_APP_ID.trim(),
+          secret: e.ACTIGEN_FACEBOOK_APP_SECRET.trim(),
+          emailTrusted: e.ACTIGEN_FACEBOOK_EMAIL_TRUSTED,
+        }
+      : null,
+    devIdp: e.ACTIGEN_DEV_IDP,
+  };
   return {
+    social,
     env: e.ACTIGEN_ENV,
     dataKey,
     host: e.ACTIGEN_HOST,

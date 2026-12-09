@@ -5,6 +5,7 @@ import { AllFeatures, AreaPage, HomePage } from './pages/home.tsx';
 import { FeaturePage } from './pages/feature.tsx';
 import { AddPage } from './pages/addAnything.tsx';
 import { Landing } from './pages/landing.tsx';
+import { FirstRun, SettingsBoard, SocialStep } from './pages/socialStep.tsx';
 import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
 import { BOARD_ROUTES } from './boardRoutes.ts';
 import { navigate, match, useRoute } from './router.tsx';
@@ -37,6 +38,7 @@ function Routes(): ReactNode {
   if (path === '/' || path === '/app') return <Redirect to="/app/home" />;
   if (path === '/app/home') return <HomePage />;
   if (path === '/app/add') return <AddPage />;
+  if (path === '/app/settings') return <SettingsBoard />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
   if (path === '/app/features') return <AllFeatures />;
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? ''))
@@ -68,7 +70,7 @@ const Redirect = ({ to }: { to: string }): ReactNode => {
 /** The pages that explain the sign-in (first run, who lands where, the motion sheets) have no menus and open to anyone: they are only sample words. */
 const bareBoard = (path: string): string | undefined =>
   BOARD_ROUTES.find(([p, id, sh]) => sh === 'bare' && /^(S3-|S1-03$|S2-06$|S2-08$|S4-3[56]$)/.test(id) && match(p, path))?.[1];
-const PUBLIC_PAGES = ['/pricing', '/signin', '/signin/sso', '/signup', '/signup/organisation', '/forgot', '/guest'];
+const PUBLIC_PAGES = ['/pricing', '/signin', '/signin/sso', '/signin/social', '/signup', '/signup/organisation', '/forgot', '/guest'];
 
 function Gate(): ReactNode {
   const { state } = useSession();
@@ -101,6 +103,7 @@ function Gate(): ReactNode {
     if (path === '/guest') return <Guest />;
     if (path === '/signin') return <SignIn />;
     if (path === '/signin/sso') return <Sso />;
+    if (path === '/signin/social') return <SocialStep />;
     if (path === '/signup') return <SignUp org={false} />;
     if (path === '/signup/organisation') return <SignUp org />;
     const open = bareBoard(path);
@@ -112,6 +115,7 @@ function Gate(): ReactNode {
   if (me.mustChange) return <ChangePassword forced />;
   if (me.roleKind === 'support' && !me.spaceId) return <SpacePicker />;
   if (PUBLIC_PAGES.includes(path)) return <Redirect to="/app/home" />;
+  if (path === '/welcome') return <FirstRun />;
   const open = bareBoard(path);
   if (open) return <OpenPage id={open} />;
   return (

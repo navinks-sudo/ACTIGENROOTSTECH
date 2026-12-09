@@ -569,7 +569,7 @@ button.btn {
 }
 @media (max-width: 700px) {
   .fr.as {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .as-art {
     position: static;
@@ -587,6 +587,11 @@ button.btn {
     padding: 24px 22px 40px;
     align-items: flex-start;
   }
+  /* the boards draw their form 400 px wide; on a phone it takes the room there is */
+  .as-form > * {
+    max-width: 100%;
+    min-width: 0;
+  }
 }
 /* The social sign-in marks sit where the board draws a 24 px circle. */
 .brand {
@@ -600,4 +605,22 @@ button.btn {
   width: 20px;
   height: 20px;
   display: block;
+}
+/* The bar under the first-run guide that leads on to Home. */
+.fr.firstrun {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  background: var(--surf);
+  border-top: 1px solid var(--line2);
+  box-shadow: var(--sh2);
+  overflow: visible;
 }

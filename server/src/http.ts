@@ -118,3 +118,37 @@ export const clientIp = (req: IncomingMessage, cfg: Config): string => {
   return req.socket.remoteAddress ?? '?';
 };
 export const maskIp = (ip: string): string => ip.replace(/(\d+\.\d+\.\d+)\.\d+$/, '$1.0').replace(/(:[0-9a-f]*){2}$/i, ':0:0');
+
+const FORM_LIMIT = 32 * 1024;
+/** Reads a small form post (the kind a provider's page or Apple sends back), at most 32 KB. */
+export async function readForm(req: IncomingMessage): Promise<URLSearchParams> {
+  if (!(req.headers['content-type'] ?? '').startsWith('application/x-www-form-urlencoded'))
+    throw new HttpError(415, 'Send a form.', 'bad_type');
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const piece of req) {
+    const c = Buffer.isBuffer(piece) ? piece : Buffer.from(String(piece));
+    size += c.length;
+    if (size > FORM_LIMIT) throw new HttpError(413, 'That request is too large.', 'too_large');
+    chunks.push(c);
+  }
+  return new URLSearchParams(Buffer.concat(chunks).toString('utf8'));
+}
+
+/** The cookie that ties a trip to a provider to the browser that started it. Not the session. Lax so it comes back with the provider's redirect;
+ *  None only for Apple, which sends the person back with a cross-site form post. */
+export const SOCIAL_COOKIE = 'actigen-social';
+export function socialCookie(cfg: Config, value: string, maxAgeSeconds: number, crossSitePost = false): string {
+  const same = crossSitePost && cfg.cookieSecure ? 'None' : 'Lax';
+  return `${SOCIAL_COOKIE}=${value}; HttpOnly; SameSite=${same}; Path=/api/auth/social; Max-Age=${maxAgeSeconds}${cfg.cookieSecure ? '; Secure' : ''}`;
+}
+/** Sends the browser on to another address of ours or of a provider, with cookies if there are any. */
+export function redirect(res: ServerResponse, cfg: Config, to: string, cookies: string[] = []): void {
+  res.writeHead(302, {
+    ...securityHeaders(null, cfg),
+    Location: to,
+    'Cache-Control': 'no-store',
+    ...(cookies.length ? { 'Set-Cookie': cookies } : {}),
+  });
+  res.end();
+}

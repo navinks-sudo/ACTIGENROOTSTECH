@@ -16,6 +16,15 @@ const PUBLIC = [
   'GET /api/auth/invite',
   'POST /api/auth/invite/accept',
   'POST /api/auth/guest',
+  // social sign-in: the trip to a provider and back, and the steps after it. Each one checks the cookie that ties it to the browser that started it
+  'GET /api/auth/social/providers',
+  'GET /api/auth/social/:provider/start',
+  'GET /api/auth/social/:provider/callback',
+  'POST /api/auth/social/apple/callback',
+  'GET /api/auth/social/pending',
+  'POST /api/auth/social/new',
+  'POST /api/auth/social/link',
+  'POST /api/auth/social/cancel',
   'GET /api/s/:token',
   'GET /api/s/:token/file',
   // the sign-in boards and the sample pictures are drawn before anyone is signed in

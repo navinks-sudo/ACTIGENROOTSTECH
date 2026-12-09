@@ -101,4 +101,13 @@ ALTER TABLE events ADD COLUMN approx INTEGER NOT NULL DEFAULT 0;
   `
 CREATE TABLE board_previews(id TEXT PRIMARY KEY, body BLOB NOT NULL);
 `,
+  // Social sign-in: which outside logins belong to whom, the half-finished trips out and back, and the people waiting at "One more step".
+  `
+CREATE TABLE identities(provider TEXT NOT NULL, subject TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, email TEXT NOT NULL, created TEXT NOT NULL, last_used TEXT, PRIMARY KEY(provider, subject));
+CREATE INDEX identities_user ON identities(user_id);
+CREATE TABLE social_flows(state_hash TEXT PRIMARY KEY, provider TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, bind_hash TEXT NOT NULL, link_user TEXT, created INTEGER NOT NULL);
+CREATE TABLE social_pending(bind_hash TEXT PRIMARY KEY, provider TEXT NOT NULL, subject TEXT NOT NULL, email TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('new','link')), user_id TEXT, created INTEGER NOT NULL);
+ALTER TABLE users ADD COLUMN origin TEXT NOT NULL DEFAULT 'password';
+ALTER TABLE users ADD COLUMN password_usable INTEGER NOT NULL DEFAULT 1;
+`,
 ];
