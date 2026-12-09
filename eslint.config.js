@@ -36,7 +36,7 @@ export default ts.config(
   },
   {
     // Tests and the browser driver read untyped answers (HTTP bodies, DevTools messages) and node:test returns promises it handles itself.
-    files: ['server/test/**/*.ts', 'shared/test/**/*.ts', 'e2e/**/*.ts', 'scripts/**/*.ts'],
+    files: ['server/test/**/*.ts', 'shared/test/**/*.ts', 'web/test/**/*.ts', 'e2e/**/*.ts', 'scripts/**/*.ts'],
     rules: {
       '@typescript-eslint/consistent-type-assertions': 'off',
       '@typescript-eslint/no-floating-promises': 'off',
