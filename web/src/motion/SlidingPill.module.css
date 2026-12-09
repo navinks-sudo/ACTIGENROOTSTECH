@@ -1,0 +1,23 @@
+.track {
+  position: relative;
+  isolation: isolate;
+}
+/* It moves with transform; its size changes only when the active child has a different size, and it is out of the flow, so nothing else shifts. */
+.pill {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  width: var(--w);
+  height: var(--h);
+  border-radius: var(--r2, 12px);
+  background: var(--tealbg);
+  transform: translate(var(--x), var(--y));
+  pointer-events: none;
+}
+.pill[data-ready='true'] {
+  transition:
+    transform var(--dur-slow) var(--ease-spring),
+    width var(--dur-slow) var(--ease-out),
+    height var(--dur-slow) var(--ease-out);
+}

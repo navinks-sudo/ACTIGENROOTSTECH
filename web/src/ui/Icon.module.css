@@ -1,0 +1,59 @@
+.icon {
+  flex: none;
+  overflow: visible;
+  transform-origin: 50% 50%;
+}
+
+/* Stroke draw: the one place a property other than transform or opacity moves (the stroke of a small shape). */
+.icon[data-motion='draw'] :is(path, circle, rect, line, polyline, ellipse) {
+  stroke-dasharray: 1;
+  animation: draw var(--dur-slow) var(--ease-out) both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* The others play while the thing around the icon is hovered, focused or pressed. */
+:is([data-icon-scope]:is(:hover, :focus-visible, [data-force='hover'])) .icon[data-motion='nudge'] {
+  animation: nudge var(--dur-slow) var(--ease-spring);
+}
+:is([data-icon-scope]:is(:hover, :focus-visible, [data-force='hover'])) .icon[data-motion='tilt'] {
+  animation: tilt var(--dur-slow) var(--ease-spring);
+}
+:is([data-icon-scope]:is(:hover, :focus-visible, [data-force='hover'])) .icon[data-motion='spin'] {
+  animation: spin var(--dur-hero) var(--ease-in-out);
+}
+:is([data-icon-scope]:is(:hover, :focus-visible, [data-force='hover'])) .icon[data-motion='pop'] {
+  animation: pop var(--dur-slow) var(--ease-spring);
+}
+:is([data-icon-scope]:is(:active, [data-force='pressed'])) .icon[data-motion]:not([data-motion='none']) {
+  transform: scale(calc(1 - 0.1 * var(--m)));
+}
+@keyframes nudge {
+  50% {
+    transform: translateX(calc(3px * var(--m)));
+  }
+}
+@keyframes tilt {
+  40% {
+    transform: rotate(calc(-14deg * var(--m)));
+  }
+  70% {
+    transform: rotate(calc(8deg * var(--m)));
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(calc(360deg * var(--m)));
+  }
+}
+@keyframes pop {
+  50% {
+    transform: scale(calc(1 + 0.2 * var(--m)));
+  }
+}

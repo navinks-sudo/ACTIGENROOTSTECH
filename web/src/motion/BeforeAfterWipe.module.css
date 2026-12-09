@@ -1,0 +1,80 @@
+.wipe {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r3, 18px);
+  background: var(--paper2);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.wipe:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+/* The one effect here that is not transform or opacity: the after picture is cut by clip-path. */
+.after {
+  clip-path: inset(0 0 0 var(--pos));
+}
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 20%);
+}
+.grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--sh2);
+  transform: translate(-50%, -50%);
+}
+.grip::before,
+.grip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid var(--teal);
+  border-left: 2px solid var(--teal);
+}
+.grip::before {
+  left: 8px;
+  transform: translateY(-50%) rotate(-45deg);
+}
+.grip::after {
+  right: 8px;
+  transform: translateY(-50%) rotate(135deg);
+}
+.tag {
+  position: absolute;
+  bottom: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(16 20 22 / 72%);
+  color: #fff;
+  font: 600 12px/1.3 var(--sans, system-ui);
+}
+.left {
+  left: 10px;
+}
+.right {
+  right: 10px;
+}

@@ -10,9 +10,11 @@ import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
 import { BOARD_ROUTES } from './boardRoutes.ts';
 import { navigate, match, useRoute } from './router.tsx';
 import { SessionLoading, SessionProvider, useSession } from './session.tsx';
+import { RouteFrame } from './features/RouteFrame.tsx';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
+const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -79,6 +81,13 @@ function Gate(): ReactNode {
   useEffect(() => {
     document.title = 'ACTIGEN';
   }, []);
+  // The reviewers' kit page. The server does not serve it in production, so there it never opens.
+  if (path === '/dev/kit')
+    return (
+      <RouteFrame name="the design kit" resetKey={path}>
+        <DevKitPage />
+      </RouteFrame>
+    );
   if (publicShare)
     return (
       <Suspense fallback={<SessionLoading />}>
@@ -120,9 +129,9 @@ function Gate(): ReactNode {
   if (open) return <OpenPage id={open} />;
   return (
     <Shell>
-      <Suspense fallback={<Skeleton rows={5} />}>
+      <RouteFrame name="this page" resetKey={path}>
         <Routes />
-      </Suspense>
+      </RouteFrame>
     </Shell>
   );
 }

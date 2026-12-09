@@ -1,10 +1,10 @@
-// Runs the three browser runs one after the other and reports each, so one failing run does not hide the others.
+// Runs the browser runs one after the other and reports each, so one failing run does not hide the others.
 // Run:  node --env-file=.local/env e2e/all.ts
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const runs = ['run.ts', 'flow.ts', 'social.ts'];
+const runs = ['run.ts', 'flow.ts', 'social.ts', 'devkit.ts'];
 const failed = runs.filter(
   (f) => spawnSync(process.execPath, [`e2e/${f}`], { cwd: root, stdio: 'inherit', env: process.env }).status !== 0,
 );

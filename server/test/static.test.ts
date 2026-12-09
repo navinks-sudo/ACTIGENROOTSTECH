@@ -29,3 +29,29 @@ describe('static files with byte ranges', () => {
     }
   });
 });
+
+describe('the reviewers kit page', () => {
+  it('is served on a private run and does not exist in production', async () => {
+    const dir = join(import.meta.dirname, 'tmp-web-kit');
+    mkdirSync(join(dir, 'assets'), { recursive: true });
+    writeFileSync(join(dir, 'index.html'), '<!doctype html><title>x</title>');
+    writeFileSync(join(dir, 'assets', 'devkit-abc.js'), 'export {}');
+    const local = await start({ ACTIGEN_WEB_DIR: dir });
+    const prod = await start({
+      ACTIGEN_WEB_DIR: dir,
+      ACTIGEN_ENV: 'production',
+      ACTIGEN_PUBLIC_ORIGIN: 'https://kit.example.test',
+      ACTIGEN_COOKIE_SECURE: '1',
+    });
+    try {
+      for (const p of ['/dev/kit', '/assets/devkit-abc.js']) {
+        assert.equal((await fetch(`${local.base}${p}`)).status, 200, p);
+        assert.equal((await fetch(`${prod.base}${p}`)).status, 404, p);
+      }
+    } finally {
+      await local.close();
+      await prod.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

@@ -37,6 +37,9 @@ async function serveStatic(app: App, req: IncomingMessage, res: ServerResponse, 
   } catch {
     throw new HttpError(400, 'Bad address.', 'bad_address');
   }
+  // The reviewers' kit page (/dev/kit) and its code do not exist in production.
+  if (app.cfg.env === 'production' && (rel === '/dev' || rel.startsWith('/dev/') || rel.startsWith('/assets/devkit-')))
+    throw new HttpError(404, 'Not found.', 'not_found');
   const file = resolve(join(base, rel));
   if (file !== base && !file.startsWith(base + sep)) throw new HttpError(404, 'Not found.', 'not_found');
   const st = await stat(file).catch(() => null);

@@ -19,7 +19,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test --test-concurrency=1 \"server/test/*.test.ts\" \"shared/test/*.test.ts\"",
+    "test": "node --test --test-concurrency=1 \"server/test/*.test.ts\" \"shared/test/*.test.ts\" \"web/test/*.test.ts\"",
     "e2e": "node --env-file=.local/env e2e/all.ts",
     "scan": "node scripts/scan.ts",
     "sbom": "node scripts/sbom.ts",

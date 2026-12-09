@@ -1,5 +1,5 @@
 // Generated from the canvas icon set (actigen-screens/source/lib.py). Each icon is a list of [shape, attributes].
-export const ICONS: Record<string, [string, Record<string, string>][]> = {
+const DATA = {
   file: [
     ['path', { d: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z' }],
     ['path', { d: 'M14 3v5h5M9 13h6M9 17h6' }],
@@ -195,4 +195,8 @@ export const ICONS: Record<string, [string, Record<string, string>][]> = {
   crop: [['path', { d: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14' }]],
   sound: [['path', { d: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6' }]],
   link: [['path', { d: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1' }]],
-};
+} satisfies Record<string, [string, Record<string, string>][]>;
+/** Looked up by a name that may come from data. */
+export const ICONS: Record<string, [string, Record<string, string>][]> = DATA;
+/** The names that exist, so a misspelt icon is a type error. */
+export type IconName = keyof typeof DATA;

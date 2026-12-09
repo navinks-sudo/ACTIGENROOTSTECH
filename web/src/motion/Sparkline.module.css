@@ -1,0 +1,48 @@
+.box {
+  position: relative;
+  display: inline-block;
+  width: var(--w);
+  height: var(--h);
+}
+.box svg {
+  display: block;
+  overflow: visible;
+}
+.line {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.in .line {
+  animation: draw var(--dur-hero) var(--ease-out) both;
+}
+.area {
+  fill: var(--tone-bg);
+  opacity: 0;
+}
+.in .area {
+  animation: fade var(--dur-hero) var(--ease-out) 120ms both;
+}
+.dot {
+  fill: var(--tone);
+  stroke: var(--surf);
+  stroke-width: 1.5;
+}
+.empty {
+  font-size: 12px;
+  color: var(--mut);
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes fade {
+  to {
+    opacity: 0.7;
+  }
+}
