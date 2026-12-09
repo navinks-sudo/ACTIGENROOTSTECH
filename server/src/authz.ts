@@ -93,6 +93,8 @@ export function platformLevel(app: App, a: Actor, key: string): { level: Level; 
 export function outcomeFor(app: App, a: Actor, level: Level, action: Action): Verdict['outcome'] {
   const row = app.db.one<{ outcome: Verdict['outcome'] }>('SELECT outcome FROM level_actions WHERE level=? AND action=?', level, action);
   const out = row?.outcome ?? 'deny';
+  // The export gate (S10-11): when the space has set it to Admin only, nobody else may even ask.
+  if (action === 'export' && out === 'request' && a.spaceId && app.db.one<{ value: string }>("SELECT value FROM space_settings WHERE space_id=? AND key='export.gate'", a.spaceId)?.value === 'admin_only') return 'deny';
   if (out === 'deny' || out === 'request') return out;
   // approve / export / admin need the role to hold that verb at all (Admin: all three; Checker: approve)
   if (action === 'approve' || action === 'export' || action === 'admin') {

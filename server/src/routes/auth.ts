@@ -123,6 +123,8 @@ export function authRoutes(r: Routes): void {
     return { ok: true as const };
   });
 
+  // A page asking "anything new?" on its own. It must not keep an unattended person signed in (finding 6).
+  r.add(auth.ping, { guard: { stage: true }, passive: true }, async () => ({ ok: true as const }));
   r.add(auth.session, { guard: { stage: true }, passive: false }, async (c) => buildMe(c.app, c.user, c.actor, c.session.csrf, c.session.stage));
 
   r.add(auth.changePassword, { guard: { stage: true } }, async (c, i) => {
@@ -131,6 +133,7 @@ export function authRoutes(r: Routes): void {
     if (!app.limiter.hit(`pw:${user.id}`, app.cfg.loginTries, app.cfg.loginWindowMs)) throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
     const row = app.db.one<AuthRow>(`SELECT ${COLS} FROM users WHERE id=?`, user.id);
     if (!row || !(await verifyPassword(i.current, row.pass_hash))) throw new HttpError(401, 'Your current password is not right.', 'bad_login');
+    app.limiter.undo(`pw:${user.id}`); // a right current password is not a guess
     const bad = passwordProblem(i.next, { email: user.email, name: user.name });
     if (bad) throw new HttpError(400, bad, 'weak_password');
     if (i.next === i.current) throw new HttpError(400, 'Choose a password you have not used just now.', 'same_password');

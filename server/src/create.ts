@@ -7,7 +7,10 @@ import { Routes } from './router.ts';
 import { makeScanner, type Scanner } from './scanner.ts';
 import { authRoutes } from './routes/auth.ts';
 import { featureRoutes } from './routes/features.ts';
+import { adminRoutes } from './routes/admin.ts';
+import { governanceRoutes } from './routes/governance.ts';
 import { libraryRoutes } from './routes/library.ts';
+import { peopleRoutes } from './routes/people.ts';
 
 export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
   return { cfg, db: new Db(cfg.dataDir), limiter: new Limiter(), engine: o.engine ?? notConnected, scanner: o.scanner ?? makeScanner(cfg), clock: o.clock ?? Date.now };
@@ -17,6 +20,9 @@ export function buildRoutes(): Routes {
   authRoutes(r);
   featureRoutes(r);
   libraryRoutes(r);
+  adminRoutes(r);
+  governanceRoutes(r);
+  peopleRoutes(r);
   return r;
 }
 export { loadConfig };

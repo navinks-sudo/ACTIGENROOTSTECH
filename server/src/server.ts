@@ -114,12 +114,13 @@ async function runRoute(app: App, route: RouteDef, base: PubCtx): Promise<{ stat
     v = decideFeature(app, actor, no, action);
   } else v = decidePlatform(app, actor, g.platform, action);
   c.verdict = v;
+  if (actor.kind === 'support') audit(app.db, { space: c.spaceId, actor: user.id, role: actor.baseRole, action: 'support.access', target: `${base.req.method ?? 'GET'} ${base.req.url?.split('?')[0] ?? ''}`, rid: c.rid });
   if (v.outcome === 'deny') {
     if (action !== 'view') audit(app.db, { space: c.spaceId, actor: user.id, role: actor.baseRole, action: 'denied', target: v.key, detail: { level: v.level }, rid: c.rid });
     refuse(app, actor, v);
   }
   if (v.outcome === 'request') {
-    const r = approvalGate(c, v, action);
+    const r = approvalGate(c, v, v.featureNo === null ? `${v.key}:${action}` : action);
     if (!r.proceed) return { status: 202, body: r.body };
   }
   if (v.outcome === 'limited') c.limited = v.detail || 'Part of this is allowed for your role.';

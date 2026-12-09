@@ -3,7 +3,7 @@ import { ACTIONS, Id, type Action } from '../../../shared/schema.ts';
 import { audit } from '../audit.ts';
 import { decideFeature, featureLevel, outcomeFor, type Actor } from '../authz.ts';
 import type { App } from '../context.ts';
-import { hold, release, settle } from '../credits.ts';
+import { hold, personalLimit, release, settle } from '../credits.ts';
 import { newId, now } from '../db.ts';
 import type { FileRow } from '../files.ts';
 import { HttpError } from '../http.ts';
@@ -32,7 +32,18 @@ export const featureRow = (app: App, no: number): FeatureRow => {
   return f;
 };
 /** Whether this role may see a file. Files that might show a living person stay hidden from the roles listed in the privacy setting until the Admin opens them. */
-export const fileVisible = (app: App, a: Actor, f: Pick<FileRow, 'living'>): boolean => !hidesLiving(app, a) || f.living === 'no' || f.living === 'opened';
+/**
+ * Whether this person may see a file: not a file that might show a living person (unless the Admin opened it), and not in a collection that has a list of people unless they are on it.
+ * Pass the collection id and the living flag of the file.
+ */
+export function fileVisible(app: App, a: Actor, f: { living: string; collection_id?: string | null }): boolean {
+  if (hidesLiving(app, a) && f.living !== 'no' && f.living !== 'opened') return false;
+  if (f.collection_id && a.baseRole !== 'Admin' && app.db.one('SELECT 1 AS x FROM collection_access WHERE collection_id=?', f.collection_id)) {
+    const mine = app.db.one<{ level: string }>('SELECT level FROM collection_access WHERE collection_id=? AND user_id=?', f.collection_id, a.user.id);
+    return !!mine && mine.level !== 'Hidden';
+  }
+  return true;
+}
 
 const JobRow = z.object({ id: z.string(), feature_no: z.number(), status: z.string(), message: z.string(), file_ids: z.string(), options: z.string(), credits: z.number(), created: z.string(), finished: z.string().nullable() });
 const toJob = (row: z.infer<typeof JobRow>): Job => ({
@@ -95,7 +106,7 @@ export function featureRoutes(r: Routes): void {
     app.db.run('INSERT INTO jobs(id,space_id,feature_no,file_ids,options,status,message,credits,created_by,created) VALUES(?,?,?,?,?,?,?,?,?,?)', id, c.spaceId, no, JSON.stringify(i.fileIds), JSON.stringify(i.options), status, message, credits, c.user.id, t);
     audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'job.start', target: `feature ${no}`, detail: { files: i.fileIds.length, engine: app.engine.connected }, rid: c.rid });
     if (app.engine.connected) {
-      const held = credits > 0 ? hold(app.db, c.spaceId, c.user.id, id, credits, limitFor(app, c.spaceId, `credit_limit.${c.user.id}`, 0)) : 'ok';
+      const held = credits > 0 ? hold(app.db, c.spaceId, c.user.id, id, credits, personalLimit(app.db, c.spaceId, c.user.id, c.actor.baseRole)) : 'ok';
       if (held !== 'ok') {
         app.db.run("UPDATE jobs SET status='failed', message=?, finished=? WHERE id=?", held === 'over_limit' ? 'Your monthly credit limit would be passed.' : 'Not enough credits.', now(), id);
       } else void runEngine(app, c.spaceId, c.user.id, no, id, files, i.options, credits);
@@ -127,11 +138,11 @@ export function featureRoutes(r: Routes): void {
   });
 
   r.add(features.results, { guard: { feature: 'n', action: 'view' } }, async (c, i) => {
-    const rows = c.app.db.all<ResultRow & { living: string | null }>(
-      `SELECT r.*, f.living FROM results r LEFT JOIN files f ON f.id=r.file_id WHERE r.space_id=? AND r.feature_no=? ${i.file ? 'AND r.file_id=?' : ''} ORDER BY r.created DESC LIMIT 200`,
+    const rows = c.app.db.all<ResultRow & { living: string | null; collection_id: string | null }>(
+      `SELECT r.*, f.living, f.collection_id FROM results r LEFT JOIN files f ON f.id=r.file_id WHERE r.space_id=? AND r.feature_no=? ${i.file ? 'AND r.file_id=?' : ''} ORDER BY r.created DESC LIMIT 200`,
       ...(i.file ? [c.spaceId, Number(c.params.n), i.file] : [c.spaceId, Number(c.params.n)]),
     );
-    return { results: rows.filter((x) => x.living === null || fileVisible(c.app, c.actor, { living: x.living })).map(toResult) };
+    return { results: rows.filter((x) => x.living === null || fileVisible(c.app, c.actor, { living: x.living, collection_id: x.collection_id })).map(toResult) };
   });
 
   r.add(features.exportResults, { guard: { feature: 'n', action: 'export' } }, async (c) => {

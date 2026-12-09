@@ -55,3 +55,6 @@ export function release(db: Db, space: string, user: string, ref: string): boole
     return true;
   });
 }
+/** A monthly limit for one person: their own, else their role's, else none (0). */
+export const personalLimit = (db: Db, space: string, user: string, role: string): number =>
+  db.one<{ monthly: number }>('SELECT monthly FROM credit_limits WHERE space_id=? AND subject=?', space, user)?.monthly ?? db.one<{ monthly: number }>('SELECT monthly FROM credit_limits WHERE space_id=? AND subject=?', space, role)?.monthly ?? 0;
