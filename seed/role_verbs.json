@@ -1,0 +1,21 @@
+{
+ "Admin": [
+  "view",
+  "run",
+  "correct",
+  "approve",
+  "export",
+  "admin"
+ ],
+ "Operator": [
+  "view",
+  "run",
+  "correct"
+ ],
+ "Checker": [
+  "view",
+  "run",
+  "correct",
+  "approve"
+ ]
+}

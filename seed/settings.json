@@ -1,0 +1,77 @@
+{
+ "source": "Each value names where it comes from. Change a value in the database, not in code.",
+ "settings": [
+  {
+   "key": "guest.credits",
+   "value": "10",
+   "note": "rbac.md role table: Venue guest pass, 10 credits"
+  },
+  {
+   "key": "guest.files",
+   "value": "3",
+   "note": "rbac.md role table: Venue guest pass, 3 files"
+  },
+  {
+   "key": "guest.hours",
+   "value": "24",
+   "note": "rbac.md role table: removed after 24 hours"
+  },
+  {
+   "key": "guest.pages_at_a_time",
+   "value": "1",
+   "note": "rbac.md role table: 1 page at a time"
+  },
+  {
+   "key": "support_grant.default_hours",
+   "value": "1",
+   "note": "rbac.md section 4: default 1 hour"
+  },
+  {
+   "key": "support_grant.max_hours",
+   "value": "24",
+   "note": "rbac.md section 4: maximum 24"
+  },
+  {
+   "key": "privacy.living_years",
+   "value": "100",
+   "note": "rbac.md section 4: born in the last 100 years"
+  },
+  {
+   "key": "privacy.minor_age",
+   "value": "18",
+   "note": "rbac.md section 4: anyone under 18"
+  },
+  {
+   "key": "request.default_days",
+   "value": "7",
+   "note": "S10-15 request card: for how long"
+  }
+ ],
+ "credit_prices": [
+  {
+   "kind": "paper",
+   "credits": 1,
+   "per": "page",
+   "label": "Printed page"
+  },
+  {
+   "kind": "photo",
+   "credits": 1,
+   "per": "each",
+   "label": "Photo"
+  },
+  {
+   "kind": "tape",
+   "credits": 2,
+   "per": "minute",
+   "label": "Tape"
+  },
+  {
+   "kind": "film",
+   "credits": 4,
+   "per": "minute",
+   "label": "Film"
+  }
+ ],
+ "creditsSource": "canvas S11-001: Printed page 1 credit, photo 1, tape 2 a minute, film 4 a minute"
+}

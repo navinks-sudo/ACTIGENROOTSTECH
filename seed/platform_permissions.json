@@ -1,0 +1,467 @@
+[
+ {
+  "key": "roles.manage",
+  "what": "Roles, presets, custom roles",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-01, S10-03"
+ },
+ {
+  "key": "members.invite",
+  "what": "Invite people and assign a role",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Request approval",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-02"
+ },
+ {
+  "key": "spaces.share",
+  "what": "Per-space and per-collection sharing, role per person",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Limited",
+    "detail": "family links only"
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "View only",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-04"
+ },
+ {
+  "key": "approvals.configure",
+  "what": "Approval workflows (who must approve what)",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-05"
+ },
+ {
+  "key": "approvals.decide",
+  "what": "Review queue: approve or reject",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Limited",
+    "detail": "readings and repairs only"
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-06"
+ },
+ {
+  "key": "requests.decide",
+  "what": "Access requests inbox",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-07"
+ },
+ {
+  "key": "requests.create",
+  "what": "Ask for access to something hidden",
+  "cells": {
+   "Admin": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-15"
+ },
+ {
+  "key": "audit.read",
+  "what": "Audit log: who, what, when, role",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Limited",
+    "detail": "own actions"
+   },
+   "Checker": {
+    "level": "Limited",
+    "detail": "own actions"
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Request approval",
+    "detail": ""
+   }
+  },
+  "frames": "S10-08"
+ },
+ {
+  "key": "sessions.manage",
+  "what": "Sessions and devices (own; Admin sees all)",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Limited",
+    "detail": "own"
+   },
+   "Checker": {
+    "level": "Limited",
+    "detail": "own"
+   },
+   "Viewer": {
+    "level": "Limited",
+    "detail": "own"
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-09"
+ },
+ {
+  "key": "apikeys.manage",
+  "what": "API keys, scopes, connections",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-10"
+ },
+ {
+  "key": "export.gate",
+  "what": "Data-export permission gate",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Request approval",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-11"
+ },
+ {
+  "key": "support.grant",
+  "what": "Break-glass support access: grant, expiry, consent",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Request approval",
+    "detail": ""
+   }
+  },
+  "frames": "S10-12"
+ },
+ {
+  "key": "privacy.rules",
+  "what": "Minors and living-person rules",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "View only",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "View only",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "View only",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-13"
+ },
+ {
+  "key": "billing.manage",
+  "what": "Credits, plan and invoices",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "View only",
+    "detail": "own use"
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S10-17"
+ },
+ {
+  "key": "nav.render",
+  "what": "Role navigation: the menu lists only what the role can open",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Limited",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Limited",
+    "detail": ""
+   }
+  },
+  "frames": "S10-16, S10-14"
+ }
+]

@@ -1,0 +1,79 @@
+import type { Me, NavItem } from '../../shared/contract/auth.ts';
+import type { Level } from '../../shared/schema.ts';
+import { featureLevel, platformLevel, type Actor } from './authz.ts';
+import type { App } from './context.ts';
+import { balanceOf } from './credits.ts';
+import type { UserRow } from './session.ts';
+
+const ADMIN_PAGES: { key: string; to: string; platform: string }[] = [
+  { key: 'admin.roles', to: '/admin/roles', platform: 'roles.manage' },
+  { key: 'admin.invite', to: '/admin/users/invite', platform: 'members.invite' },
+  { key: 'admin.sharing', to: '/admin/sharing', platform: 'spaces.share' },
+  { key: 'admin.workflows', to: '/admin/approvals/workflows', platform: 'approvals.configure' },
+  { key: 'admin.approvals', to: '/studio/review/approvals', platform: 'approvals.decide' },
+  { key: 'admin.requests', to: '/admin/requests', platform: 'requests.decide' },
+  { key: 'admin.audit', to: '/admin/audit/events', platform: 'audit.read' },
+  { key: 'admin.sessions', to: '/admin/sessions', platform: 'sessions.manage' },
+  { key: 'admin.apikeys', to: '/admin/api-keys', platform: 'apikeys.manage' },
+  { key: 'admin.exportgate', to: '/admin/export-gate', platform: 'export.gate' },
+  { key: 'admin.support', to: '/admin/support-access', platform: 'support.grant' },
+  { key: 'admin.privacy', to: '/admin/privacy-rules', platform: 'privacy.rules' },
+  { key: 'admin.credits', to: '/admin/credits-by-role', platform: 'billing.manage' },
+];
+const AREAS = ['documents', 'photos', 'videos', 'audio', 'tree', 'timelines'] as const;
+
+/** The menu lists only what the role can open (S10-16). A link is shown only if the same request would be allowed. */
+export function navFor(app: App, a: Actor): NavItem[] {
+  const out: NavItem[] = [];
+  const visible = (lv: Level): boolean => lv !== 'Hidden';
+  const perArea = new Map<string, number>();
+  for (const f of app.db.all<{ no: number; area: string }>('SELECT no,area FROM features')) {
+    if (visible(featureLevel(app, a, f.no).level)) perArea.set(f.area, (perArea.get(f.area) ?? 0) + 1);
+  }
+  const hasSpace = a.spaceId !== null;
+  if (hasSpace) {
+    out.push({ key: 'nav.home', to: '/app/home', group: 'main' });
+    for (const area of AREAS) if ((perArea.get(area) ?? 0) > 0) out.push({ key: `nav.${area}`, to: `/app/area/${area}`, group: 'main', count: perArea.get(area) ?? 0 });
+    if (perArea.get('tools')) out.push({ key: 'nav.tools', to: '/app/area/tools', group: 'main', count: perArea.get('tools') ?? 0 });
+    if (visible(featureLevel(app, a, 96).level)) out.push({ key: 'nav.search', to: '/app/search', group: 'yours' });
+    if (visible(featureLevel(app, a, 142).level)) out.push({ key: 'nav.share', to: '/app/share', group: 'yours' });
+    if (visible(platformLevel(app, a, 'billing.manage').level)) out.push({ key: 'nav.credits', to: '/app/credits', group: 'yours' });
+    out.push({ key: 'nav.settings', to: '/app/settings', group: 'yours' });
+    for (const p of ADMIN_PAGES) if (visible(platformLevel(app, a, p.platform).level)) out.push({ key: p.key, to: p.to, group: 'admin' });
+    out.push({ key: 'nav.features', to: '/app/features', group: 'yours' });
+  }
+  return out;
+}
+
+export function buildMe(app: App, user: UserRow, a: Actor, csrf: string, stage: 'mfa' | 'full'): Me {
+  const space = a.spaceId ?? user.space_id;
+  const sp = space ? app.db.one<{ name: string; account_type: 'individual' | 'enterprise' | 'archives'; sample: number }>('SELECT name,account_type,sample FROM spaces WHERE id=?', space) : undefined;
+  const roleRow = app.db.one<{ label_individual: string; label_studio: string }>('SELECT label_individual,label_studio FROM roles WHERE key=?', a.baseRole);
+  const custom = a.customId ? app.db.one<{ name: string }>('SELECT name FROM custom_roles WHERE id=?', a.customId) : undefined;
+  const roleLabel = custom?.name ?? (sp?.account_type === 'individual' ? roleRow?.label_individual : roleRow?.label_studio) ?? user.role;
+  const platform: Record<string, Level> = {};
+  for (const k of app.db.all<{ key: string }>('SELECT DISTINCT key FROM platform_permissions')) platform[k.key] = platformLevel(app, a, k.key).level;
+  const bal = space && stage === 'full' && a.kind !== 'support' ? balanceOf(app.db, space) : null;
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    roleLabel,
+    baseRole: a.baseRole,
+    roleKind: a.kind,
+    spaceId: space,
+    spaceName: sp?.name ?? '',
+    accountType: sp?.account_type ?? null,
+    sample: !!sp?.sample,
+    csrf,
+    stage,
+    mustChange: !!user.must_change,
+    mfa: { enabled: !!user.mfa_enabled, required: !!user.mfa_required },
+    nav: stage === 'full' && !user.must_change ? navFor(app, a) : [],
+    platform: stage === 'full' ? platform : {},
+    engine: { connected: app.engine.connected, name: app.engine.name },
+    scanner: { available: app.scanner.available, name: app.scanner.name },
+    balance: bal ? { balance: bal.balance, available: bal.available } : null,
+  };
+}

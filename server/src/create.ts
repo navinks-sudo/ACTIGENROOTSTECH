@@ -1,0 +1,20 @@
+import { loadConfig, type Config } from './config.ts';
+import type { App } from './context.ts';
+import { Db } from './db.ts';
+import { notConnected, type Engine } from './engine.ts';
+import { Limiter } from './limiter.ts';
+import { Routes } from './router.ts';
+import { makeScanner, type Scanner } from './scanner.ts';
+import { authRoutes } from './routes/auth.ts';
+import { featureRoutes } from './routes/features.ts';
+
+export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
+  return { cfg, db: new Db(cfg.dataDir), limiter: new Limiter(), engine: o.engine ?? notConnected, scanner: o.scanner ?? makeScanner(cfg), clock: o.clock ?? Date.now };
+}
+export function buildRoutes(): Routes {
+  const r = new Routes();
+  authRoutes(r);
+  featureRoutes(r);
+  return r;
+}
+export { loadConfig };

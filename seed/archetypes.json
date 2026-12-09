@@ -1,0 +1,5 @@
+{
+  "source": "Written by the engineer. First matching rule wins. status is claimed only for what is built and tested; the ledger test checks the endpoints named here exist.",
+  "default": { "archetype": "ai_task", "component": "task", "ai": true, "status": "built_except_ai", "note": "Pick files, set options, start. The result is made by the engine, which is not connected: the screen says so." },
+  "rules": []
+}

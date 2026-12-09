@@ -1,0 +1,103 @@
+import { resolve } from 'node:path';
+import { z } from 'zod';
+
+const flag = z.enum(['0', '1']).transform((v) => v === '1');
+const int = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
+const LOOPBACK = ['127.0.0.1', 'localhost', '::1'];
+
+const Env = z.object({
+  ACTIGEN_ENV: z.enum(['local', 'test', 'production']),
+  // 32 random bytes, base64. Encrypts second-step secrets and connection keys. No default on purpose.
+  ACTIGEN_DATA_KEY: z.string().regex(/^[A-Za-z0-9+/=_-]{43,}$/, 'must be 32 random bytes, base64'),
+  ACTIGEN_HOST: z.string().default('127.0.0.1'),
+  ACTIGEN_PORT: int(0, 65535).default(8090),
+  ACTIGEN_PUBLIC_ORIGIN: z.string().url().optional(),
+  ACTIGEN_DATA_DIR: z.string().default('data'),
+  ACTIGEN_WEB_DIR: z.string().default('web/dist'),
+  ACTIGEN_COOKIE_SECURE: flag.default(true),
+  ACTIGEN_TRUST_PROXY: flag.default(false),
+  ACTIGEN_SESSION_HOURS: int(1, 72).default(8),
+  ACTIGEN_IDLE_MINUTES: int(1, 600).default(30),
+  ACTIGEN_MAX_UPLOAD_MB: int(1, 2048).default(50),
+  ACTIGEN_SPACE_QUOTA_MB: int(1, 1_000_000).default(2048),
+  ACTIGEN_SPACE_FILES: int(1, 1_000_000).default(500),
+  ACTIGEN_TEMP_PASSWORD_HOURS: int(1, 720).default(72),
+  ACTIGEN_LOGIN_TRIES: int(1, 100).default(5),
+  ACTIGEN_LOGIN_WINDOW_MIN: int(1, 1440).default(15),
+  ACTIGEN_API_PER_MINUTE: int(1, 100_000).default(600),
+  ACTIGEN_SCANNER: z.enum(['none', 'clamd']).default('none'),
+  ACTIGEN_CLAMD_HOST: z.string().default('127.0.0.1'),
+  ACTIGEN_CLAMD_PORT: int(1, 65535).default(3310),
+  ACTIGEN_SCAN_REQUIRED: flag.default(false),
+  ACTIGEN_AI_ENGINE: z.enum(['none']).default('none'),
+  ACTIGEN_DISK_ALERT_MB: int(1, 10_000_000).default(2048),
+});
+
+export interface Config {
+  env: 'local' | 'test' | 'production';
+  dataKey: Buffer;
+  host: string;
+  port: number;
+  origin: string;
+  dataDir: string;
+  webDir: string;
+  cookieSecure: boolean;
+  trustProxy: boolean;
+  sessionHours: number;
+  idleMinutes: number;
+  maxUploadBytes: number;
+  spaceQuotaBytes: number;
+  spaceFiles: number;
+  tempPasswordHours: number;
+  loginTries: number;
+  loginWindowMs: number;
+  apiPerMinute: number;
+  scanner: 'none' | 'clamd';
+  clamdHost: string;
+  clamdPort: number;
+  scanRequired: boolean;
+  aiEngine: 'none';
+  diskAlertBytes: number;
+}
+
+/** Reads and checks every setting once. Anything wrong stops the server at start-up with a plain message (never prints values). */
+export function loadConfig(env: NodeJS.ProcessEnv, root = resolve(import.meta.dirname, '..', '..')): Config {
+  const r = Env.safeParse(env);
+  if (!r.success) {
+    const lines = r.error.issues.map((i) => `  ${i.path.join('.')}: ${i.message}`);
+    throw new Error(`Settings are not valid:\n${lines.join('\n')}`);
+  }
+  const e = r.data;
+  const dataKey = Buffer.from(e.ACTIGEN_DATA_KEY, 'base64');
+  if (dataKey.length !== 32) throw new Error('Settings are not valid:\n  ACTIGEN_DATA_KEY: must decode to exactly 32 bytes');
+  const loopback = LOOPBACK.includes(e.ACTIGEN_HOST);
+  if (!e.ACTIGEN_COOKIE_SECURE && !loopback) throw new Error('Settings are not valid:\n  ACTIGEN_COOKIE_SECURE=0 is allowed only on a loopback address');
+  if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_PUBLIC_ORIGIN) throw new Error('Settings are not valid:\n  ACTIGEN_PUBLIC_ORIGIN is required in production');
+  if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_COOKIE_SECURE) throw new Error('Settings are not valid:\n  production needs secure cookies');
+  return {
+    env: e.ACTIGEN_ENV,
+    dataKey,
+    host: e.ACTIGEN_HOST,
+    port: e.ACTIGEN_PORT,
+    origin: e.ACTIGEN_PUBLIC_ORIGIN ?? `http://${e.ACTIGEN_HOST}:${e.ACTIGEN_PORT}`,
+    dataDir: resolve(root, e.ACTIGEN_DATA_DIR),
+    webDir: resolve(root, e.ACTIGEN_WEB_DIR),
+    cookieSecure: e.ACTIGEN_COOKIE_SECURE,
+    trustProxy: e.ACTIGEN_TRUST_PROXY,
+    sessionHours: e.ACTIGEN_SESSION_HOURS,
+    idleMinutes: e.ACTIGEN_IDLE_MINUTES,
+    maxUploadBytes: e.ACTIGEN_MAX_UPLOAD_MB * 1024 * 1024,
+    spaceQuotaBytes: e.ACTIGEN_SPACE_QUOTA_MB * 1024 * 1024,
+    spaceFiles: e.ACTIGEN_SPACE_FILES,
+    tempPasswordHours: e.ACTIGEN_TEMP_PASSWORD_HOURS,
+    loginTries: e.ACTIGEN_LOGIN_TRIES,
+    loginWindowMs: e.ACTIGEN_LOGIN_WINDOW_MIN * 60_000,
+    apiPerMinute: e.ACTIGEN_API_PER_MINUTE,
+    scanner: e.ACTIGEN_SCANNER,
+    clamdHost: e.ACTIGEN_CLAMD_HOST,
+    clamdPort: e.ACTIGEN_CLAMD_PORT,
+    scanRequired: e.ACTIGEN_SCAN_REQUIRED,
+    aiEngine: e.ACTIGEN_AI_ENGINE,
+    diskAlertBytes: e.ACTIGEN_DISK_ALERT_MB * 1024 * 1024,
+  };
+}

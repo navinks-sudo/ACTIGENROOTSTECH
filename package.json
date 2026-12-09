@@ -1,0 +1,47 @@
+{
+  "name": "actigen-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "scripts": {
+    "dev": "vite web",
+    "build": "vite build web",
+    "start": "node server/src/main.ts",
+    "setup:local": "node scripts/setup-local.ts",
+    "seed": "node server/src/seed/cli.ts",
+    "refresh:snapshot": "node scripts/refresh-snapshot.ts",
+    "ledger": "node scripts/make-ledger.ts",
+    "backup": "node scripts/backup.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test --test-concurrency=1 \"server/test/*.test.ts\" \"shared/test/*.test.ts\"",
+    "e2e": "node e2e/run.ts",
+    "scan": "node scripts/scan.ts",
+    "sbom": "node scripts/sbom.ts",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run scan"
+  },
+  "dependencies": {
+    "lucide-react": "1.89.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "7.3.8"
+  }
+}

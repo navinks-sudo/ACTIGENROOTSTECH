@@ -1,0 +1,21 @@
+{
+ "modules": {
+  "Module 1 Documents": "documents",
+  "Module 2 Family tree": "tree",
+  "Module 3 Restoration": "photos",
+  "Module 4 Audio": "audio",
+  "Module 5 Image albums": "photos",
+  "Platform teams": "tools"
+ },
+ "nameRules": [
+  {
+   "regex": "film|reel|scene|movie|footage",
+   "area": "videos"
+  },
+  {
+   "regex": "timeline|on this day|years",
+   "area": "timelines"
+  }
+ ],
+ "features": {}
+}

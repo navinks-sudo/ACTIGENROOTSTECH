@@ -1,0 +1,177 @@
+{
+ "source": "handoff/rbac.md section 2 (the five levels); verbs a role holds come from role_verbs.json",
+ "levels": [
+  {
+   "key": "Full",
+   "rank": 4
+  },
+  {
+   "key": "Limited",
+   "rank": 3
+  },
+  {
+   "key": "View only",
+   "rank": 2
+  },
+  {
+   "key": "Request approval",
+   "rank": 1
+  },
+  {
+   "key": "Hidden",
+   "rank": 0
+  }
+ ],
+ "rows": [
+  {
+   "level": "Full",
+   "action": "view",
+   "outcome": "allow"
+  },
+  {
+   "level": "Full",
+   "action": "run",
+   "outcome": "allow"
+  },
+  {
+   "level": "Full",
+   "action": "correct",
+   "outcome": "allow"
+  },
+  {
+   "level": "Full",
+   "action": "approve",
+   "outcome": "allow"
+  },
+  {
+   "level": "Full",
+   "action": "export",
+   "outcome": "allow"
+  },
+  {
+   "level": "Full",
+   "action": "admin",
+   "outcome": "allow"
+  },
+  {
+   "level": "Limited",
+   "action": "view",
+   "outcome": "allow"
+  },
+  {
+   "level": "Limited",
+   "action": "run",
+   "outcome": "limited"
+  },
+  {
+   "level": "Limited",
+   "action": "correct",
+   "outcome": "limited"
+  },
+  {
+   "level": "Limited",
+   "action": "approve",
+   "outcome": "limited"
+  },
+  {
+   "level": "Limited",
+   "action": "export",
+   "outcome": "deny"
+  },
+  {
+   "level": "Limited",
+   "action": "admin",
+   "outcome": "deny"
+  },
+  {
+   "level": "View only",
+   "action": "view",
+   "outcome": "allow"
+  },
+  {
+   "level": "View only",
+   "action": "run",
+   "outcome": "deny"
+  },
+  {
+   "level": "View only",
+   "action": "correct",
+   "outcome": "deny"
+  },
+  {
+   "level": "View only",
+   "action": "approve",
+   "outcome": "deny"
+  },
+  {
+   "level": "View only",
+   "action": "export",
+   "outcome": "deny"
+  },
+  {
+   "level": "View only",
+   "action": "admin",
+   "outcome": "deny"
+  },
+  {
+   "level": "Request approval",
+   "action": "view",
+   "outcome": "allow"
+  },
+  {
+   "level": "Request approval",
+   "action": "run",
+   "outcome": "request"
+  },
+  {
+   "level": "Request approval",
+   "action": "correct",
+   "outcome": "request"
+  },
+  {
+   "level": "Request approval",
+   "action": "approve",
+   "outcome": "deny"
+  },
+  {
+   "level": "Request approval",
+   "action": "export",
+   "outcome": "request"
+  },
+  {
+   "level": "Request approval",
+   "action": "admin",
+   "outcome": "deny"
+  },
+  {
+   "level": "Hidden",
+   "action": "view",
+   "outcome": "deny"
+  },
+  {
+   "level": "Hidden",
+   "action": "run",
+   "outcome": "deny"
+  },
+  {
+   "level": "Hidden",
+   "action": "correct",
+   "outcome": "deny"
+  },
+  {
+   "level": "Hidden",
+   "action": "approve",
+   "outcome": "deny"
+  },
+  {
+   "level": "Hidden",
+   "action": "export",
+   "outcome": "deny"
+  },
+  {
+   "level": "Hidden",
+   "action": "admin",
+   "outcome": "deny"
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+// One migration per entry. Never edit an applied entry; add a new one.
+export const MIGRATIONS: string[] = [
+  `
+-- Reference data: seeded from the design files by "npm run seed". Nothing here is written by the running app.
+CREATE TABLE roles(key TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('customer','guest','support')), rank INTEGER NOT NULL, label_individual TEXT NOT NULL, label_studio TEXT NOT NULL);
+CREATE TABLE role_verbs(role TEXT NOT NULL REFERENCES roles(key), verb TEXT NOT NULL, PRIMARY KEY(role, verb));
+CREATE TABLE levels(key TEXT PRIMARY KEY, rank INTEGER NOT NULL);
+CREATE TABLE level_actions(level TEXT NOT NULL REFERENCES levels(key), action TEXT NOT NULL, outcome TEXT NOT NULL CHECK(outcome IN ('allow','limited','request','deny')), PRIMARY KEY(level, action));
+CREATE TABLE classes(key TEXT PRIMARY KEY, label TEXT NOT NULL, approver TEXT NOT NULL, audited TEXT NOT NULL, private_rule TEXT NOT NULL, locked INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE class_defaults(class_key TEXT NOT NULL REFERENCES classes(key), role TEXT NOT NULL REFERENCES roles(key), level TEXT NOT NULL REFERENCES levels(key), detail TEXT NOT NULL, PRIMARY KEY(class_key, role));
+CREATE TABLE features(no INTEGER PRIMARY KEY, name TEXT NOT NULL, module TEXT NOT NULL, area TEXT NOT NULL, home TEXT NOT NULL, tag TEXT NOT NULL CHECK(tag IN ('Ready','Preview','Later')), arch_status TEXT NOT NULL,
+  class_key TEXT NOT NULL REFERENCES classes(key), route TEXT NOT NULL, s11 TEXT NOT NULL, s12 TEXT NOT NULL, s13 TEXT NOT NULL, title TEXT NOT NULL, subtitle TEXT NOT NULL,
+  archetype TEXT NOT NULL, component TEXT NOT NULL, ai INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('built','built_except_ai','not_built')), status_note TEXT NOT NULL,
+  endpoints TEXT NOT NULL, tests TEXT NOT NULL, spec TEXT NOT NULL, studio TEXT NOT NULL);
+CREATE TABLE feature_permissions(feature_no INTEGER NOT NULL REFERENCES features(no), role TEXT NOT NULL REFERENCES roles(key), level TEXT NOT NULL REFERENCES levels(key), detail TEXT NOT NULL, src TEXT NOT NULL, PRIMARY KEY(feature_no, role));
+CREATE TABLE platform_permissions(key TEXT NOT NULL, role TEXT NOT NULL REFERENCES roles(key), level TEXT NOT NULL REFERENCES levels(key), detail TEXT NOT NULL, what TEXT NOT NULL, frames TEXT NOT NULL, PRIMARY KEY(key, role));
+CREATE TABLE credit_prices(kind TEXT PRIMARY KEY, credits INTEGER NOT NULL, per TEXT NOT NULL, label TEXT NOT NULL);
+CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
+
+-- People who sign in
+CREATE TABLE spaces(id TEXT PRIMARY KEY, name TEXT NOT NULL, account_type TEXT NOT NULL CHECK(account_type IN ('individual','enterprise','archives')), sample INTEGER NOT NULL DEFAULT 0,
+  brand TEXT NOT NULL DEFAULT '{}', status TEXT NOT NULL DEFAULT 'active', created TEXT NOT NULL);
+CREATE TABLE custom_roles(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), name TEXT NOT NULL, base TEXT NOT NULL REFERENCES roles(key), cells TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL, UNIQUE(space_id, name));
+CREATE TABLE users(id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, space_id TEXT REFERENCES spaces(id), role TEXT NOT NULL,
+  pass_hash TEXT NOT NULL, must_change INTEGER NOT NULL DEFAULT 1, temp_until INTEGER, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','disabled','invited')),
+  mfa_secret TEXT, mfa_enabled INTEGER NOT NULL DEFAULT 0, mfa_last_step INTEGER NOT NULL DEFAULT -1, mfa_required INTEGER NOT NULL DEFAULT 0, recovery TEXT NOT NULL DEFAULT '[]',
+  reach TEXT NOT NULL DEFAULT '[]', ends_at INTEGER, last_seen INTEGER, created TEXT NOT NULL);
+CREATE INDEX users_space ON users(space_id);
+CREATE TABLE sessions(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, csrf TEXT NOT NULL, stage TEXT NOT NULL CHECK(stage IN ('mfa','full')),
+  created INTEGER NOT NULL, expires INTEGER NOT NULL, seen INTEGER NOT NULL, device TEXT NOT NULL, ip TEXT NOT NULL);
+CREATE INDEX sessions_user ON sessions(user_id);
+CREATE TABLE invites(token_hash TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), email TEXT NOT NULL, role TEXT NOT NULL, reach TEXT NOT NULL, mfa_required INTEGER NOT NULL,
+  ends_at INTEGER, invited_by TEXT NOT NULL, expires INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open', created TEXT NOT NULL);
+CREATE TABLE resets(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires INTEGER NOT NULL);
+CREATE TABLE outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, recipient TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE passes(id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, space_id TEXT NOT NULL REFERENCES spaces(id), label TEXT NOT NULL, max_guests INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, expires INTEGER NOT NULL, active INTEGER NOT NULL DEFAULT 1);
+
+-- Rules of a space
+CREATE TABLE space_overrides(space_id TEXT NOT NULL REFERENCES spaces(id), role TEXT NOT NULL, class_key TEXT NOT NULL REFERENCES classes(key), level TEXT NOT NULL REFERENCES levels(key), by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(space_id, role, class_key));
+CREATE TABLE space_settings(space_id TEXT NOT NULL REFERENCES spaces(id), key TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(space_id, key));
+CREATE TABLE approval_rules(space_id TEXT NOT NULL REFERENCES spaces(id), class_key TEXT NOT NULL REFERENCES classes(key), action TEXT NOT NULL, approver TEXT NOT NULL, PRIMARY KEY(space_id, class_key, action));
+CREATE TABLE requests(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), kind TEXT NOT NULL CHECK(kind IN ('action','access')), requester TEXT NOT NULL REFERENCES users(id), feature_no INTEGER NOT NULL,
+  action TEXT NOT NULL, wants TEXT NOT NULL DEFAULT '', days INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '', status TEXT NOT NULL CHECK(status IN ('pending','approved','declined','cancelled','used','expired')),
+  decided_by TEXT, decided_at TEXT, expires INTEGER, created TEXT NOT NULL);
+CREATE INDEX requests_space ON requests(space_id, status);
+CREATE TABLE grants(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, feature_no INTEGER NOT NULL, level TEXT NOT NULL REFERENCES levels(key), expires INTEGER NOT NULL, request_id TEXT);
+CREATE TABLE support_grants(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), support_user TEXT NOT NULL REFERENCES users(id), granted_by TEXT NOT NULL, reason TEXT NOT NULL, expires INTEGER NOT NULL, ended INTEGER, created TEXT NOT NULL);
+CREATE TABLE api_keys(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), name TEXT NOT NULL, prefix TEXT NOT NULL, key_hash TEXT NOT NULL UNIQUE, scopes TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL, last_used TEXT, expires INTEGER, revoked INTEGER);
+CREATE TABLE connections(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), kind TEXT NOT NULL, name TEXT NOT NULL, secret TEXT, state TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL);
+
+-- The audit log can only be added to. The two triggers make that true inside the database too.
+CREATE TABLE audit(seq INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT, actor TEXT, role TEXT, action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', detail TEXT NOT NULL DEFAULT '{}', request_id TEXT NOT NULL DEFAULT '', at TEXT NOT NULL, prev TEXT NOT NULL, hash TEXT NOT NULL);
+CREATE INDEX audit_space ON audit(space_id, seq);
+CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'The audit log cannot be changed'); END;
+CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'The audit log cannot be changed'); END;
+
+-- Credits
+CREATE TABLE accounts(space_id TEXT PRIMARY KEY REFERENCES spaces(id), balance INTEGER NOT NULL CHECK(balance>=0), reserved INTEGER NOT NULL DEFAULT 0 CHECK(reserved>=0), CHECK(reserved<=balance));
+CREATE TABLE ledger(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, user_id TEXT, ref TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('grant','hold','settle','release')), credits INTEGER NOT NULL, at TEXT NOT NULL, UNIQUE(ref, kind));
+CREATE TABLE credit_limits(space_id TEXT NOT NULL REFERENCES spaces(id), subject TEXT NOT NULL, monthly INTEGER NOT NULL CHECK(monthly>=0), PRIMARY KEY(space_id, subject));
+
+-- Library
+CREATE TABLE collections(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), name TEXT NOT NULL, created TEXT NOT NULL, UNIQUE(space_id, name));
+CREATE TABLE collection_access(space_id TEXT NOT NULL, collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, level TEXT NOT NULL REFERENCES levels(key), PRIMARY KEY(collection_id, user_id));
+CREATE TABLE files(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), collection_id TEXT REFERENCES collections(id), name TEXT NOT NULL, ext TEXT NOT NULL, mime TEXT NOT NULL, kind TEXT NOT NULL,
+  size INTEGER NOT NULL, sha256 TEXT NOT NULL, uploaded_by TEXT NOT NULL, created TEXT NOT NULL, living TEXT NOT NULL DEFAULT 'unsure', scan TEXT NOT NULL, pages INTEGER NOT NULL DEFAULT 1, note TEXT NOT NULL DEFAULT '',
+  sample INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active');
+CREATE INDEX files_space ON files(space_id, created);
+CREATE TABLE space_usage(space_id TEXT PRIMARY KEY REFERENCES spaces(id), used_bytes INTEGER NOT NULL DEFAULT 0, used_files INTEGER NOT NULL DEFAULT 0, reserved_bytes INTEGER NOT NULL DEFAULT 0, reserved_files INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE transcripts(file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, page INTEGER NOT NULL, space_id TEXT NOT NULL, text TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'draft', by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(file_id, page));
+CREATE TABLE transcript_versions(id INTEGER PRIMARY KEY AUTOINCREMENT, file_id TEXT NOT NULL, page INTEGER NOT NULL, space_id TEXT NOT NULL, text TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE jobs(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), feature_no INTEGER NOT NULL REFERENCES features(no), file_ids TEXT NOT NULL, options TEXT NOT NULL, status TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT '', credits INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created TEXT NOT NULL, finished TEXT);
+CREATE INDEX jobs_space ON jobs(space_id, feature_no, created);
+CREATE TABLE results(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), job_id TEXT, feature_no INTEGER NOT NULL REFERENCES features(no), file_id TEXT, page INTEGER NOT NULL DEFAULT 0,
+  body TEXT NOT NULL, source TEXT NOT NULL CHECK(source IN ('engine','person')), state TEXT NOT NULL DEFAULT 'draft' CHECK(state IN ('draft','accepted','rejected')), created_by TEXT NOT NULL, decided_by TEXT, created TEXT NOT NULL);
+CREATE INDEX results_space ON results(space_id, feature_no, state);
+
+-- People and tree
+CREATE TABLE people(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), name TEXT NOT NULL, born TEXT NOT NULL DEFAULT '', died TEXT NOT NULL DEFAULT '', deceased INTEGER NOT NULL DEFAULT 0,
+  minor INTEGER NOT NULL DEFAULT 0, opened INTEGER NOT NULL DEFAULT 0, face_permission INTEGER NOT NULL DEFAULT 0, face_by TEXT, notes TEXT NOT NULL DEFAULT '', sample INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, merged_into TEXT);
+CREATE INDEX people_space ON people(space_id);
+CREATE TABLE links(id TEXT PRIMARY KEY, space_id TEXT NOT NULL, from_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, to_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('parent','partner')),
+  state TEXT NOT NULL DEFAULT 'confirmed' CHECK(state IN ('confirmed','suggested')), UNIQUE(from_id, to_id, kind));
+CREATE TABLE events(id TEXT PRIMARY KEY, space_id TEXT NOT NULL, person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, year INTEGER NOT NULL, title TEXT NOT NULL, place TEXT NOT NULL DEFAULT '', file_id TEXT REFERENCES files(id) ON DELETE SET NULL);
+CREATE TABLE spellings(person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, space_id TEXT NOT NULL, variant TEXT NOT NULL, PRIMARY KEY(person_id, variant));
+
+-- Sharing and small collections
+CREATE TABLE shares(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), kind TEXT NOT NULL CHECK(kind IN ('family_link','public_page')), target_type TEXT NOT NULL, target_id TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+  created_by TEXT NOT NULL, created TEXT NOT NULL, expires INTEGER NOT NULL, revoked INTEGER, views INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE items(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), feature_no INTEGER NOT NULL REFERENCES features(no), title TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'open', owner TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX items_space ON items(space_id, feature_no);
+`,
+];
