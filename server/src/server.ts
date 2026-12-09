@@ -21,6 +21,7 @@ const TYPES: Record<string, string> = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
+  '.mp4': 'video/mp4',
   '.woff2': 'font/woff2',
   '.ttf': 'font/ttf',
   '.json': 'application/json; charset=utf-8',
@@ -41,12 +42,26 @@ async function serveStatic(app: App, req: IncomingMessage, res: ServerResponse, 
   const st = await stat(file).catch(() => null);
   if (st?.isFile()) {
     const hashed = file.startsWith(join(base, 'assets') + sep) || file.startsWith(join(base, 'fonts') + sep);
-    res.writeHead(200, {
+    const headers = {
       ...securityHeaders(null, app.cfg),
       'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
-      'Content-Length': String(st.size),
+      'Accept-Ranges': 'bytes',
       'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache',
-    });
+    };
+    // One byte range, so a video can start and be scrubbed (Safari will not play one without it).
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+    if (range && (range[1] || range[2]) && req.method !== 'HEAD') {
+      const start = range[1] ? Number(range[1]) : Math.max(0, st.size - Number(range[2]));
+      const end = range[1] && range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+      if (start > end || start >= st.size) {
+        res.writeHead(416, { ...headers, 'Content-Range': `bytes */${st.size}` });
+        return void res.end();
+      }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': String(end - start + 1) });
+      pipeline(createReadStream(file, { start, end }), res, () => {});
+      return;
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': String(st.size) });
     if (req.method === 'HEAD') return void res.end();
     pipeline(createReadStream(file), res, () => {});
     return;

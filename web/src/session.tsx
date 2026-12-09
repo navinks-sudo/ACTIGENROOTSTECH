@@ -20,6 +20,7 @@ export function SessionProvider({ children }: { children: ReactNode }): ReactNod
   const [state, setState] = useState<State>({ status: 'loading' });
   const refresh = useCallback(async () => {
     try {
+      if (!(await call(auth.state)).signedIn) throw new ApiError(401, 'Please sign in.', 'signed_out', null);
       const me = await call(auth.session);
       setCsrf(me.csrf);
       setState({ status: 'in', me });

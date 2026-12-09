@@ -2,6 +2,7 @@
 // only the field, or the words on a button, is real.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { hasCls, isEl, kids, Node, parseStyle, textOf, Tree, type El, type Patch } from './canvasView.tsx';
+import { BRAND_BY_LETTER, BrandMark } from './brandMarks.tsx';
 import { Icon } from './Icon.tsx';
 import { Link } from './router.tsx';
 
@@ -115,6 +116,9 @@ export function livePatch(l: Live, extra?: Extra): Patch {
   const patch: Patch = (el, path) => {
     const x = extra?.(el, path, patch);
     if (x !== undefined) return x;
+    // the real mark in place of the board's letter in a circle on the social buttons
+    const brand = el.t === 'span' && hasCls(el, 'avatar') ? BRAND_BY_LETTER[textOf(el).trim()] : undefined;
+    if (brand && /width:\s*24px/.test(el.a?.style ?? '')) return <BrandMark name={brand} />;
     if (el.t === 'div' && hasCls(el, 'fld')) {
       const label = textOf(kids(el).find((k) => k.t === 'label')).trim();
       const f = l.fields?.[label];

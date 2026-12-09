@@ -6,13 +6,14 @@ import { useEffect, useState, type CSSProperties, type ReactNode, type Synthetic
 import { auth } from '../../../shared/contract/auth.ts';
 import { boards, type Board } from '../../../shared/contract/boards.ts';
 import { call } from '../api.ts';
-import { hasCls, kids, parseStyle, textOf, Tree, type El, type Patch } from '../canvasView.tsx';
+import { hasCls, kids, Node, parseStyle, textOf, Tree, type El, type Patch } from '../canvasView.tsx';
 import { Icon } from '../Icon.tsx';
 import { Compare, livePatch, type Extra, type Live } from '../live.tsx';
 import { t } from '../messages.ts';
 import { navigate, useRoute } from '../router.tsx';
 import { useSession } from '../session.tsx';
 import { ErrorState, Skeleton, msg, useData, useToast } from '../ui.tsx';
+import { FilmPanel, LogoFilm } from './logoFilm.tsx';
 
 /** True on a phone-sized window; the boards have a separate phone version of sign-in and of the landing page. */
 function useNarrow(): boolean {
@@ -36,11 +37,53 @@ function Bare({ b, patch }: { b: Board; patch: Patch }): ReactNode {
     </div>
   );
 }
+/** The look the owner approved for every sign-in screen: the logo film on the left, the board's own form on the right. Fields, steps and wording are the board's. */
+function Split({ children }: { children: ReactNode }): ReactNode {
+  return (
+    <div className="fr as">
+      <FilmPanel />
+      <main className="as-form">{children}</main>
+    </div>
+  );
+}
+
 function OpenBoard({ id, patch }: { id: string; patch: Patch }): ReactNode {
   const q = useData(() => call(boards.open, {}, { id }), `open-${id}`);
   if (q.status === 'error' && q.error) return <ErrorState error={q.error} onRetry={q.reload} />;
-  if (!q.data) return <Skeleton rows={4} />;
-  return <Bare b={q.data} patch={patch} />;
+  const b = q.data;
+  if (!b) return <Skeleton rows={4} />;
+  const top = kids({ t: 'div', c: b.main });
+  // sign-in, SSO, sign-up and the second step: the board's right-hand column
+  if (b.rootClass.split(/\s+/).includes('auth') && top[1])
+    return (
+      <Split>
+        <Tree nodes={[top[1]]} patch={patch} />
+      </Split>
+    );
+  // forgot password: the heading and the first card (the other two cards are the board's later states)
+  if (id === 'S2-05') {
+    const [back, heading, cards] = [kids(top[0]).find((k) => k.t === 'a'), top[1], kids(top[2])[0]];
+    return (
+      <Split>
+        <div className="col" style={{ gap: 24, width: 'min(400px, 100%)' }}>
+          <div className="row">{back ? <Node el={back} patch={patch} /> : null}</div>
+          {heading ? <Node el={heading} patch={patch} /> : null}
+          {cards ? <Node el={cards} patch={patch} /> : null}
+        </div>
+      </Split>
+    );
+  }
+  // sign-in on a phone: a short strip with the film, then the form
+  if (id === 'S2-07')
+    return (
+      <>
+        <div className="as-strip">
+          <LogoFilm />
+        </div>
+        <Bare b={b} patch={(el, p) => (hasCls(el, 'row') && hasCls(kids(el)[0], 'logo') ? null : patch(el, p))} />
+      </>
+    );
+  return <Bare b={b} patch={patch} />;
 }
 
 /** Runs one request for a form: busy while it works, the plain words of the failure when it does not. */
@@ -396,7 +439,7 @@ const toId = (id: string): void => {
   document.getElementById(id)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 };
 
-export function Landing(): ReactNode {
+export function PricingPage(): ReactNode {
   const narrow = useNarrow();
   const nc = useNotConnected();
   const { path } = useRoute();

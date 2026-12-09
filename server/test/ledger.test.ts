@@ -10,6 +10,7 @@ import { call, start, type Harness } from './harness.ts';
 const root = join(import.meta.dirname, '..', '..');
 const PUBLIC = [
   'POST /api/auth/login',
+  'GET /api/session/state',
   'POST /api/auth/forgot',
   'POST /api/auth/reset',
   'GET /api/auth/invite',

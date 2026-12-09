@@ -35,6 +35,8 @@ interface Row {
   note: string;
 }
 
+// The landing page and the sign-in screens were redesigned with the owner's approval; every other board is compared with the canvas.
+const APPROVED = new Set(['S1-01', 'S1-02', 'S1-03', 'S2-01', 'S2-02', 'S2-03', 'S2-04', 'S2-05', 'S2-06', 'S2-07']);
 const pngFor = (id: string): string | undefined => readdirSync(pngDir).find((f) => f.startsWith(`${id}-`) && f.endsWith('.png'));
 
 let server: ChildProcess | null = null;
@@ -101,6 +103,16 @@ try {
       db.exec('UPDATE notices SET read_at=created WHERE read_at IS NULL');
       db.close();
       allRead = true;
+    }
+    if (APPROVED.has(bd.id)) {
+      rows.push({
+        id: bd.id,
+        route: bd.route,
+        size: '',
+        match: null,
+        note: 'Approved by the owner: a new design (see DIFFERENCES.md); not compared with the canvas',
+      });
+      continue;
     }
     const file = pngFor(bd.id);
     if (!file) {

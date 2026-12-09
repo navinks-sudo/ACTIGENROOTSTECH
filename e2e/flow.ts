@@ -42,7 +42,7 @@ try {
   const page = b;
   const path = (): Promise<string> => page.eval<string>('location.pathname');
   const ready = (): Promise<void> =>
-    page.until("document.querySelector('.fr') && !document.querySelector('[role=status][aria-label=Loading]')", 'a page', 10000);
+    page.until("document.querySelector('.fr, .lp') && !document.querySelector('[role=status][aria-label=Loading]')", 'a page', 10000);
   const notConnected = async (what: string): Promise<boolean> => {
     await page
       .until("document.body.innerText.includes('Not connected')", `a "Not connected" notice for ${what}`, 3000)
@@ -73,7 +73,7 @@ try {
   check('"Create account" says it is not connected', await notConnected('creating an account'));
   await page.eval("[...document.querySelectorAll('[role=radio]')].find((x) => x.textContent.includes('Enterprise')).click()");
   await page.until("location.pathname === '/signup/organisation'", 'organisation sign-up');
-  await ready();
+  await page.until("document.body.innerText.includes('Organisation name')", 'the organisation form', 5000).catch(() => undefined);
   check('choosing Enterprise opens the organisation sign-up', (await page.text()).includes('Organisation name'));
   await page.fill('Password', 'Violet-Harbour-4417');
   check('the strength bar follows the typing', (await page.text()).includes('Good') || (await page.text()).includes('Strong'));
@@ -151,7 +151,7 @@ try {
   const phone = await page.eval<{ w: number; h: number }>(
     '({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight })',
   );
-  check('the phone landing page fits the width and is the phone board', phone.w <= 391 && phone.h > 9000, JSON.stringify(phone));
+  check('the phone landing page fits the width', phone.w <= 391 && phone.h > 3000, JSON.stringify(phone));
   await page.click('Sign in');
   await page.until("location.pathname === '/signin'", 'phone sign-in');
   await ready();

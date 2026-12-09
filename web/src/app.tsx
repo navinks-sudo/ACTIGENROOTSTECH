@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { ChangePassword, Guest, Invite, MfaEnrol, NotFound, Reset, SpacePicker } from './pages/auth.tsx';
-import { Forgot, Landing, MfaCode, OpenPage, SignIn, SignUp, Sso } from './pages/authBoards.tsx';
+import { Forgot, MfaCode, PricingPage, OpenPage, SignIn, SignUp, Sso } from './pages/authBoards.tsx';
 import { AllFeatures, AreaPage, HomePage } from './pages/home.tsx';
 import { FeaturePage } from './pages/feature.tsx';
 import { AddPage } from './pages/addAnything.tsx';
+import { Landing } from './pages/landing.tsx';
 import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
 import { BOARD_ROUTES } from './boardRoutes.ts';
 import { navigate, match, useRoute } from './router.tsx';
@@ -94,7 +95,8 @@ function Gate(): ReactNode {
     const rst = match('/reset/:token', path);
     if (inv) return <Invite token={inv.token ?? ''} />;
     if (rst) return <Reset token={rst.token ?? ''} />;
-    if (path === '/' || path === '/pricing') return <Landing />;
+    if (path === '/') return <Landing />;
+    if (path === '/pricing') return <PricingPage />;
     if (path === '/forgot') return <Forgot />;
     if (path === '/guest') return <Guest />;
     if (path === '/signin') return <SignIn />;

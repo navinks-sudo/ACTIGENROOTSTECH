@@ -10,7 +10,7 @@ import { limitFor } from '../limits.ts';
 import { buildMe } from '../nav.ts';
 import { passwordProblem } from '../passwords.ts';
 import type { Routes } from '../router.ts';
-import { endSession, endUserSessions, getUser, startSession } from '../session.ts';
+import { endSession, endUserSessions, getUser, readSession, sessionToken, startSession } from '../session.ts';
 import { newSecret, otpauth, verify } from '../totp.ts';
 
 interface AuthRow {
@@ -137,6 +137,7 @@ export function authRoutes(r: Routes): void {
   });
 
   // A page asking "anything new?" on its own. It must not keep an unattended person signed in (finding 6).
+  r.pub(auth.state, async (c) => ({ signedIn: readSession(c.app, sessionToken(c.app, c.req), true) !== null }));
   r.add(auth.ping, { guard: { stage: true }, passive: true }, async () => ({ ok: true as const }));
   r.add(auth.session, { guard: { stage: true }, passive: false }, async (c) =>
     buildMe(c.app, c.user, c.actor, c.session.csrf, c.session.stage),

@@ -45,6 +45,8 @@ export const auth = {
   mfa: ep('POST', '/api/auth/mfa', z.object({ code: z.string().min(6).max(20) }), z.object({ stage: z.literal('full') })),
   mfaStart: ep('POST', '/api/auth/mfa/start', Empty, z.object({ secret: z.string(), uri: z.string() })),
   mfaConfirm: ep('POST', '/api/auth/mfa/confirm', z.object({ code: z.string().length(6) }), z.object({ recovery: z.array(z.string()) })),
+  /** Asks without causing a 401 in the browser console: signed-out visitors get a plain no. */
+  state: ep('GET', '/api/session/state', Empty, z.object({ signedIn: z.boolean() })),
   ping: ep('GET', '/api/session/ping', Empty, Ok),
   logout: ep('POST', '/api/auth/logout', Empty, Ok),
   session: ep('GET', '/api/session', Empty, Me),
