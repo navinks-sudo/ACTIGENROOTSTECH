@@ -20,7 +20,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "node --test --test-concurrency=1 \"server/test/*.test.ts\" \"shared/test/*.test.ts\"",
-    "e2e": "node e2e/run.ts",
+    "e2e": "node --env-file=.local/env e2e/run.ts",
     "scan": "node scripts/scan.ts",
     "sbom": "node scripts/sbom.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run scan",

@@ -125,18 +125,24 @@ class Session {
       );
     }
   }
-  async signIn(email: string): Promise<void> {
+  async signIn(email: string, pw: string = password): Promise<void> {
     await this.b.clearSite();
     await this.b.goto(`${base}/signin`);
     await this.b.until("document.querySelector('form')", 'sign-in form');
     await this.b.fill('E-mail address', email);
-    await this.b.fill('Password', password);
+    await this.b.fill('Password', pw);
     await this.b.click('Sign in');
-    await this.b.until(
-      "location.pathname !== '/signin' && (document.querySelector('.shell') || document.querySelector('h1'))",
-      'a page after sign in',
-      15000,
-    );
+    try {
+      await this.b.until(
+        "location.pathname !== '/signin' && (document.querySelector('.shell') || document.querySelector('h1'))",
+        'a page after sign in',
+        15000,
+      );
+    } catch {
+      throw new Error(
+        `sign-in for ${email.split('@')[0]} did not open the app: ${await this.b.eval<string>('location.pathname + " :: " + (document.querySelector("main, .auth")?.innerText ?? "").slice(0, 200)')}`,
+      );
+    }
     await wait(300);
   }
   async signOut(): Promise<void> {
@@ -185,7 +191,8 @@ try {
 
   // ---- 1. every role walks every screen it is shown, and every screen it is not shown says so plainly ----
   const swept = { screens: 0, linked: 0, hiddenAsked: 0, contrastTexts: 0 };
-  for (const who of people) {
+  // E2E_SKIP_WALK=1 skips the long walk over every screen, for quick reruns of the journeys below.
+  for (const who of process.env.E2E_SKIP_WALK === '1' ? [] : people) {
     await s.signIn(who.email);
     const list = await b.eval<{ no: number; route: string; level: string; name: string }[]>(
       "fetch('/api/features').then((r) => r.json()).then((j) => (j.features ?? (() => { throw new Error('features: ' + JSON.stringify(j).slice(0, 150) + ' url ' + location.href); })()).map((f) => ({ no: f.no, route: f.route, level: f.level, name: f.name })))",
@@ -222,6 +229,9 @@ try {
     await s.signOut();
   }
   record(`role walk: ${swept.linked} open screens and ${swept.hiddenAsked} refused screens checked`, true);
+  // The walk asks for hidden screens on purpose and each one is checked as it goes; their refusals are not console noise.
+  b.seen.console.length = 0;
+  b.seen.refused.length = 0;
 
   // ---- 2. support person and guest ----
   await s.signIn('sam.rivera@platform.example.test');
@@ -339,10 +349,11 @@ try {
   await b.goto(`${base}${inviteLink}`);
   await b.until("document.querySelector('form')", 'the invitation page', 8000);
   await b.fill('Your name', 'New Person');
-  await b.fill('Password', INVITEE_PW);
+  await b.fill('New password', INVITEE_PW);
+  await b.fill('Type the new password again', INVITEE_PW);
   await b.click('Create my account');
   await b.until("document.body.innerText.includes('Your account is ready')", 'the account to be created', 8000);
-  await s.signIn(`new.${stamp}@walsh.example.test`);
+  await s.signIn(`new.${stamp}@walsh.example.test`, INVITEE_PW);
   const welcome = await b.text();
   record(
     'an invited person opens the link, creates their account and signs in',
@@ -354,6 +365,7 @@ try {
   // ---- 4. a shared link opens without signing in, and the place a photo was taken is not in it ----
   await s.go('/app/tools/142');
   await b.until("document.querySelector('select, [role=radiogroup]')", 'the share form', 6000);
+  await b.choose('Which person', 'Anne Walsh (1932 – 2015)'); // a person who has died: living people cannot be shared
   await b.click('Make the link');
   await b.until("document.body.innerText.includes('/s/')", 'the share link', 8000);
   const link = await b.eval<string>("(document.body.innerText.match(/\\/s\\/[A-Za-z0-9_-]+/) || [''])[0]");
@@ -362,7 +374,7 @@ try {
   await b.until('document.querySelector("h1, main")', 'the shared page', 8000);
   record(
     'a shared link opens for someone who is not signed in',
-    link.startsWith('/s/') && !(await b.text()).includes('Sign in'),
+    new RegExp('^/s/[A-Za-z0-9_-]{20,}$').test(link) && (await b.text()).includes('Shared from'),
     link.slice(0, 6),
   );
 
@@ -410,6 +422,7 @@ try {
 
   // ---- 7. nothing in the console: no script errors, no blocked content, no refused requests ----
   const noise = b.seen.console.filter((m) => !/401/.test(m));
+  console.log('refused urls:', [...new Set(b.seen.refused)].join(' '));
   record('browser console: no errors or content-policy blocks', noise.length === 0, noise.slice(0, 3).join(' | '));
 } catch (e) {
   record('the run itself', false, e instanceof Error ? e.message : String(e));

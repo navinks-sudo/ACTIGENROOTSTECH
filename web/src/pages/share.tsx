@@ -24,7 +24,8 @@ export function ShareBody(): ReactNode {
     setLink(null);
     try {
       const r = await call(people.addShare, { kind, targetType: target, targetId: target === 'tree' ? 'tree' : id, days });
-      setLink(`${window.location.origin}${r.link.startsWith('/') ? r.link : `/s/${r.link}`}`);
+      // The server gives the whole address; keep the part from /s/ on, under the address this browser is using.
+      setLink(window.location.origin + r.link.slice(r.link.lastIndexOf('/s/')));
       q.reload();
     } catch (e) {
       setErr(msg(e));

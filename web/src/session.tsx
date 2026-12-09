@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { auth, type Me } from '../../shared/contract/auth.ts';
+import type { Level } from '../../shared/schema.ts';
+import { features } from '../../shared/contract/features.ts';
 import { ApiError, SESSION_ENDED, call, setCsrf, setSpace } from './api.ts';
-import { Skeleton } from './ui.tsx';
+import { Skeleton, useData } from './ui.tsx';
 
 type State = { status: 'loading' } | { status: 'out' } | { status: 'in'; me: Me } | { status: 'broken'; error: ApiError };
 interface Session {
@@ -77,6 +79,17 @@ export function useMe(): Me {
   const { state } = useSession();
   if (state.status !== 'in') throw new Error('Not signed in');
   return state.me;
+}
+/** What this person may do with feature n: undefined until the list has loaded, so a screen never asks for what the server would refuse. */
+export function useLevel(): (n: number) => Level | undefined {
+  const me = useMe();
+  const q = useData(() => call(features.list, {}), `level-${me.role}-${me.spaceId ?? ''}`);
+  return (n) => q.data?.features.find((f) => f.no === n)?.level;
+}
+/** True when feature n is open to this person in some form (not Hidden). */
+export function useMay(): (n: number) => boolean {
+  const level = useLevel();
+  return (n) => (level(n) ?? 'Hidden') !== 'Hidden';
 }
 export const SessionLoading = (): ReactNode => (
   <div className="auth">

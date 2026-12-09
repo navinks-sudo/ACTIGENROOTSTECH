@@ -21,6 +21,7 @@ type Msg = {
 export interface Seen {
   console: string[];
   failed: string[];
+  refused: string[];
 }
 export class Browser {
   private ws!: WebSocket;
@@ -30,7 +31,7 @@ export class Browser {
   private proc!: ChildProcess;
   private dir = '';
   sessionId = '';
-  seen: Seen = { console: [], failed: [] };
+  seen: Seen = { console: [], failed: [], refused: [] };
 
   static async launch(): Promise<Browser> {
     if (!CHROME) throw new Error('No Chrome or Edge found on this computer');
@@ -86,6 +87,11 @@ export class Browser {
       const e = m.params?.entry as { level?: string; text?: string; source?: string } | undefined;
       if (e && (e.level === 'error' || e.source === 'security' || e.source === 'violation'))
         this.seen.console.push(`${e.source}: ${e.text}`);
+    }
+    if (m.method === 'Network.responseReceived') {
+      const r = (m.params as { response?: { status?: number; url?: string } } | undefined)?.response;
+      if (r?.status !== undefined && r.status >= 400 && r.status !== 401)
+        this.seen.refused.push(`${r.status} ${r.url ?? ''}`.replace(new RegExp(' https?://[^/]+'), ' '));
     }
     if (m.method === 'Network.loadingFailed') this.seen.failed.push(JSON.stringify(m.params).slice(0, 200));
     this.listeners.forEach((l) => l(m));

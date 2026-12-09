@@ -30,12 +30,11 @@ import {
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { admin } from '../../shared/contract/admin.ts';
 import type { NavItem } from '../../shared/contract/auth.ts';
-import { features } from '../../shared/contract/features.ts';
 import { call } from './api.ts';
 import { BreakGlassBanner } from './access.tsx';
 import { label, t } from './messages.ts';
 import { Link, navigate, useRoute } from './router.tsx';
-import { useMe, useSession } from './session.tsx';
+import { useLevel, useMe, useSession } from './session.tsx';
 import { Blade, Button, Skeleton, useData } from './ui.tsx';
 
 const Upload = lazy(() => import('./pages/upload.tsx').then((m) => ({ default: m.UploadPanel })));
@@ -120,8 +119,8 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const canSearch = me.nav.some((n) => n.key === 'nav.search');
   const canCredits = me.nav.some((n) => n.key === 'nav.credits');
   // The "Add anything" button is shown only if the server would let this person add something.
-  const up = useData(() => call(features.detail, {}, { n: 1 }).catch(() => null), me.role + (me.spaceId ?? ''));
-  const canAdd = up.data !== null && up.data.can.run !== 'deny';
+  const level = useLevel();
+  const canAdd = !['Hidden', 'View only', undefined].includes(level(1));
   const rail = me.accountType !== null && me.accountType !== 'individual';
   useEffect(() => {
     document.getElementById('page-title')?.focus({ preventScroll: true });

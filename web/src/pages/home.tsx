@@ -6,15 +6,17 @@ import { people } from '../../../shared/contract/people.ts';
 import { call } from '../api.ts';
 import { label, t } from '../messages.ts';
 import { Link } from '../router.tsx';
-import { useMe } from '../session.tsx';
+import { useMay, useMe } from '../session.tsx';
 import { Card, Empty, LevelPill, PageHead, Pill, Segmented, StateView, TextInput, useData, when } from '../ui.tsx';
 import { StatusPill } from './feature.tsx';
 
 export function HomePage(): ReactNode {
   const me = useMe();
-  const files = useData(() => call(library.files, { limit: 5, offset: 0 }).catch(() => null), 'hf');
-  const ppl = useData(() => call(people.list, { limit: 1, offset: 0 }).catch(() => null), 'hp');
-  const queue = useData(() => call(admin.queue).catch(() => null), 'hq');
+  const may = useMay();
+  const none = Promise.resolve(null);
+  const files = useData(() => (may(156) ? call(library.files, { limit: 5, offset: 0 }).catch(() => null) : none), `hf${may(156)}`);
+  const ppl = useData(() => (may(76) ? call(people.list, { limit: 1, offset: 0 }).catch(() => null) : none), `hp${may(76)}`);
+  const queue = useData(() => (may(153) ? call(admin.queue).catch(() => null) : none), `hq${may(153)}`);
   const mine = useData(() => call(admin.requests, { scope: 'mine' }).catch(() => null), 'hr');
   const first = me.name.split(' ')[0] ?? me.name;
   const pending = mine.data?.requests.filter((r) => r.status === 'pending') ?? [];
