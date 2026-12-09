@@ -50,7 +50,7 @@ describe('generated role test: every cell of the matrix', () => {
         const level = f.cells[role]?.level ?? 'Hidden';
         const p = people.get(role);
         assert.ok(p, role);
-        const headers = role === 'Support' ? { 'x-space-id': space } : {};
+        const headers: Record<string, string> = role === 'Support' ? { 'x-space-id': space } : {};
         cells++;
         for (const action of ACTIONS) {
           let reply;

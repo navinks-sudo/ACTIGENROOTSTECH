@@ -11,7 +11,7 @@ import { now } from './db.ts';
 import type { App } from './context.ts';
 import { HttpError, securityHeaders } from './http.ts';
 import { limitFor } from './limits.ts';
-import { detect, isUtf8, safeName, stripJpegExif, type Detected } from './sniff.ts';
+import { detect, isUtf8, safeName, stripJpegExif, type Detected, looksLikeProgram } from './sniff.ts';
 import { audit } from './audit.ts';
 
 export interface FileRow {
@@ -106,7 +106,7 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
     if (received !== declared) throw new HttpError(400, 'The upload was cut short.', 'short');
     const first = Buffer.concat(head).subarray(0, 65536);
     const det: Detected | null = detect(first, (b) => isUtf8(b.length >= 65536 ? b.subarray(0, b.length - 4) : b));
-    if (!det) throw new HttpError(415, 'This type of file is not accepted. Pictures, PDFs, sound, film and plain text are.', 'unsupported');
+    if (!det || looksLikeProgram(u.suppliedName)) throw new HttpError(415, 'This type of file is not accepted. Pictures, PDFs, sound, film and plain text are.', 'unsupported');
     const scan = await app.scanner.scan(tmp);
     if (scan.state === 'infected') {
       audit(app.db, { space: u.spaceId, actor: u.userId, role: u.role, action: 'upload.infected', target: safeName(u.suppliedName, det.ext), detail: { signature: scan.signature ?? '' }, rid: u.rid });

@@ -94,3 +94,23 @@ export async function call(h: Harness, p: Person | null, method: string, path: s
   return { status: res.status, body: parsed, headers: res.headers };
 }
 export const newSpace = (h: Harness, type: 'individual' | 'enterprise' | 'archives' = 'enterprise', credits = 100): string => createSpace(h.app, { name: 'Test space', accountType: type, credits });
+
+/** Uploads bytes the way the browser does: raw body, name in a header. */
+export async function upload(h: Harness, p: Person, feature: number, name: string, bytes: Buffer, extra: Record<string, string> = {}): Promise<Reply> {
+  const res = await fetch(`${h.base}/api/features/${feature}/upload`, {
+    method: 'POST',
+    headers: { cookie: p.cookie, 'x-csrf-token': p.csrf, 'x-file-name': encodeURIComponent(name), 'content-type': 'application/octet-stream', ...extra },
+    body: new Uint8Array(bytes),
+  });
+  const text = await res.text();
+  let body: unknown = text;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    /* plain text */
+  }
+  return { status: res.status, body, headers: res.headers };
+}
+// A tiny valid PNG (1x1) and JPEG-ish header bytes used in tests.
+export const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082', 'hex');
+export const pngOf = (n: number): Buffer => Buffer.concat([PNG, Buffer.alloc(n)]);
