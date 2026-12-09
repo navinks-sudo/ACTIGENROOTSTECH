@@ -166,3 +166,37 @@ describe('credits and the audit chain', () => {
     assert.notEqual(verifyChain(h.app.db, space), null);
   });
 });
+
+describe('admins must use a second step when the setting is on', () => {
+  it('an Admin and a Support person get only a half-open session until they set it up; a Viewer does not', async () => {
+    const h = await start({ ACTIGEN_LOGIN_TRIES: '50', ACTIGEN_ADMIN_MFA: '1' });
+    try {
+      const space = createSpace(h.app, { name: 'S', accountType: 'enterprise' });
+      for (const [email, role, sp] of [
+        ['boss@example.test', 'Admin', space],
+        ['staff@example.test', 'Support', null],
+        ['looker@example.test', 'Viewer', space],
+      ] as const)
+        await createUser(h.app, { email, name: 'Test', spaceId: sp, role, password: STRONG });
+      h.app.db.run('UPDATE users SET must_change=0');
+      const admin = await login(h, 'boss@example.test', STRONG);
+      assert.deepEqual(
+        { stage: (admin.body as { stage: string }).stage, enrol: (admin.body as { mfaEnrol: boolean }).mfaEnrol },
+        { stage: 'mfa', enrol: true },
+      );
+      assert.equal((await call(h, admin.p, 'GET', '/api/files')).status, 401, 'no data before the second step');
+      assert.equal(((await login(h, 'staff@example.test', STRONG)).body as { stage: string }).stage, 'mfa');
+      assert.equal(((await login(h, 'looker@example.test', STRONG)).body as { stage: string }).stage, 'full');
+    } finally {
+      await h.close();
+    }
+  });
+  it('is off in a plain test run, so ordinary tests can sign in', async () => {
+    const h = await start({ ACTIGEN_LOGIN_TRIES: '50' });
+    try {
+      assert.equal(h.app.cfg.adminMfa, false);
+    } finally {
+      await h.close();
+    }
+  });
+});

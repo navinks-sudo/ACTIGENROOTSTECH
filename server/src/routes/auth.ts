@@ -58,12 +58,13 @@ export function authRoutes(r: Routes): void {
     if (u.must_change && u.temp_until !== null && u.temp_until < t)
       throw new HttpError(401, 'Your temporary password has ended. Ask your administrator for a new one.', 'temp_expired');
     for (const k of [pair, byMail, byIp]) app.limiter.undo(k);
-    const stage: 'mfa' | 'full' = u.mfa_enabled || u.mfa_required ? 'mfa' : 'full';
+    const needsSecondStep = !!u.mfa_enabled || !!u.mfa_required || (app.cfg.adminMfa && (u.role === 'Admin' || u.role === 'Support'));
+    const stage: 'mfa' | 'full' = needsSecondStep ? 'mfa' : 'full';
     const s = startSession(app, u.id, stage, c.req);
     c.headers['Set-Cookie'] = setCookie(app.cfg, s.token, s.maxAge);
     app.db.run('UPDATE users SET last_seen=? WHERE id=?', t, u.id);
     audit(app.db, { space: u.space_id, actor: u.id, role: u.role, action: stage === 'full' ? 'login' : 'login.password', rid: c.rid });
-    return { stage, mustChange: !!u.must_change, mfaEnrol: !u.mfa_enabled && !!u.mfa_required };
+    return { stage, mustChange: !!u.must_change, mfaEnrol: !u.mfa_enabled && needsSecondStep };
   });
 
   r.add(auth.mfa, { guard: { stage: true } }, async (c, i) => {

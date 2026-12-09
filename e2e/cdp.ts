@@ -136,6 +136,20 @@ export class Browser {
     );
     if (!ok) throw new Error(`No button or link "${text}"`);
   }
+  /** Picks an option (by the start of its text) in the list with this label. */
+  async choose(label: string, option: string): Promise<void> {
+    const ok = await this.eval<boolean>(
+      `(() => { const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(label)})); const el=(l&&document.getElementById(l.htmlFor))||document.querySelector(${JSON.stringify('select[aria-label^="' + label + '"]')}); if(!el) return false; const o=[...el.options].find(x=>x.textContent.trim().startsWith(${JSON.stringify(option)})); if(!o) return false; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(el,o.value); el.dispatchEvent(new Event('change',{bubbles:true})); return true; })()`,
+    );
+    if (!ok) throw new Error(`No list "${label}" with "${option}"`);
+  }
+  /** Gives a file chooser on the page these files, as if a person had picked them. */
+  async setFiles(selector: string, files: string[]): Promise<void> {
+    const doc = await this.send('DOM.getDocument', {});
+    const found = await this.send('DOM.querySelector', { nodeId: (doc.root as { nodeId: number }).nodeId, selector });
+    if (!found.nodeId) throw new Error(`No chooser matches ${selector}`);
+    await this.send('DOM.setFileInputFiles', { nodeId: found.nodeId, files });
+  }
   text(): Promise<string> {
     return this.eval<string>('document.body.innerText');
   }

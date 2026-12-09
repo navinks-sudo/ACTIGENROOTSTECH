@@ -106,7 +106,7 @@ export function seedReference(db: Db, dir: string): { features: number; cells: n
   let cells = 0;
   db.tx(() => {
     for (const t of ['feature_permissions', 'platform_permissions', 'class_defaults', 'level_actions', 'role_verbs', 'credit_prices'])
-      db.run(`DELETE FROM ${t}`);
+      db.run(`DELETE FROM ${t}`); // scan-ok: table names come from a fixed list in this file
     const names = new Map(m.role_map.map((r) => [r[0] ?? '', r]));
     m.roles.forEach((role, i) => {
       const row = names.get(role) ?? [];

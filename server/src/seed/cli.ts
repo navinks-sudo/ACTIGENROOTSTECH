@@ -14,7 +14,7 @@ console.log(`Reference data loaded: ${ref.features} features, ${ref.cells} role 
 if (process.argv.includes('--sample')) {
   const pw = process.env.SEED_PASSWORD ?? '';
   if (pw.length < 12) {
-    console.error('Set SEED_PASSWORD (12 characters or more) to create the sample people.');
+    console.error('Set SEED_PASSWORD (12 characters or more) to create the sample people.'); // scan-ok: the message names the setting, it does not print a value
     process.exit(1);
   }
   const assets = process.env.SAMPLE_ASSETS ?? resolve(root, '..', '..', 'actigen-screens', 'assets');

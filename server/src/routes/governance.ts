@@ -103,7 +103,7 @@ export function governanceRoutes(r: Routes): void {
     return { ok: true as const };
   });
 
-  r.add(admin.queue, { guard: { platform: 'approvals.decide', action: 'view' } }, async (c) => {
+  r.add(admin.queue, { guard: { feature: 153, action: 'view' } }, async (c) => {
     const { app } = c;
     const items: z.infer<typeof admin.queue.out>['items'] = [];
     for (const x of app.db.all<{

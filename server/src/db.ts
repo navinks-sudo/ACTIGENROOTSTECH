@@ -49,19 +49,26 @@ export class Db {
     return Number(this.raw.prepare(sql).run(...p).changes);
   }
   /** Runs fn inside one transaction. Everything is undone if it throws. Never await inside. */
+  private depth = 0;
+  /** One all-or-nothing step. Called inside another one it becomes a savepoint, so helpers that start their own can be used from either place. */
   tx<T>(fn: () => T): T {
-    this.raw.exec('BEGIN IMMEDIATE');
+    const inner = this.depth > 0;
+    const sp = `sp${this.depth}`;
+    this.raw.exec(inner ? `SAVEPOINT ${sp}` : 'BEGIN IMMEDIATE');
+    this.depth++;
     try {
       const r = fn();
-      this.raw.exec('COMMIT');
+      this.depth--;
+      this.raw.exec(inner ? `RELEASE ${sp}` : 'COMMIT');
       return r;
     } catch (e) {
-      this.raw.exec('ROLLBACK');
+      this.depth--;
+      this.raw.exec(inner ? `ROLLBACK TO ${sp}; RELEASE ${sp}` : 'ROLLBACK');
       throw e;
     }
   }
   backupTo(file: string): void {
-    this.raw.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+    this.raw.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`); // scan-ok: VACUUM INTO takes no parameters; the path is quoted and its quotes doubled
   }
   close(): void {
     this.raw.close();

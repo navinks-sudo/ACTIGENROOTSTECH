@@ -80,7 +80,10 @@ export function buildMe(app: App, user: UserRow, a: Actor, csrf: string, stage: 
     csrf,
     stage,
     mustChange: !!user.must_change,
-    mfa: { enabled: !!user.mfa_enabled, required: !!user.mfa_required },
+    mfa: {
+      enabled: !!user.mfa_enabled,
+      required: !!user.mfa_required || (app.cfg.adminMfa && (user.role === 'Admin' || user.role === 'Support')),
+    },
     nav: stage === 'full' && !user.must_change ? navFor(app, a) : [],
     platform: stage === 'full' ? platform : {},
     engine: { connected: app.engine.connected, name: app.engine.name },

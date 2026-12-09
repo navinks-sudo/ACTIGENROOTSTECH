@@ -215,7 +215,7 @@ function TaskBody({ d, blocks }: { d: FeatureDetail; blocks: Block[] }): ReactNo
     setBusy(true);
     setLast(null);
     try {
-      const r = await call(features.runJob, { fileIds: sel, options: opts });
+      const r = await call(features.runJob, { fileIds: sel, options: opts }, { n });
       if (r.approval) setApproval({ id: r.approval.id, approver: r.approval.approver });
       else if (r.job) setLast({ status: r.job.status, message: r.job.message });
       results.reload();

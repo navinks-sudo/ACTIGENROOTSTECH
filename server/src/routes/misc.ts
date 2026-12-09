@@ -97,7 +97,7 @@ export function miscRoutes(r: Routes): void {
     };
   });
 
-  r.add(misc.exportPreview, { guard: { feature: 151, action: 'export' } }, async (c, i) => {
+  r.add(misc.exportPreview, { guard: { feature: 151, action: 'view' } }, async (c, i) => {
     const p = plan(c.app, c.spaceId, i.living === '1' && c.actor.baseRole === 'Admin', c.actor);
     return { files: p.files.length, people: p.people, pages: p.pages, leftOut: p.leftOut, bytes: p.bytes };
   });

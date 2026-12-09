@@ -16,5 +16,10 @@ export const ep = <I extends z.ZodType, O extends z.ZodType>(method: Method, pat
 });
 export type In<E extends Endpoint> = z.infer<E['in']>;
 export type Out<E extends Endpoint> = z.infer<E['out']>;
+/** Puts values into :names in a path. A name with no value is a mistake in the code, so it fails loudly instead of asking for the wrong address. */
 export const fill = (path: string, params: Record<string, string | number> = {}): string =>
-  path.replace(/:([a-z]+)/g, (_m, k: string) => encodeURIComponent(String(params[k] ?? '')));
+  path.replace(/:([a-z]+)/g, (_m, k: string) => {
+    const v = params[k];
+    if (v === undefined || v === '') throw new Error(`No value for :${k} in ${path}`);
+    return encodeURIComponent(String(v));
+  });

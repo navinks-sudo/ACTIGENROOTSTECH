@@ -30,6 +30,8 @@ const Env = z.object({
   ACTIGEN_CLAMD_PORT: int(1, 65535).default(3310),
   ACTIGEN_SCAN_REQUIRED: flag.default(false),
   ACTIGEN_AI_ENGINE: z.enum(['none']).default('none'),
+  // Admins and platform staff must use a second step. On by default in production; local and test runs can leave it off.
+  ACTIGEN_ADMIN_MFA: flag.optional(),
   ACTIGEN_DISK_ALERT_MB: int(1, 10_000_000).default(2048),
 });
 
@@ -58,6 +60,7 @@ export interface Config {
   scanRequired: boolean;
   aiEngine: 'none';
   diskAlertBytes: number;
+  adminMfa: boolean;
 }
 
 /** Reads and checks every setting once. Anything wrong stops the server at start-up with a plain message (never prints values). */
@@ -102,5 +105,6 @@ export function loadConfig(env: NodeJS.ProcessEnv, root = resolve(import.meta.di
     scanRequired: e.ACTIGEN_SCAN_REQUIRED,
     aiEngine: e.ACTIGEN_AI_ENGINE,
     diskAlertBytes: e.ACTIGEN_DISK_ALERT_MB * 1024 * 1024,
+    adminMfa: e.ACTIGEN_ADMIN_MFA ?? e.ACTIGEN_ENV === 'production',
   };
 }
