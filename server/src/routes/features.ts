@@ -102,7 +102,8 @@ export function featureRoutes(r: Routes): void {
     const t = now();
     const limited = c.limited !== null;
     const status = app.engine.connected ? 'queued' : 'not_connected';
-    const message = limited ? `limited: ${c.limited}` : '';
+    const NOT_CONNECTED = 'Not connected. The engine that makes this result is not set up yet, so nothing ran and nothing was charged. You can type the result in yourself.';
+    const message = [limited ? `limited: ${c.limited}` : '', app.engine.connected ? '' : NOT_CONNECTED].filter(Boolean).join(' | ');
     app.db.run('INSERT INTO jobs(id,space_id,feature_no,file_ids,options,status,message,credits,created_by,created) VALUES(?,?,?,?,?,?,?,?,?,?)', id, c.spaceId, no, JSON.stringify(i.fileIds), JSON.stringify(i.options), status, message, credits, c.user.id, t);
     audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'job.start', target: `feature ${no}`, detail: { files: i.fileIds.length, engine: app.engine.connected }, rid: c.rid });
     if (app.engine.connected) {

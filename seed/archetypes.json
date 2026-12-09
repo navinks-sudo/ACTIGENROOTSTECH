@@ -1,5 +1,471 @@
 {
   "source": "Written by the engineer. First matching rule wins. status is claimed only for what is built and tested; the ledger test checks the endpoints named here exist.",
-  "default": { "archetype": "ai_task", "component": "task", "ai": true, "status": "built_except_ai", "note": "Pick files, set options, start. The result is made by the engine, which is not connected: the screen says so." },
-  "rules": []
+  "default": {
+    "archetype": "ai_task",
+    "component": "task",
+    "ai": true,
+    "status": "built_except_ai",
+    "note": "Pick files, set options, start. The result is made by the engine, which is not connected: the screen says so.",
+    "endpoints": [
+      "GET /api/features/:n",
+      "POST /api/features/:n/jobs",
+      "GET /api/features/:n/jobs",
+      "POST /api/features/:n/results",
+      "GET /api/features/:n/results",
+      "POST /api/features/:n/results/:id/decision",
+      "GET /api/features/:n/export",
+      "GET /api/features/:n/settings",
+      "PUT /api/features/:n/settings",
+      "GET /api/files",
+      "POST /api/features/:n/upload"
+    ],
+    "tests": [
+      "server/test/features.test.ts",
+      "server/test/roles.test.ts"
+    ]
+  },
+  "rules": [
+    {
+      "nos": [
+        1
+      ],
+      "archetype": "upload",
+      "component": "upload",
+      "ai": false,
+      "status": "built",
+      "note": "Add one or many files. Type is checked from the contents, the name is made safe, space limits hold under parallel uploads.",
+      "endpoints": [
+        "POST /api/features/:n/upload",
+        "GET /api/files",
+        "GET /api/files/:id",
+        "GET /api/files/:id/content",
+        "PATCH /api/files/:id",
+        "DELETE /api/files/:id",
+        "GET /api/collections",
+        "POST /api/collections"
+      ],
+      "tests": [
+        "server/test/library.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        2,
+        11
+      ],
+      "archetype": "device",
+      "component": "task",
+      "ai": true,
+      "status": "not_built",
+      "note": "Needs the phone camera or hands-free mode. The screen is here; the capture part is not built yet.",
+      "endpoints": [
+        "GET /api/features/:n"
+      ],
+      "tests": [
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        6,
+        7
+      ],
+      "archetype": "device",
+      "component": "task",
+      "ai": true,
+      "status": "not_built",
+      "note": "Needs recording in the browser. The screen is here; recording is not built yet (upload a recording with Add anything).",
+      "endpoints": [
+        "GET /api/features/:n"
+      ],
+      "tests": [
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        143
+      ],
+      "archetype": "mail",
+      "component": "task",
+      "ai": false,
+      "status": "not_built",
+      "note": "Needs an e-mail service, which is not connected to this build.",
+      "endpoints": [
+        "GET /api/features/:n"
+      ],
+      "tests": [
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        157,
+        158,
+        160,
+        161
+      ],
+      "archetype": "connect",
+      "component": "task",
+      "ai": false,
+      "status": "not_built",
+      "note": "Needs outside connections, which this build does not make. The screen and the permission are here.",
+      "endpoints": [
+        "GET /api/features/:n",
+        "GET /api/admin/api-keys"
+      ],
+      "tests": [
+        "server/test/roles.test.ts",
+        "server/test/governance.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        76
+      ],
+      "archetype": "people",
+      "component": "people",
+      "ai": false,
+      "status": "built",
+      "note": "People: add, change, search, see their family and records. People who might be alive are hidden from the roles the space chooses.",
+      "endpoints": [
+        "GET /api/people",
+        "GET /api/people/:id",
+        "POST /api/people",
+        "PATCH /api/people/:id",
+        "DELETE /api/people/:id",
+        "GET /api/search"
+      ],
+      "tests": [
+        "server/test/people.test.ts",
+        "server/test/findings.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        78
+      ],
+      "archetype": "people",
+      "component": "spellings",
+      "ai": false,
+      "status": "built",
+      "note": "Other spellings of a name, found by search.",
+      "endpoints": [
+        "POST /api/people/:id/spellings",
+        "DELETE /api/people/:id/spellings",
+        "GET /api/people/:id"
+      ],
+      "tests": [
+        "server/test/people.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        80
+      ],
+      "archetype": "people",
+      "component": "links",
+      "ai": false,
+      "status": "built",
+      "note": "Parent and partner links, with a check that no one becomes their own ancestor.",
+      "endpoints": [
+        "POST /api/links",
+        "DELETE /api/links/:id",
+        "GET /api/people/:id"
+      ],
+      "tests": [
+        "server/test/people.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        81
+      ],
+      "archetype": "people",
+      "component": "tree",
+      "ai": false,
+      "status": "built",
+      "note": "The family tree, drawn from the links.",
+      "endpoints": [
+        "GET /api/tree",
+        "GET /api/people/:id"
+      ],
+      "tests": [
+        "server/test/people.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        85
+      ],
+      "archetype": "people",
+      "component": "duplicates",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "Finds people with almost the same name and birth year, and merges them. Smarter matching needs the engine.",
+      "endpoints": [
+        "GET /api/people-duplicates",
+        "POST /api/people-merge"
+      ],
+      "tests": [
+        "server/test/people.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        96
+      ],
+      "archetype": "search",
+      "component": "search",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "Keyword search over people, files, typed pages and events. Questions in plain words need the engine.",
+      "endpoints": [
+        "GET /api/search"
+      ],
+      "tests": [
+        "server/test/people.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        99
+      ],
+      "archetype": "people",
+      "component": "timeline",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "A timeline from events people type in. Building it from records needs the engine.",
+      "endpoints": [
+        "GET /api/timeline",
+        "POST /api/people/:id/events",
+        "DELETE /api/events/:id"
+      ],
+      "tests": [
+        "server/test/people.test.ts",
+        "server/test/findings.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        133
+      ],
+      "archetype": "space",
+      "component": "space",
+      "ai": false,
+      "status": "built",
+      "note": "The space: who is in it, what it holds, how much room is used.",
+      "endpoints": [
+        "GET /api/space",
+        "GET /api/admin/members"
+      ],
+      "tests": [
+        "server/test/governance.test.ts",
+        "server/test/misc.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        134,
+        146,
+        154,
+        155
+      ],
+      "archetype": "items",
+      "component": "items",
+      "ai": false,
+      "status": "built",
+      "note": "A small list for this feature: add, mark done, remove. Capped per space.",
+      "endpoints": [
+        "GET /api/features/:n/items",
+        "POST /api/features/:n/items",
+        "PATCH /api/features/:n/items/:id",
+        "DELETE /api/features/:n/items/:id"
+      ],
+      "tests": [
+        "server/test/people.test.ts",
+        "server/test/findings.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        135
+      ],
+      "archetype": "privacy",
+      "component": "privacy",
+      "ai": false,
+      "status": "built",
+      "note": "Who sees people who might be alive, and the rules for minors. Anyone without a death date and born in the last 100 years counts as living.",
+      "endpoints": [
+        "GET /api/admin/privacy",
+        "PUT /api/admin/privacy",
+        "POST /api/people/:id/open"
+      ],
+      "tests": [
+        "server/test/governance.test.ts",
+        "server/test/findings.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        136
+      ],
+      "archetype": "privacy",
+      "component": "face",
+      "ai": false,
+      "status": "built",
+      "note": "Face permission can only be given or withdrawn by an Admin, and each change is written to the history.",
+      "endpoints": [
+        "PUT /api/people/:id/face"
+      ],
+      "tests": [
+        "server/test/findings.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        137
+      ],
+      "archetype": "people",
+      "component": "gedcom",
+      "ai": false,
+      "status": "built",
+      "note": "Tree file out and in (GEDCOM). People who might be alive are left out unless an Admin asks.",
+      "endpoints": [
+        "GET /api/tree/gedcom",
+        "POST /api/tree/gedcom"
+      ],
+      "tests": [
+        "server/test/people.test.ts",
+        "server/test/findings.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        142
+      ],
+      "archetype": "share",
+      "component": "share",
+      "ai": false,
+      "status": "built",
+      "note": "Family links and public pages: one thing each, they expire, can be withdrawn, and never show anyone who might be alive. Pictures lose their GPS position.",
+      "endpoints": [
+        "GET /api/shares",
+        "POST /api/shares",
+        "DELETE /api/shares/:id",
+        "GET /api/s/:token",
+        "GET /api/s/:token/file"
+      ],
+      "tests": [
+        "server/test/people.test.ts",
+        "server/test/findings.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        144
+      ],
+      "archetype": "history",
+      "component": "history",
+      "ai": false,
+      "status": "built",
+      "note": "Who changed what and when, for records (not sign-ins).",
+      "endpoints": [
+        "GET /api/history"
+      ],
+      "tests": [
+        "server/test/misc.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        147
+      ],
+      "archetype": "original",
+      "component": "original",
+      "ai": false,
+      "status": "built",
+      "note": "The original is never changed: results are kept next to it, and the original can always be downloaded.",
+      "endpoints": [
+        "GET /api/files/:id/content",
+        "GET /api/files/:id"
+      ],
+      "tests": [
+        "server/test/library.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        150
+      ],
+      "archetype": "guard",
+      "component": "task",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "The rules are saved for this space. They apply once the engine is connected.",
+      "endpoints": [
+        "GET /api/features/:n",
+        "GET /api/features/:n/settings",
+        "PUT /api/features/:n/settings"
+      ],
+      "tests": [
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        151
+      ],
+      "archetype": "export",
+      "component": "exportall",
+      "ai": false,
+      "status": "built",
+      "note": "One zip: the original files, typed pages, the tree file and a list. Anyone who might be alive is left out unless an Admin asks.",
+      "endpoints": [
+        "GET /api/export/preview",
+        "GET /api/export/all"
+      ],
+      "tests": [
+        "server/test/misc.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        153
+      ],
+      "archetype": "queue",
+      "component": "queue",
+      "ai": false,
+      "status": "built",
+      "note": "Everything waiting for a second person to check, in one place.",
+      "endpoints": [
+        "GET /api/admin/approvals",
+        "POST /api/files/:id/pages/:page/check",
+        "POST /api/features/:n/results/:id/decision"
+      ],
+      "tests": [
+        "server/test/governance.test.ts",
+        "server/test/library.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        156
+      ],
+      "archetype": "browse",
+      "component": "browse",
+      "ai": false,
+      "status": "built",
+      "note": "Every file in the space, by collection, kind or name, with the room used.",
+      "endpoints": [
+        "GET /api/files",
+        "GET /api/collections",
+        "POST /api/collections"
+      ],
+      "tests": [
+        "server/test/library.test.ts"
+      ]
+    }
+  ]
 }

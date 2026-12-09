@@ -17,11 +17,17 @@ export function addCredits(db: Db, space: string, user: string | null, credits: 
     return true;
   });
 }
+/** What one person has used this month: finished work, plus credits set aside for work still running (a hold is not counted twice once it settles). */
 export const spentThisMonth = (db: Db, space: string, user: string): number => {
   const start = new Date();
   start.setUTCDate(1);
   start.setUTCHours(0, 0, 0, 0);
-  return db.one<{ n: number }>("SELECT COALESCE(SUM(credits),0) AS n FROM ledger WHERE space_id=? AND user_id=? AND kind IN ('hold','settle') AND at>=?", space, user, start.toISOString())?.n ?? 0;
+  return (
+    db.one<{ n: number }>(
+      "SELECT COALESCE(SUM(CASE WHEN l.kind='settle' THEN l.credits WHEN l.kind='hold' AND NOT EXISTS(SELECT 1 FROM ledger x WHERE x.ref=l.ref AND x.kind IN ('settle','release')) THEN l.credits ELSE 0 END),0) AS n FROM ledger l WHERE l.space_id=? AND l.user_id=? AND l.at>=?",
+      space, user, start.toISOString(),
+    )?.n ?? 0
+  );
 };
 /** Sets credits aside for one piece of work. The unique (ref, kind) key makes a second hold for the same work impossible. */
 export function hold(db: Db, space: string, user: string, ref: string, credits: number, personalLimit: number): 'ok' | 'not_enough' | 'over_limit' | 'duplicate' {
@@ -38,6 +44,7 @@ export function hold(db: Db, space: string, user: string, ref: string, credits: 
 /** Charges what was really used (never more than was held) and gives back the rest. Does nothing twice. */
 export function settle(db: Db, space: string, user: string, ref: string, used: number): boolean {
   return db.tx(() => {
+    if (db.one("SELECT 1 AS x FROM ledger WHERE ref=? AND kind IN ('settle','release')", ref)) return false; // a piece of work ends once, one way
     const held = db.one<{ credits: number }>("SELECT credits FROM ledger WHERE ref=? AND kind='hold'", ref)?.credits;
     if (held === undefined) return false;
     const charge = Math.min(used, held);
@@ -48,6 +55,7 @@ export function settle(db: Db, space: string, user: string, ref: string, used: n
 }
 export function release(db: Db, space: string, user: string, ref: string): boolean {
   return db.tx(() => {
+    if (db.one("SELECT 1 AS x FROM ledger WHERE ref=? AND kind IN ('settle','release')", ref)) return false; // a piece of work ends once, one way
     const held = db.one<{ credits: number }>("SELECT credits FROM ledger WHERE ref=? AND kind='hold'", ref)?.credits;
     if (held === undefined) return false;
     if (db.run('INSERT OR IGNORE INTO ledger(space_id,user_id,ref,kind,credits,at) VALUES(?,?,?,?,?,?)', space, user, ref, 'release', held, now()) === 0) return false;

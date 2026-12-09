@@ -10,6 +10,7 @@ import { featureRoutes } from './routes/features.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { governanceRoutes } from './routes/governance.ts';
 import { libraryRoutes } from './routes/library.ts';
+import { miscRoutes } from './routes/misc.ts';
 import { peopleRoutes } from './routes/people.ts';
 
 export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
@@ -23,6 +24,7 @@ export function buildRoutes(): Routes {
   adminRoutes(r);
   governanceRoutes(r);
   peopleRoutes(r);
+  miscRoutes(r);
   return r;
 }
 export { loadConfig };

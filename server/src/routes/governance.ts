@@ -232,7 +232,7 @@ export function governanceRoutes(r: Routes): void {
     const b = balanceOf(app.db, c.spaceId);
     const roles = app.db.all<{ key: string }>("SELECT key FROM roles WHERE kind='customer' ORDER BY rank");
     const limits = [
-      ...roles.map((x) => ({ subject: x.key, label: roleLabel(app, c.spaceId, x.key), kind: 'role' as const, monthly: app.db.one<{ monthly: number }>('SELECT monthly FROM credit_limits WHERE space_id=? AND subject=?', c.spaceId, x.key)?.monthly ?? 0, spent: app.db.one<{ n: number }>("SELECT COALESCE(SUM(l.credits),0) AS n FROM ledger l JOIN users u ON u.id=l.user_id WHERE l.space_id=? AND u.role=? AND l.kind IN ('hold','settle') AND l.at>=?", c.spaceId, x.key, monthStart())?.n ?? 0 })),
+      ...roles.map((x) => ({ subject: x.key, label: roleLabel(app, c.spaceId, x.key), kind: 'role' as const, monthly: app.db.one<{ monthly: number }>('SELECT monthly FROM credit_limits WHERE space_id=? AND subject=?', c.spaceId, x.key)?.monthly ?? 0, spent: app.db.all<{ id: string }>('SELECT id FROM users WHERE space_id=? AND role=?', c.spaceId, x.key).reduce((n, u) => n + spentThisMonth(app.db, c.spaceId, u.id), 0) })),
       ...app.db.all<{ id: string; name: string; monthly: number }>('SELECT u.id,u.name,l.monthly FROM credit_limits l JOIN users u ON u.id=l.subject WHERE l.space_id=?', c.spaceId).map((x) => ({ subject: x.id, label: x.name, kind: 'person' as const, monthly: x.monthly, spent: spentThisMonth(app.db, c.spaceId, x.id) })),
     ];
     return {
@@ -250,10 +250,4 @@ export function governanceRoutes(r: Routes): void {
     audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'credits.limit', target: i.subject, detail: { monthly: i.monthly }, rid: c.rid });
     return { ok: true as const };
   });
-}
-function monthStart(): string {
-  const d = new Date();
-  d.setUTCDate(1);
-  d.setUTCHours(0, 0, 0, 0);
-  return d.toISOString();
 }

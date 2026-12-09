@@ -16,7 +16,7 @@ const Frame = z.object({ frame: z.string(), title: z.string(), subtitle: z.strin
 const Screens = z.record(z.string(), z.object({ s11: Frame, s12: Frame.optional(), s13: z.string().optional() }));
 const Platform = z.array(z.object({ key: z.string(), what: z.string(), cells: z.record(z.string(), z.object({ level: z.string(), detail: z.string() })), frames: z.string() }));
 const Rules = z.object({
-  default: z.object({ archetype: z.string(), component: z.string(), ai: z.boolean(), status: z.enum(['built', 'built_except_ai', 'not_built']), note: z.string() }),
+  default: z.object({ archetype: z.string(), component: z.string(), ai: z.boolean(), status: z.enum(['built', 'built_except_ai', 'not_built']), note: z.string(), endpoints: z.array(z.string()).optional(), tests: z.array(z.string()).optional() }),
   rules: z.array(
     z.object({
       nos: z.array(z.number()).optional(),
@@ -80,8 +80,8 @@ export function seedReference(db: Db, dir: string): { features: number; cells: n
       if (!frame) throw new Error(`No screen data for feature ${f.n}`);
       const rule = rules.rules.find((r) => (!r.nos || r.nos.includes(f.n)) && (!r.cls || r.cls.includes(f.cls)) && (!r.name || new RegExp(r.name, 'i').test(f.name)) && (r.nos || r.cls || r.name)) ?? rules.default;
       const area = areas.features[String(f.n)] ?? areas.nameRules.find((r) => new RegExp(r.regex, 'i').test(f.name))?.area ?? areas.modules[f.module] ?? 'tools';
-      const endpoints = ('endpoints' in rule && rule.endpoints) || ARCHETYPE_ENDPOINTS[rule.archetype] || [];
-      const tests = ('tests' in rule && rule.tests) || ['server/test/features.test.ts', 'server/test/roles.test.ts'];
+      const endpoints = rule.endpoints ?? ARCHETYPE_ENDPOINTS[rule.archetype] ?? [];
+      const tests = rule.tests ?? ['server/test/features.test.ts', 'server/test/roles.test.ts'];
       db.run(
         'INSERT INTO features(no,name,module,area,home,tag,arch_status,class_key,route,s11,s12,s13,title,subtitle,archetype,component,ai,status,status_note,endpoints,tests,spec,studio) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(no) DO UPDATE SET name=excluded.name,module=excluded.module,area=excluded.area,home=excluded.home,tag=excluded.tag,arch_status=excluded.arch_status,class_key=excluded.class_key,route=excluded.route,s11=excluded.s11,s12=excluded.s12,s13=excluded.s13,title=excluded.title,subtitle=excluded.subtitle,archetype=excluded.archetype,component=excluded.component,ai=excluded.ai,status=excluded.status,status_note=excluded.status_note,endpoints=excluded.endpoints,tests=excluded.tests,spec=excluded.spec,studio=excluded.studio',
         f.n, f.name, f.module, area, f.home, f.tag, f.arch, f.cls, f.route, f.s11, f.s12, f.s13, frame.s11.title, frame.s11.subtitle, rule.archetype, rule.component, rule.ai ? 1 : 0, rule.status, rule.note,

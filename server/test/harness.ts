@@ -114,3 +114,19 @@ export async function upload(h: Harness, p: Person, feature: number, name: strin
 // A tiny valid PNG (1x1) and JPEG-ish header bytes used in tests.
 export const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c6360000002000001e221bc330000000049454e44ae426082', 'hex');
 export const pngOf = (n: number): Buffer => Buffer.concat([PNG, Buffer.alloc(n)]);
+
+/** Signs in over HTTP the way the browser does and returns the cookie and the CSRF token. */
+export async function login(h: Harness, email: string, password: string, headers: Record<string, string> = {}): Promise<{ status: number; body: unknown; p: Person | null }> {
+  const r = await call(h, null, 'POST', '/api/auth/login', { email, password }, headers);
+  const cookie = (r.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  if (r.status !== 200 || !cookie) return { status: r.status, body: r.body, p: null };
+  const tmp: Person = { id: '', email, cookie, csrf: '' };
+  const me = await call(h, tmp, 'GET', '/api/session', undefined, headers);
+  const m = me.body as { id?: string; csrf?: string };
+  return { status: r.status, body: r.body, p: { id: m.id ?? '', email, cookie, csrf: m.csrf ?? '' } };
+}
+/** Takes the new cookie a reply handed out (sessions are replaced after a password or second-step change). */
+export function rotate(p: Person, r: Reply): Person {
+  const c = (r.headers.get('set-cookie') ?? '').split(';')[0];
+  return c ? { ...p, cookie: c } : p;
+}

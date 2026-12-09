@@ -1,0 +1,24 @@
+// Fills a new database: the reference data (always) and, with --sample, two sample workspaces.
+// SEED_PASSWORD (at least 12 characters) is read from the environment and is never printed or stored.
+import { join, resolve } from 'node:path';
+import { loadConfig } from '../config.ts';
+import { createApp } from '../create.ts';
+import { seedReference } from './reference.ts';
+import { seedSample } from './sample.ts';
+
+const root = resolve(import.meta.dirname, '..', '..', '..');
+const cfg = loadConfig(process.env, root);
+const app = createApp(cfg);
+const ref = seedReference(app.db, join(root, 'seed'));
+console.log(`Reference data loaded: ${ref.features} features, ${ref.cells} role cells.`);
+if (process.argv.includes('--sample')) {
+  const pw = process.env.SEED_PASSWORD ?? '';
+  if (pw.length < 12) {
+    console.error('Set SEED_PASSWORD (12 characters or more) to create the sample people.');
+    process.exit(1);
+  }
+  const assets = process.env.SAMPLE_ASSETS ?? resolve(root, '..', '..', 'actigen-screens', 'assets');
+  const made = await seedSample(app, assets, pw, process.env.SEED_GUEST_CODE ?? null);
+  console.log(`Sample workspaces created. Sign-in names:\n  ${made.join('\n  ')}`);
+}
+app.db.close();

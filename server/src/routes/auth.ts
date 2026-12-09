@@ -94,7 +94,8 @@ export function authRoutes(r: Routes): void {
 
   r.add(auth.mfaStart, { guard: { stage: true } }, async (c) => {
     const { app, user } = c;
-    if (user.mfa_enabled && c.session.stage === 'mfa') throw new HttpError(400, 'Use your code instead.', 'already');
+    // Once switched on, the secret is never replaced from a signed-in session: that would lock the person out or let a stolen session take the second step over.
+    if (user.mfa_enabled) throw new HttpError(400, 'Two-step sign-in is already on.', 'already');
     const secret = newSecret();
     app.db.run('UPDATE users SET mfa_secret=? WHERE id=?', seal(app.cfg.dataKey, secret), user.id);
     return { secret, uri: otpauth(secret, user.email) };

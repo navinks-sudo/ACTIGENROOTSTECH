@@ -61,6 +61,41 @@ const linkOut = (l: LinkRow): { id: string; fromId: string; toId: string; kind: 
 interface EvRow { id: string; person_id: string; year: number; title: string; place: string; file_id: string | null }
 const evOut = (e: EvRow): { id: string; personId: string; year: number; title: string; place: string; fileId: string | null } => ({ id: e.id, personId: e.person_id, year: e.year, title: e.title, place: e.place, fileId: e.file_id });
 
+/** The tree file for a space. Anyone who might be alive is left out unless asked for (finding 16). */
+export function gedcomFor(app: App, space: string, withLiving: boolean): { text: string; people: number; leftOut: number } {
+  const all = app.db.all<PRow>(`${SELECT} WHERE space_id=? AND merged_into IS NULL ORDER BY created`, space);
+  const keep = all.filter((p) => withLiving || !isLiving(app, space, p));
+  const ids = new Map(keep.map((p, n) => [p.id, n + 1]));
+  const lines = ['0 HEAD', '1 SOUR ACTIGEN', '1 GEDC', '2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8'];
+  const clean = (s: string): string => s.replace(/[\r\n@]/g, ' ');
+  for (const p of keep) {
+    const parts = p.name.trim().split(/\s+/);
+    const last = parts.length > 1 ? parts.pop() : '';
+    lines.push(`0 @I${ids.get(p.id)}@ INDI`, `1 NAME ${clean(parts.join(' '))} /${clean(last ?? '')}/`);
+    if (p.born) lines.push('1 BIRT', `2 DATE ${clean(p.born)}`);
+    if (p.died) lines.push('1 DEAT', `2 DATE ${clean(p.died)}`);
+  }
+  const fams = new Map<string, { parents: string[]; kids: string[] }>();
+  const links = app.db.all<LinkRow>("SELECT id,from_id,to_id,kind,state FROM links WHERE space_id=? AND state='confirmed'", space).filter((l) => ids.has(l.from_id) && ids.has(l.to_id));
+  for (const l of links.filter((x) => x.kind === 'partner')) fams.set([l.from_id, l.to_id].sort().join('+'), { parents: [l.from_id, l.to_id], kids: [] });
+  const parentsOf = new Map<string, string[]>();
+  for (const l of links.filter((x) => x.kind === 'parent')) parentsOf.set(l.to_id, [...(parentsOf.get(l.to_id) ?? []), l.from_id]);
+  for (const [kid, ps] of parentsOf) {
+    const k = ps.slice(0, 2).sort().join('+');
+    const f = fams.get(k) ?? { parents: ps.slice(0, 2), kids: [] };
+    f.kids.push(kid);
+    fams.set(k, f);
+  }
+  let n = 0;
+  for (const f of fams.values()) {
+    lines.push(`0 @F${++n}@ FAM`);
+    f.parents.forEach((p, idx) => lines.push(`1 ${idx === 0 ? 'HUSB' : 'WIFE'} @I${ids.get(p)}@`));
+    for (const k of f.kids) lines.push(`1 CHIL @I${ids.get(k)}@`);
+  }
+  lines.push('0 TRLR');
+  return { text: `${lines.join('\n')}\n`, people: keep.length, leftOut: all.length - keep.length };
+}
+
 export function peopleRoutes(r: Routes): void {
   r.add(people.list, { guard: { feature: 76, action: 'view' } }, async (c, i) => {
     const { app } = c;
@@ -248,38 +283,9 @@ export function peopleRoutes(r: Routes): void {
     const { app } = c;
     const withLiving = i.living === '1';
     if (withLiving && c.actor.baseRole !== 'Admin') throw new HttpError(403, 'Only an Admin can include people who might be alive.', 'living');
-    const all = app.db.all<PRow>(`${SELECT} WHERE space_id=? AND merged_into IS NULL ORDER BY created`, c.spaceId);
-    const keep = all.filter((p) => withLiving || !isLiving(app, c.spaceId, p));
-    const ids = new Map(keep.map((p, n) => [p.id, n + 1]));
-    const lines = ['0 HEAD', '1 SOUR ACTIGEN', '1 GEDC', '2 VERS 5.5.1', '2 FORM LINEAGE-LINKED', '1 CHAR UTF-8'];
-    const clean = (s: string): string => s.replace(/[\r\n@]/g, ' ');
-    for (const p of keep) {
-      const parts = p.name.trim().split(/\s+/);
-      const last = parts.length > 1 ? parts.pop() : '';
-      lines.push(`0 @I${ids.get(p.id)}@ INDI`, `1 NAME ${clean(parts.join(' '))} /${clean(last ?? '')}/`);
-      if (p.born) lines.push('1 BIRT', `2 DATE ${clean(p.born)}`);
-      if (p.died) lines.push('1 DEAT', `2 DATE ${clean(p.died)}`);
-    }
-    const fams = new Map<string, { parents: string[]; kids: string[] }>();
-    const links = app.db.all<LinkRow>("SELECT id,from_id,to_id,kind,state FROM links WHERE space_id=? AND state='confirmed'", c.spaceId).filter((l) => ids.has(l.from_id) && ids.has(l.to_id));
-    for (const l of links.filter((x) => x.kind === 'partner')) fams.set([l.from_id, l.to_id].sort().join('+'), { parents: [l.from_id, l.to_id], kids: [] });
-    const parentsOf = new Map<string, string[]>();
-    for (const l of links.filter((x) => x.kind === 'parent')) parentsOf.set(l.to_id, [...(parentsOf.get(l.to_id) ?? []), l.from_id]);
-    for (const [kid, ps] of parentsOf) {
-      const k = ps.slice(0, 2).sort().join('+');
-      const f = fams.get(k) ?? { parents: ps.slice(0, 2), kids: [] };
-      f.kids.push(kid);
-      fams.set(k, f);
-    }
-    let n = 0;
-    for (const f of fams.values()) {
-      lines.push(`0 @F${++n}@ FAM`);
-      f.parents.forEach((p, idx) => lines.push(`1 ${idx === 0 ? 'HUSB' : 'WIFE'} @I${ids.get(p)}@`));
-      for (const k of f.kids) lines.push(`1 CHIL @I${ids.get(k)}@`);
-    }
-    lines.push('0 TRLR');
-    audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'export.gedcom', target: 'tree file', detail: { people: keep.length, leftOut: all.length - keep.length, living: withLiving }, rid: c.rid });
-    return { text: `${lines.join('\n')}\n`, people: keep.length, leftOut: all.length - keep.length };
+    const out = gedcomFor(app, c.spaceId, withLiving);
+    audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'export.gedcom', target: 'tree file', detail: { people: out.people, leftOut: out.leftOut, living: withLiving }, rid: c.rid });
+    return out;
   });
   r.add(people.importGedcom, { guard: { feature: 137, action: 'run' } }, async (c, i) => {
     const { app } = c;
