@@ -3,24 +3,44 @@ import { admin } from '../../../shared/contract/admin.ts';
 import { auth } from '../../../shared/contract/auth.ts';
 import { call } from '../api.ts';
 import { t } from '../messages.ts';
-import { Link, navigate, useRoute } from '../router.tsx';
+import { Link, navigate } from '../router.tsx';
 import { useMe, useSession } from '../session.tsx';
 import { Banner, Button, Card, Empty, PageHead, StateView, TextInput, msg, useData, when } from '../ui.tsx';
 
 function Frame({ title, sub, children }: { title: string; sub?: string; children: ReactNode }): ReactNode {
   return (
-    <main className="auth" id="main">
-      <div className="card stack">
-        <img className="lg" src="/brand/actigen-logo.png" alt="ACTIGEN" />
+    <div className="fr auth" style={{ minHeight: '100dvh' }}>
+      <div
+        className="art"
+        style={{
+          background: '#0B3F3A',
+          color: '#EAF3F0',
+          padding: '48px 56px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 20,
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
         <div>
-          <h1 id="page-title" tabIndex={-1} style={{ fontSize: 24 }}>
-            {title}
-          </h1>
-          {sub ? <p className="mut">{sub}</p> : null}
+          <span className="logo onteal">
+            <img src="/brand/actigen-logo-reversed.png" alt="ACTIGEN" style={{ height: 140 }} />
+          </span>
         </div>
-        {children}
       </div>
-    </main>
+      <main id="main" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 40 }}>
+        <div className="col" style={{ gap: 20, width: 400 }}>
+          <div className="col" style={{ gap: 6 }}>
+            <h1 className="d2" id="page-title" tabIndex={-1}>
+              {title}
+            </h1>
+            {sub ? <p className="mut">{sub}</p> : null}
+          </div>
+          {children}
+        </div>
+      </main>
+    </div>
   );
 }
 function useForm(): { busy: boolean; error: string | null; run: (f: () => Promise<void>) => (e?: SyntheticEvent) => void } {
@@ -44,71 +64,6 @@ const Err = ({ text }: { text: string | null }): ReactNode =>
       {text}
     </Banner>
   ) : null;
-
-export function SignIn(): ReactNode {
-  const { refresh } = useSession();
-  const { query } = useRoute();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const f = useForm();
-  const go = f.run(async () => {
-    await call(auth.login, { email, password });
-    await refresh();
-    const next = query.get('next');
-    navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/app/home', true);
-  });
-  return (
-    <Frame title={t('signin.title')} sub={t('signin.sub')}>
-      <form className="stack" onSubmit={go}>
-        <Err text={f.error} />
-        <TextInput label={t('field.email')} type="email" value={email} onChange={setEmail} autoComplete="username" required />
-        <TextInput
-          label={t('field.password')}
-          type="password"
-          value={password}
-          onChange={setPassword}
-          autoComplete="current-password"
-          required
-        />
-        <Button kind="primary" type="submit" loading={f.busy}>
-          {t('signin.button')}
-        </Button>
-        <div className="row sm">
-          <Link to="/forgot">{t('signin.forgot')}</Link>
-          <Link to="/guest">{t('signin.guest')}</Link>
-        </div>
-      </form>
-    </Frame>
-  );
-}
-
-export function Forgot(): ReactNode {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const f = useForm();
-  const go = f.run(async () => {
-    await call(auth.forgot, { email });
-    setSent(true);
-  });
-  return (
-    <Frame title={t('forgot.title')} sub={t('forgot.sub')}>
-      {sent ? (
-        <Banner tone="info" live="polite">
-          {t('forgot.sent')}
-        </Banner>
-      ) : (
-        <form className="stack" onSubmit={go}>
-          <Err text={f.error} />
-          <TextInput label={t('field.email')} type="email" value={email} onChange={setEmail} autoComplete="username" required />
-          <Button kind="primary" type="submit" loading={f.busy}>
-            {t('forgot.button')}
-          </Button>
-        </form>
-      )}
-      <Link to="/signin">{t('common.backSignin')}</Link>
-    </Frame>
-  );
-}
 
 function NewPassword({
   onSubmit,
@@ -245,29 +200,6 @@ export function Guest(): ReactNode {
   );
 }
 
-export function MfaCode(): ReactNode {
-  const { refresh, signOut } = useSession();
-  const [code, setCode] = useState('');
-  const f = useForm();
-  const go = f.run(async () => {
-    await call(auth.mfa, { code: code.trim() });
-    await refresh();
-  });
-  return (
-    <Frame title={t('mfa.title')} sub={t('mfa.sub')}>
-      <form className="stack" onSubmit={go}>
-        <Err text={f.error} />
-        <TextInput label={t('mfa.code')} value={code} onChange={setCode} autoComplete="one-time-code" hint={t('mfa.hint')} required />
-        <Button kind="primary" type="submit" loading={f.busy}>
-          {t('mfa.button')}
-        </Button>
-        <Button kind="quiet" onClick={() => void signOut()}>
-          {t('common.cancel')}
-        </Button>
-      </form>
-    </Frame>
-  );
-}
 export function EnrolFlow({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }): ReactNode {
   const start = useData(() => call(auth.mfaStart), 'enrol');
   const [code, setCode] = useState('');

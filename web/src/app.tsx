@@ -1,15 +1,16 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { ChangePassword, Forgot, Guest, Invite, MfaCode, MfaEnrol, NotFound, Reset, SignIn, SpacePicker } from './pages/auth.tsx';
+import { ChangePassword, Guest, Invite, MfaEnrol, NotFound, Reset, SpacePicker } from './pages/auth.tsx';
+import { Forgot, Landing, MfaCode, OpenPage, SignIn, SignUp, Sso } from './pages/authBoards.tsx';
 import { AllFeatures, AreaPage, HomePage } from './pages/home.tsx';
 import { FeaturePage } from './pages/feature.tsx';
+import { AddPage } from './pages/addAnything.tsx';
+import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
+import { BOARD_ROUTES } from './boardRoutes.ts';
 import { navigate, match, useRoute } from './router.tsx';
 import { SessionLoading, SessionProvider, useSession } from './session.tsx';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
-const Library = lazy(() => import('./pages/library.tsx').then((m) => ({ default: m.FilePage })));
-const Person = lazy(() => import('./pages/people.tsx').then((m) => ({ default: m.PersonPage })));
-const Settings = lazy(() => import('./pages/account.tsx').then((m) => ({ default: m.SettingsPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -29,21 +30,18 @@ const A = {
 };
 
 function Routes(): ReactNode {
-  const { path, query } = useRoute();
+  const { path } = useRoute();
   const at = (p: string): Record<string, string> | null => match(p, path);
   let m: Record<string, string> | null;
   if (path === '/' || path === '/app') return <Redirect to="/app/home" />;
   if (path === '/app/home') return <HomePage />;
+  if (path === '/app/add') return <AddPage />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
   if (path === '/app/features') return <AllFeatures />;
-  if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? '')) return <FeaturePage n={Number(m.n)} />;
-  if ((m = at('/app/files/:id'))) return <Library id={m.id ?? ''} />;
-  if ((m = at('/app/people/:id'))) return <Person id={m.id ?? ''} />;
-  if (path === '/app/search')
-    return <Redirect to={`/app/tools/96${query.get('q') ? `?q=${encodeURIComponent(query.get('q') ?? '')}` : ''}`} />;
-  if (path === '/app/share') return <Redirect to="/app/tools/142" />;
-  if (path === '/app/settings') return <Settings />;
-  if (path === '/app/credits' || path === '/admin/credits-by-role') return <A.credits />;
+  if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? ''))
+    return <FeatureBoard n={Number(m.n)} fallback={<FeaturePage n={Number(m.n)} />} />;
+  if ((m = at('/app/files/:id'))) return <FileBoardPage id={m.id ?? ''} />;
+  if (path === '/admin/credits-by-role') return <A.credits />;
   if (path === '/admin/roles') return <A.roles />;
   if (path === '/admin/users/invite') return <A.members />;
   if (path === '/admin/sharing') return <A.sharing />;
@@ -57,12 +55,19 @@ function Routes(): ReactNode {
   if (path === '/admin/support-access') return <A.support />;
   if (path === '/admin/privacy-rules') return <A.privacy />;
   if (path === '/admin/who-can-look') return <A.who />;
+  for (const [pattern, id, shell] of BOARD_ROUTES) if (shell === 'side' && at(pattern)) return <BoardPage id={id} />;
+  if ((m = at('/boards/:id')) && /^S\d{1,2}-\d{2}$/.test(m.id ?? '')) return <BoardPage id={m.id ?? ''} />;
   return <NotFound />;
 }
 const Redirect = ({ to }: { to: string }): ReactNode => {
   useEffect(() => navigate(to, true), [to]);
   return <Skeleton rows={2} />;
 };
+
+/** The pages that explain the sign-in (first run, who lands where, the motion sheets) have no menus and open to anyone: they are only sample words. */
+const bareBoard = (path: string): string | undefined =>
+  BOARD_ROUTES.find(([p, id, sh]) => sh === 'bare' && /^(S3-|S1-03$|S2-06$|S2-08$|S4-3[56]$)/.test(id) && match(p, path))?.[1];
+const PUBLIC_PAGES = ['/pricing', '/signin', '/signin/sso', '/signup', '/signup/organisation', '/forgot', '/guest'];
 
 function Gate(): ReactNode {
   const { state } = useSession();
@@ -89,16 +94,24 @@ function Gate(): ReactNode {
     const rst = match('/reset/:token', path);
     if (inv) return <Invite token={inv.token ?? ''} />;
     if (rst) return <Reset token={rst.token ?? ''} />;
+    if (path === '/' || path === '/pricing') return <Landing />;
     if (path === '/forgot') return <Forgot />;
     if (path === '/guest') return <Guest />;
     if (path === '/signin') return <SignIn />;
-    return <Redirect to={`/signin${path !== '/' && path !== '/app/home' ? `?next=${encodeURIComponent(path)}` : ''}`} />;
+    if (path === '/signin/sso') return <Sso />;
+    if (path === '/signup') return <SignUp org={false} />;
+    if (path === '/signup/organisation') return <SignUp org />;
+    const open = bareBoard(path);
+    if (open) return <OpenPage id={open} />;
+    return <Redirect to={`/signin${path !== '/app/home' ? `?next=${encodeURIComponent(path)}` : ''}`} />;
   }
   const me = state.me;
   if (me.stage === 'mfa') return me.mfa.enabled ? <MfaCode /> : <MfaEnrol />;
   if (me.mustChange) return <ChangePassword forced />;
   if (me.roleKind === 'support' && !me.spaceId) return <SpacePicker />;
-  if (path === '/signin' || path === '/forgot' || path === '/guest') return <Redirect to="/app/home" />;
+  if (PUBLIC_PAGES.includes(path)) return <Redirect to="/app/home" />;
+  const open = bareBoard(path);
+  if (open) return <OpenPage id={open} />;
   return (
     <Shell>
       <Suspense fallback={<Skeleton rows={5} />}>

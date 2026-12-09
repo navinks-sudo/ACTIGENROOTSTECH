@@ -13,7 +13,7 @@ import type { Routes } from '../router.ts';
 import type { UserRow } from '../session.ts';
 import { fileVisible } from './features.ts';
 
-interface PRow {
+export interface PRow {
   id: string;
   name: string;
   born: string;
@@ -26,7 +26,7 @@ interface PRow {
   sample: number;
   created: string;
 }
-const SELECT = 'SELECT id,name,born,died,deceased,minor,opened,face_permission,notes,sample,created FROM people';
+export const SELECT = 'SELECT id,name,born,died,deceased,minor,opened,face_permission,notes,sample,created FROM people';
 /** Someone following a share link: not signed in, sees what a guest sees. */
 const GHOST: UserRow = {
   id: '',

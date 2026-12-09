@@ -1,76 +1,56 @@
-import {
-  Activity,
-  AudioLines,
-  BarChart3,
-  Camera,
-  Clock,
-  CreditCard,
-  FileText,
-  FlaskConical,
-  Flag,
-  Home,
-  Image,
-  KeyRound,
-  LayoutGrid,
-  LifeBuoy,
-  ListChecks,
-  LogOut,
-  Menu,
-  Network,
-  Plus,
-  Search,
-  Settings,
-  Share2,
-  ShieldCheck,
-  Users,
-  Video,
-  Wrench,
-  type LucideIcon,
-} from 'lucide-react';
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { LogOut, Settings as SettingsIcon } from 'lucide-react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { admin } from '../../shared/contract/admin.ts';
+import { notices } from '../../shared/contract/home.ts';
 import type { NavItem } from '../../shared/contract/auth.ts';
 import { call } from './api.ts';
 import { BreakGlassBanner } from './access.tsx';
+import { FrameCtx, NO_FRAME, parseStyle, type Frame } from './canvasView.tsx';
+import { Icon } from './Icon.tsx';
 import { label, t } from './messages.ts';
 import { Link, navigate, useRoute } from './router.tsx';
 import { useLevel, useMe, useSession } from './session.tsx';
-import { Blade, Button, Skeleton, useData } from './ui.tsx';
+import { Button, useData } from './ui.tsx';
 
-const Upload = lazy(() => import('./pages/upload.tsx').then((m) => ({ default: m.UploadPanel })));
-
-const ICONS: Record<string, LucideIcon> = {
-  'nav.home': Home,
-  'nav.documents': FileText,
-  'nav.photos': Image,
-  'nav.videos': Video,
-  'nav.audio': AudioLines,
-  'nav.tree': Network,
-  'nav.timelines': Clock,
-  'nav.tools': Wrench,
-  'nav.search': Search,
-  'nav.share': Share2,
-  'nav.credits': CreditCard,
-  'nav.settings': Settings,
-  'nav.features': LayoutGrid,
-  'admin.roles': ShieldCheck,
-  'admin.invite': Users,
-  'admin.sharing': Share2,
-  'admin.workflows': ListChecks,
-  'admin.approvals': ListChecks,
-  'admin.requests': Flag,
-  'admin.audit': Activity,
-  'admin.sessions': Camera,
-  'admin.apikeys': KeyRound,
-  'admin.exportgate': ShieldCheck,
-  'admin.support': LifeBuoy,
-  'admin.privacy': ShieldCheck,
-  'admin.credits': BarChart3,
+/** One icon per menu item, from the canvas icon set. */
+const ICON_FOR: Record<string, string> = {
+  'nav.home': 'home',
+  'nav.documents': 'file',
+  'nav.photos': 'image',
+  'nav.videos': 'video',
+  'nav.audio': 'mic',
+  'nav.tree': 'tree',
+  'nav.timelines': 'clock',
+  'nav.tools': 'grid',
+  'nav.search': 'search',
+  'nav.searchShort': 'search',
+  'nav.share': 'share',
+  'nav.shareView': 'share',
+  'nav.credits': 'card',
+  'nav.settings': 'shield',
+  'nav.features': 'grid',
+  'nav.check': 'check',
+  'nav.history': 'history',
+  'admin.roles': 'shield',
+  'admin.invite': 'users',
+  'admin.sharing': 'share',
+  'admin.workflows': 'list',
+  'admin.approvals': 'list',
+  'admin.requests': 'flag',
+  'admin.audit': 'history',
+  'admin.sessions': 'pin',
+  'admin.apikeys': 'key',
+  'admin.exportgate': 'shield',
+  'admin.support': 'lock',
+  'admin.privacy': 'eyeoff',
+  'admin.credits': 'bars',
 };
-const iconFor = (k: string): LucideIcon => ICONS[k] ?? FlaskConical;
+/** The bottom bar on a phone uses the short names the canvas uses. */
+const SHORT: Record<string, string> = { 'nav.photos': 'Photos' };
 
-function NavLinks({ items, onPick }: { items: NavItem[]; onPick?: () => void }): ReactNode {
+function NavLinks({ items }: { items: NavItem[] }): ReactNode {
   const { path } = useRoute();
+  const { frame } = useContext(FrameCtx);
   const groups: ['main' | 'yours' | 'admin', string][] = [
     ['main', ''],
     ['yours', t('nav.yours')],
@@ -83,21 +63,13 @@ function NavLinks({ items, onPick }: { items: NavItem[]; onPick?: () => void }):
         if (!list.length) return null;
         return (
           <div key={g} role="group" aria-label={title || t('nav.main')}>
-            {title ? <h6>{title}</h6> : null}
+            {title ? <div className="lbl">{title}</div> : null}
             {list.map((i) => {
-              const I = iconFor(i.key);
+              const on = frame.navOn ? label(i.key) === frame.navOn : path === i.to || (i.to.length > 8 && path.startsWith(i.to + '/'));
               return (
-                <Link
-                  key={i.key}
-                  to={i.to}
-                  className="navlink"
-                  aria-label={label(i.key)}
-                  aria-current={path === i.to || (i.to.length > 8 && path.startsWith(i.to + '/')) ? 'page' : undefined}
-                  onClick={onPick}
-                >
-                  <I size={18} aria-hidden />
-                  <span className="t">{label(i.key)}</span>
-                  {i.count !== undefined ? <span className="n">{i.count}</span> : null}
+                <Link key={i.key} to={i.to} className={`nav${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}>
+                  <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={18} />
+                  {label(i.key)}
                 </Link>
               );
             })}
@@ -112,20 +84,18 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const me = useMe();
   const { signOut, enterSpace } = useSession();
   const { path } = useRoute();
-  const [add, setAdd] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [drawer, setDrawer] = useState(false);
+  const [frame, setFrame] = useState<Frame>(NO_FRAME);
   const [q, setQ] = useState('');
-  const canSearch = me.nav.some((n) => n.key === 'nav.search');
+  const canSearch = me.nav.some((n) => n.key === 'nav.search' || n.key === 'nav.searchShort');
   const canCredits = me.nav.some((n) => n.key === 'nav.credits');
   // The "Add anything" button is shown only if the server would let this person add something.
   const level = useLevel();
   const canAdd = !['Hidden', 'View only', undefined].includes(level(1));
-  const rail = me.accountType !== null && me.accountType !== 'individual';
+  const bell = useData(() => call(notices.list, { limit: 1, offset: 0 }).catch(() => null), `${me.id}-${path}`);
   useEffect(() => {
-    document.getElementById('page-title')?.focus({ preventScroll: true });
+    [...document.querySelectorAll<HTMLElement>('h1')].find((h) => h.offsetParent !== null)?.focus({ preventScroll: true });
     setMenu(false);
-    setDrawer(false);
   }, [path]);
   const submit = (e: React.SyntheticEvent): void => {
     e.preventDefault();
@@ -137,144 +107,112 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
     .join('')
     .slice(0, 2)
     .toUpperCase();
+  const tabs = me.nav.filter((n) => n.group !== 'admin').slice(0, 5);
   return (
-    <div className={`shell${rail ? ' shell--rail' : ''}`}>
-      <a className="skip" href="#main">
-        {t('shell.skip')}
-      </a>
-      <nav className="side" aria-label={t('shell.nav')}>
-        <Link to="/app/home" className="logo" aria-label={t('shell.home')}>
-          <img src={rail ? '/brand/actigen-symbol.png' : '/brand/actigen-logo.png'} alt="ACTIGEN" />
-        </Link>
-        <NavLinks items={me.nav} />
-      </nav>
-      <header className="top">
-        {canSearch ? (
-          <form onSubmit={submit} role="search">
-            <Search size={16} aria-hidden />
-            <input
-              className="inp"
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t('shell.search')}
-              aria-label={t('shell.search')}
-              maxLength={100}
-            />
-          </form>
-        ) : (
-          <div className="grow" />
-        )}
-        <div className="grow" />
-        {me.sample ? <span className="pill pill--mut">{t('shell.sample')}</span> : null}
-        {canCredits && me.balance ? (
-          <Link to="/app/credits" className="pill pill--teal" aria-label={t('shell.credits', { n: me.balance.available })}>
-            {t('shell.credits', { n: me.balance.available })}
-          </Link>
-        ) : null}
-        {canAdd ? (
-          <Button kind="primary" icon={Plus} onClick={() => setAdd(true)}>
-            {t('shell.add')}
-          </Button>
-        ) : null}
-        <div style={{ position: 'relative' }}>
-          <button
-            type="button"
-            className="avatar"
-            aria-haspopup="menu"
-            aria-expanded={menu}
-            aria-label={t('shell.account', { name: me.name })}
-            onClick={() => setMenu((v) => !v)}
-          >
-            {initials}
-          </button>
-          {menu ? (
-            <div className="menu" role="menu">
-              <div style={{ padding: '4px 8px' }}>
-                <b>{me.name}</b>
-                <p className="mut sm">
-                  {me.roleLabel} · {me.spaceName}
-                </p>
-              </div>
-              {me.roleKind === 'support' ? (
-                <Button kind="quiet" onClick={() => void enterSpace(null)}>
-                  {t('support.leave')}
-                </Button>
-              ) : null}
-              <Link to="/app/settings" className="btn btn--quiet">
-                <Settings size={16} aria-hidden />
-                {t('nav.settings')}
-              </Link>
-              <Button kind="quiet" icon={LogOut} onClick={() => void signOut()}>
-                {t('shell.signOut')}
-              </Button>
-            </div>
+    <FrameCtx.Provider value={{ frame, set: setFrame }}>
+      <div className="fr app shell">
+        <a className="skip" href="#main">
+          {t('shell.skip')}
+        </a>
+        <header className="topbar">
+          <span className="m-only">
+            <Link to="/app/home" className="logo glow" aria-label={t('shell.home')}>
+              <img src="/brand/actigen-symbol.png" alt="ACTIGEN" className="lg-l" style={{ height: 48 }} />
+              <img src="/brand/actigen-symbol-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 48 }} />
+            </Link>
+          </span>
+          <span className="sp hide-m" style={{ flex: 0.2 }} />
+          {canSearch ? (
+            <form className="search" onSubmit={submit} role="search">
+              <Icon name="search" size={17} />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t('shell.search')}
+                aria-label={t('shell.search')}
+                maxLength={100}
+              />
+            </form>
           ) : null}
-        </div>
-      </header>
-      <main id="main" className="main">
-        {me.roleKind === 'support' ? (
-          <div style={{ marginBottom: 16 }}>
-            <SupportBanner />
-          </div>
-        ) : null}
-        {children}
-      </main>
-      {me.sample ? <div className="sample-tag">{t('shell.sampleContent')}</div> : null}
-      <nav className="tabbar" aria-label={t('shell.tabs')}>
-        <Link to="/app/home" aria-current={path === '/app/home' ? 'page' : undefined}>
-          <Home size={20} aria-hidden />
-          {t('nav.home')}
-        </Link>
-        {canAdd ? (
-          <button type="button" onClick={() => setAdd(true)}>
-            <Plus size={20} aria-hidden />
-            {t('shell.addShort')}
-          </button>
-        ) : (
-          <Link to="/app/features">
-            <LayoutGrid size={20} aria-hidden />
-            {t('nav.features')}
+          <span className="sp" />
+          {canCredits && me.balance ? (
+            <Link to="/app/credits" className="badge ai hide-m" aria-label={t('shell.credits', { n: me.balance.available })}>
+              <Icon name="sparkle" size={12} />
+              {t('shell.creditsChip', { n: me.balance.available })}
+            </Link>
+          ) : null}
+          {canAdd ? (
+            <Link to="/app/add" className="btn p sm hide-m">
+              <Icon name="plus" size={15} />
+              {t('shell.add')}
+            </Link>
+          ) : null}
+          <Link to="/app/notifications" className="icon-btn" aria-label={t('shell.bell')}>
+            <Icon name="bell" size={21} />
+            {bell.data && bell.data.unread > 0 ? <i /> : null}
           </Link>
-        )}
-        {canSearch ? (
-          <Link to="/app/search" aria-current={path === '/app/search' ? 'page' : undefined}>
-            <Search size={20} aria-hidden />
-            {t('nav.search')}
-          </Link>
-        ) : (
-          <Link to="/app/settings">
-            <Settings size={20} aria-hidden />
-            {t('nav.settings')}
-          </Link>
-        )}
-        <Link to="/app/features" aria-current={path === '/app/features' ? 'page' : undefined}>
-          <LayoutGrid size={20} aria-hidden />
-          {t('nav.features')}
-        </Link>
-        <button type="button" onClick={() => setDrawer(true)}>
-          <Menu size={20} aria-hidden />
-          {t('shell.menu')}
-        </button>
-      </nav>
-      {add ? (
-        <Blade title={t('shell.add')} onClose={() => setAdd(false)}>
-          <Suspense fallback={<Skeleton />}>
-            <Upload onDone={() => undefined} />
-          </Suspense>
-        </Blade>
-      ) : null}
-      {drawer ? (
-        <Blade title={t('shell.menu')} onClose={() => setDrawer(false)}>
-          <nav aria-label={t('shell.nav')} className="stack">
-            <NavLinks items={me.nav} onPick={() => setDrawer(false)} />
-            <Button icon={LogOut} onClick={() => void signOut()}>
-              {t('shell.signOut')}
-            </Button>
+          <span style={{ position: 'relative' }} className="row">
+            <button
+              type="button"
+              className="avatar"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              aria-label={t('shell.account', { name: me.name })}
+              onClick={() => setMenu((v) => !v)}
+            >
+              {initials}
+            </button>
+            {menu ? (
+              <div className="menu" role="menu">
+                <div style={{ padding: '4px 8px' }}>
+                  <b>{me.name}</b>
+                  <p className="mut sm">
+                    {me.roleLabel} · {me.spaceName}
+                  </p>
+                </div>
+                {me.roleKind === 'support' ? (
+                  <Button kind="quiet" onClick={() => void enterSpace(null)}>
+                    {t('support.leave')}
+                  </Button>
+                ) : null}
+                <Link to="/app/settings" className="btn g">
+                  <SettingsIcon size={16} aria-hidden />
+                  {t('nav.settings')}
+                </Link>
+                <Button kind="quiet" icon={LogOut} onClick={() => void signOut()}>
+                  {t('shell.signOut')}
+                </Button>
+              </div>
+            ) : null}
+          </span>
+        </header>
+        <div className="app-body">
+          <nav className="side" aria-label={t('shell.nav')}>
+            <div className="logo-block">
+              <Link to="/app/home" className="logo glow" aria-label={t('shell.home')}>
+                <img src="/brand/actigen-logo.png" alt="ACTIGEN" className="lg-l" style={{ height: 84 }} />
+                <img src="/brand/actigen-logo-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 84 }} />
+              </Link>
+            </div>
+            <NavLinks items={me.nav} />
           </nav>
-        </Blade>
-      ) : null}
-    </div>
+          <main id="main" className={`main ${frame.mainClass}`.trim()} style={frame.mainStyle ? parseStyle(frame.mainStyle) : undefined}>
+            {me.roleKind === 'support' ? <SupportBanner /> : null}
+            {children}
+          </main>
+        </div>
+        {me.sample ? <span className="sample sampletag">{t('shell.sampleContent')}</span> : null}
+        <nav className="tabbar" aria-label={t('shell.tabs')}>
+          {tabs.map((i) => (
+            <Link key={i.key} to={i.to} className={path === i.to ? 'on' : ''} aria-current={path === i.to ? 'page' : undefined}>
+              <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={22} />
+              {SHORT[i.key] ?? label(i.key)}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </FrameCtx.Provider>
   );
 }
 

@@ -3,6 +3,7 @@
 import { join, resolve } from 'node:path';
 import { loadConfig } from '../config.ts';
 import { createApp } from '../create.ts';
+import { seedCanvas } from './canvas.ts';
 import { seedReference } from './reference.ts';
 import { seedSample } from './sample.ts';
 
@@ -11,6 +12,7 @@ const cfg = loadConfig(process.env, root);
 const app = createApp(cfg);
 const ref = seedReference(app.db, join(root, 'seed'));
 console.log(`Reference data loaded: ${ref.features} features, ${ref.cells} role cells.`);
+seedCanvas(app, /^S[123]-/);
 if (process.argv.includes('--sample')) {
   const pw = process.env.SEED_PASSWORD ?? '';
   if (pw.length < 12) {

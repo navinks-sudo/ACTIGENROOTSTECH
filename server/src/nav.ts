@@ -22,6 +22,47 @@ const ADMIN_PAGES: { key: string; to: string; platform: string }[] = [
 ];
 const AREAS = ['documents', 'photos', 'videos', 'audio', 'tree', 'timelines'] as const;
 
+// Where each area of the person's own menu opens (the canvas route map).
+const AREA_TO: Record<(typeof AREAS)[number], string> = {
+  documents: '/app/library',
+  photos: '/app/photos',
+  videos: '/app/videos',
+  audio: '/app/audio',
+  tree: '/app/tree',
+  timelines: '/app/history',
+};
+const AREA_LINKS = AREAS.map((area) => ({ key: `nav.${area}`, to: AREA_TO[area], area }));
+
+/** The individual-account menus exactly as the canvas draws them (S10-16). Each item still appears only if the same request would be allowed. */
+function individualMenu(app: App, a: Actor, perArea: Map<string, number>): NavItem[] {
+  const ok = (lv: Level): boolean => lv !== 'Hidden';
+  const area = (name: string): NavItem[] =>
+    AREA_LINKS.filter((l) => l.area === name && (perArea.get(l.area) ?? 0) > 0).map((l) => ({
+      key: l.key,
+      to: l.to,
+      group: 'main' as const,
+    }));
+  const home: NavItem = { key: 'nav.home', to: '/app/home', group: 'main' };
+  const search = (key: string): NavItem[] =>
+    ok(featureLevel(app, a, 96).level) ? [{ key, to: '/app/ask', group: key === 'nav.searchShort' ? 'main' : 'yours' }] : [];
+  const share = (key: string): NavItem[] => (ok(featureLevel(app, a, 142).level) ? [{ key, to: '/app/share', group: 'yours' }] : []);
+  const credits: NavItem[] = ok(platformLevel(app, a, 'billing.manage').level)
+    ? [{ key: 'nav.credits', to: '/app/credits', group: 'yours' }]
+    : [];
+  const settings: NavItem = { key: 'nav.settings', to: '/app/settings', group: 'yours' };
+  const all = ['documents', 'photos', 'videos', 'audio', 'tree', 'timelines'].flatMap(area);
+  if (a.baseRole === 'Admin') return [home, ...all, ...search('nav.search'), ...share('nav.share'), ...credits, settings];
+  if (a.baseRole === 'Operator') return [home, ...all, ...search('nav.search'), ...share('nav.shareView')];
+  if (a.baseRole === 'Checker') {
+    const out: NavItem[] = [];
+    if (ok(featureLevel(app, a, 153).level)) out.push({ key: 'nav.check', to: '/app/tools/153', group: 'main' });
+    out.push(...search('nav.searchShort'));
+    if (ok(featureLevel(app, a, 144).level)) out.push({ key: 'nav.history', to: '/app/tools/144', group: 'main' });
+    return out;
+  }
+  return [home, ...['tree', 'photos'].flatMap(area), ...search('nav.search')];
+}
+
 /** The menu lists only what the role can open (S10-16). A link is shown only if the same request would be allowed. */
 export function navFor(app: App, a: Actor): NavItem[] {
   const out: NavItem[] = [];
@@ -31,6 +72,10 @@ export function navFor(app: App, a: Actor): NavItem[] {
     if (visible(featureLevel(app, a, f.no).level)) perArea.set(f.area, (perArea.get(f.area) ?? 0) + 1);
   }
   const hasSpace = a.spaceId !== null;
+  const acct = hasSpace
+    ? app.db.one<{ account_type: string }>('SELECT account_type FROM spaces WHERE id=?', a.spaceId)?.account_type
+    : undefined;
+  if (acct === 'individual' && a.kind === 'customer') return individualMenu(app, a, perArea);
   if (hasSpace) {
     out.push({ key: 'nav.home', to: '/app/home', group: 'main' });
     for (const area of AREAS)

@@ -17,6 +17,9 @@ const PUBLIC = [
   'POST /api/auth/guest',
   'GET /api/s/:token',
   'GET /api/s/:token/file',
+  // the sign-in boards and the sample pictures are drawn before anyone is signed in
+  'GET /api/open/boards/:id',
+  'GET /api/sample-assets/:name',
 ].sort();
 
 describe('every route has a guard', () => {

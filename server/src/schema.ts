@@ -91,4 +91,14 @@ CREATE TABLE shares(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES space
 CREATE TABLE items(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), feature_no INTEGER NOT NULL REFERENCES features(no), title TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'open', owner TEXT NOT NULL, created TEXT NOT NULL);
 CREATE INDEX items_space ON items(space_id, feature_no);
 `,
+  // The bell: short notices for one person, made by the server when something they care about happens.
+  `
+CREATE TABLE notices(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', to_path TEXT NOT NULL DEFAULT '', action TEXT NOT NULL DEFAULT '', created TEXT NOT NULL, read_at TEXT);
+CREATE INDEX notices_user ON notices(user_id, created);
+ALTER TABLE events ADD COLUMN approx INTEGER NOT NULL DEFAULT 0;
+`,
+  // The canvas boards as sample data (a gzipped tree per board). Only a sample database has any.
+  `
+CREATE TABLE board_previews(id TEXT PRIMARY KEY, body BLOB NOT NULL);
+`,
 ];

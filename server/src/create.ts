@@ -9,6 +9,8 @@ import { authRoutes } from './routes/auth.ts';
 import { featureRoutes } from './routes/features.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { governanceRoutes } from './routes/governance.ts';
+import { boardRoutes } from './routes/boards.ts';
+import { homeRoutes } from './routes/home.ts';
 import { libraryRoutes } from './routes/library.ts';
 import { miscRoutes } from './routes/misc.ts';
 import { peopleRoutes } from './routes/people.ts';
@@ -32,6 +34,8 @@ export function buildRoutes(): Routes {
   governanceRoutes(r);
   peopleRoutes(r);
   miscRoutes(r);
+  homeRoutes(r);
+  boardRoutes(r);
   return r;
 }
 export { loadConfig };

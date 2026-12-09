@@ -67,16 +67,20 @@ export function Button({
   icon?: LucideIcon;
   loading?: boolean;
 } & ButtonHTMLAttributes<HTMLButtonElement>): ReactNode {
-  const cls = ['btn', kind !== 'secondary' && `btn--${kind}`, size && `btn--${size}`].filter(Boolean).join(' ');
+  const cls = ['btn', kind === 'primary' && 'p', kind === 'quiet' && 'g', kind === 'danger' && 'dng', size].filter(Boolean).join(' ');
   return (
     <button type="button" {...rest} className={cls} disabled={rest.disabled || loading} aria-busy={loading || undefined}>
-      {loading ? <Loader2 size={16} aria-hidden className="spin" /> : Icon ? <Icon size={16} aria-hidden /> : null}
+      {loading ? (
+        <Loader2 size={size ? 15 : 16} strokeWidth={1.75} aria-hidden className="spin" />
+      ) : Icon ? (
+        <Icon size={size ? 15 : 16} strokeWidth={1.75} aria-hidden />
+      ) : null}
       {children}
     </button>
   );
 }
 export const Card = ({ children, flat, className = '' }: { children: ReactNode; flat?: boolean; className?: string }): ReactNode => (
-  <section className={`card${flat ? ' card--flat' : ''} ${className}`}>{children}</section>
+  <section className={`card${flat ? ' flat' : ''} ${className}`.trim()}>{children}</section>
 );
 
 export function Field({
@@ -93,7 +97,7 @@ export function Field({
   const id = useId();
   const d = error || hint ? `${id}-d` : undefined;
   return (
-    <div className="field">
+    <div className="fld">
       <label htmlFor={id}>{label}</label>
       {children({ id, ...(error ? { 'aria-invalid': true as const } : {}), 'aria-describedby': d })}
       {error ? (
@@ -160,7 +164,7 @@ export function Switch({
   return (
     <label className="sw">
       <input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} role="switch" />
-      <span className="track" aria-hidden />
+      <span className={`tg${on ? ' on' : ''}`} aria-hidden />
       <span>{label}</span>
     </label>
   );
@@ -207,7 +211,7 @@ export function Chips({
         <button
           key={o}
           type="button"
-          className="chip"
+          className="chipf"
           aria-pressed={on.includes(i)}
           disabled={disabled}
           onClick={() => onChange(on.includes(i) ? on.filter((x) => x !== i) : [...on, i])}
@@ -220,38 +224,40 @@ export function Chips({
 }
 
 const LEVEL: Record<Level, { cls: string; icon: LucideIcon; text: () => string }> = {
-  Full: { cls: 'full', icon: CheckCircle2, text: () => t('level.full') },
-  Limited: { cls: 'limited', icon: SlidersHorizontal, text: () => t('level.limited') },
-  'View only': { cls: 'view', icon: Eye, text: () => t('level.view') },
-  'Request approval': { cls: 'request', icon: Clock, text: () => t('level.request') },
-  Hidden: { cls: 'hidden', icon: EyeOff, text: () => t('level.hidden') },
+  Full: { cls: 'Full', icon: CheckCircle2, text: () => t('level.full') },
+  Limited: { cls: 'Limited', icon: SlidersHorizontal, text: () => t('level.limited') },
+  'View only': { cls: 'View', icon: Eye, text: () => t('level.view') },
+  'Request approval': { cls: 'Request', icon: Clock, text: () => t('level.request') },
+  Hidden: { cls: 'Hidden', icon: EyeOff, text: () => t('level.hidden') },
 };
 /** Icon, word and colour together: colour is never the only signal. */
 export function LevelPill({ level, locked }: { level: Level; locked?: boolean }): ReactNode {
   const l = LEVEL[level];
   return (
-    <span className={`pill pill--${l.cls}`}>
-      <l.icon size={13} aria-hidden />
+    <span className={`pc ${l.cls}${locked ? ' lock' : ''}`}>
+      <l.icon size={13} strokeWidth={1.75} aria-hidden />
       {l.text()}
       {locked ? <Lock size={11} aria-label={t('level.locked')} /> : null}
     </span>
   );
 }
-export const RoleChip = ({ label }: { label: string }): ReactNode => (
-  <span className="role">
+export const RoleChip = ({ label, on }: { label: string; on?: boolean }): ReactNode => (
+  <span className={`rl${on ? ' on' : ''}`}>
     <i aria-hidden>{label.slice(0, 1).toUpperCase()}</i>
     {label}
   </span>
 );
+const PILL: Record<string, string> = { ok: 'ok', warn: 'warn', bad: 'err', info: 'info', teal: 'ai', mut: '' };
 export const Pill = ({
   tone = 'mut',
   children,
 }: {
   tone?: 'ok' | 'warn' | 'bad' | 'info' | 'teal' | 'mut';
   children: ReactNode;
-}): ReactNode => <span className={`pill pill--${tone}`}>{children}</span>;
+}): ReactNode => <span className={`badge ${PILL[tone] ?? ''}`.trim()}>{children}</span>;
 
 const BANNER_ICON = { warn: AlertTriangle, info: Info, bad: AlertTriangle, ok: CheckCircle2, teal: Info };
+const BANNER_CLS = { warn: 'warn', info: 'info', bad: 'err', ok: 'ok', teal: 'rq' };
 export function Banner({
   tone = 'info',
   children,
@@ -263,8 +269,8 @@ export function Banner({
 }): ReactNode {
   const I = BANNER_ICON[tone];
   return (
-    <div className={`banner banner--${tone}`} role={live === 'assertive' ? 'alert' : live ? 'status' : undefined}>
-      <I size={18} aria-hidden />
+    <div className={`ban ${BANNER_CLS[tone]}`} role={live === 'assertive' ? 'alert' : live ? 'status' : undefined}>
+      <I size={17} strokeWidth={1.75} aria-hidden />
       <div>{children}</div>
     </div>
   );
@@ -283,15 +289,16 @@ export function PageHead({
   actions?: ReactNode;
 }): ReactNode {
   return (
-    <header className="page-head">
-      <div>
+    <header className="pagehead">
+      <div className="col" style={{ gap: 3 }}>
         {crumbs ? <div className="crumbs">{crumbs}</div> : null}
-        <h1 tabIndex={-1} id="page-title">
+        <h1 className="d3" tabIndex={-1} id="page-title">
           {title}
         </h1>
-        {sub ? <p>{sub}</p> : null}
+        {sub ? <span className="sub">{sub}</span> : null}
       </div>
-      {actions ? <div className="row">{actions}</div> : null}
+      <span className="sp" />
+      {actions ? <div className="row rs-actions">{actions}</div> : null}
     </header>
   );
 }
