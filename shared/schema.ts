@@ -5,7 +5,10 @@ const noControl = (s: string): boolean => !/[\u0000-\u001f\u007f\u202a-\u202e\u2
 export const Text = (max: number): z.ZodString => z.string().trim().max(max).refine(noControl, 'Contains characters that are not allowed');
 export const Name = Text(120).min(1);
 export const Id = z.uuid();
-export const Email = z.email().max(254).transform((v) => v.trim().toLowerCase());
+export const Email = z
+  .email()
+  .max(254)
+  .transform((v) => v.trim().toLowerCase());
 export const Iso = z.string().max(40);
 
 export const LEVELS = ['Full', 'Limited', 'View only', 'Request approval', 'Hidden'] as const;
@@ -23,7 +26,10 @@ export const Tag = z.enum(['Ready', 'Preview', 'Later']);
 
 export const Empty = z.object({});
 export const Ok = z.object({ ok: z.literal(true) });
-export const Page = z.object({ limit: z.coerce.number().int().min(1).max(200).default(50), offset: z.coerce.number().int().min(0).max(100000).default(0) });
+export const Page = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  offset: z.coerce.number().int().min(0).max(100000).default(0),
+});
 
 /** What a refusal looks like. The screen draws the request-access card from it. */
 export const Refusal = z.object({

@@ -34,10 +34,16 @@ export function audit(db: Db, e: AuditEntry): void {
 /** Re-reads one space's chain and says where it first breaks (null if it holds). */
 export function verifyChain(db: Db, space: string | null): number | null {
   let prev = '';
-  for (const r of db.all<{ seq: number; actor: string | null; action: string; target: string; detail: string; at: string; prev: string; hash: string }>(
-    'SELECT seq,actor,action,target,detail,at,prev,hash FROM audit WHERE space_id IS ? ORDER BY seq',
-    space,
-  )) {
+  for (const r of db.all<{
+    seq: number;
+    actor: string | null;
+    action: string;
+    target: string;
+    detail: string;
+    at: string;
+    prev: string;
+    hash: string;
+  }>('SELECT seq,actor,action,target,detail,at,prev,hash FROM audit WHERE space_id IS ? ORDER BY seq', space)) {
     const want = sha256([prev, r.at, r.actor ?? '', r.action, r.target, r.detail].join('|'));
     if (r.prev !== prev || r.hash !== want) return r.seq;
     prev = r.hash;

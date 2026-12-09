@@ -7,7 +7,22 @@ export interface Node {
   text: string;
   parent: Node | null;
 }
-const VOID = new Set(['img', 'br', 'input', 'hr', 'meta', 'link', 'path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'use', 'source']);
+const VOID = new Set([
+  'img',
+  'br',
+  'input',
+  'hr',
+  'meta',
+  'link',
+  'path',
+  'circle',
+  'rect',
+  'line',
+  'polyline',
+  'polygon',
+  'use',
+  'source',
+]);
 const decode = (s: string): string =>
   s
     .replace(/&amp;/g, '&')
@@ -18,7 +33,11 @@ const decode = (s: string): string =>
     .replace(/&gt;/g, '>')
     .replace(/&rsquo;/g, '\u2019');
 export function parse(html: string): Node {
-  const body = html.slice(html.indexOf('<body')).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<script[\s\S]*?<\/script>/g, '');
+  const body = html
+    .slice(html.indexOf('<body'))
+    .replace(/<svg[\s\S]*?<\/svg>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<script[\s\S]*?<\/script>/g, '');
   const root: Node = { tag: 'root', cls: [], attrs: {}, kids: [], text: '', parent: null };
   let cur = root;
   const re = /<(\/?)([a-zA-Z0-9]+)((?:[^>"']|"[^"]*"|'[^']*')*)>|([^<]+)/g;
@@ -36,15 +55,15 @@ export function parse(html: string): Node {
       continue;
     }
     const attrs: Record<string, string> = {};
-    for (const a of (m[3] ?? '').matchAll(/([a-zA-Z-]+)(?:=("[^"]*"|'[^']*'|[^\s>]+))?/g)) attrs[a[1] ?? ''] = (a[2] ?? '').replace(/^["']|["']$/g, '');
+    for (const a of (m[3] ?? '').matchAll(/([a-zA-Z-]+)(?:=("[^"]*"|'[^']*'|[^\s>]+))?/g))
+      attrs[a[1] ?? ''] = (a[2] ?? '').replace(/^["']|["']$/g, '');
     const node: Node = { tag, cls: (attrs.class ?? '').split(/\s+/).filter(Boolean), attrs, kids: [], text: '', parent: cur };
     cur.kids.push(node);
     if (!VOID.has(tag) && !(m[3] ?? '').endsWith('/')) cur = node;
   }
   return root;
 }
-export const textOf = (n: Node): string =>
-  (n.text + n.kids.map(textOf).join(' ')).replace(/\s+/g, ' ').trim();
+export const textOf = (n: Node): string => (n.text + n.kids.map(textOf).join(' ')).replace(/\s+/g, ' ').trim();
 export function* walk(n: Node): Generator<Node> {
   yield n;
   for (const k of n.kids) yield* walk(k);

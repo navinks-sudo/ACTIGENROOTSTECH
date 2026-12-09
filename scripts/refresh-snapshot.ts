@@ -23,7 +23,12 @@ const rows = (from: string, to: string): string[][] => {
     .slice(a, b)
     .split('\n')
     .filter((l) => l.startsWith('|') && !/^\|\s*-/.test(l))
-    .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+    .map((l) =>
+      l
+        .split('|')
+        .slice(1, -1)
+        .map((c) => c.trim()),
+    );
 };
 const roleKeys = ['Admin', 'Operator', 'Checker', 'Viewer', 'Guest', 'Support'];
 const LEVELS = ['Full', 'Limited', 'View only', 'Request approval', 'Hidden'];
@@ -47,14 +52,28 @@ const verbs: Record<string, string[]> = {};
 for (const r of rows('| Class | Features | Admin', '## 6.').slice(1)) {
   roleKeys.forEach((k, i) => {
     const m = /^Full: ([a-z, ]+)/.exec(r[2 + i] ?? '');
-    if (m) verbs[k] = [...new Set([...(verbs[k] ?? []), ...(m[1] ?? '').split(',').map((v) => v.trim()).filter(Boolean)])];
+    if (m)
+      verbs[k] = [
+        ...new Set([
+          ...(verbs[k] ?? []),
+          ...(m[1] ?? '')
+            .split(',')
+            .map((v) => v.trim())
+            .filter(Boolean),
+        ]),
+      ];
   });
 }
 writeFileSync(join(out, 'role_verbs.json'), JSON.stringify(verbs, null, 1));
 
 const featRows = rows('| No. | Feature | Module | Label', '## 8').slice(1);
 const frame = (c: string | undefined): string => (!c || c === '-' ? '' : c);
-const routeOf = new Map(featRows.map((r) => [Number(r[0]), { route: (r[5] ?? '').replace(/`/g, '').replace('#', ''), s11: frame(r[7]), s12: frame(r[8]), s13: frame(r[9]) }]));
+const routeOf = new Map(
+  featRows.map((r) => [
+    Number(r[0]),
+    { route: (r[5] ?? '').replace(/`/g, '').replace('#', ''), s11: frame(r[7]), s12: frame(r[8]), s13: frame(r[9]) },
+  ]),
+);
 
 // Per feature: title, subtitle and the task card of the canvas, reduced to controls. Sample content is dropped on purpose.
 type Block =
@@ -77,7 +96,14 @@ function blocksOf(card: Node): Block[] {
     const c = n.cls;
     if (c.includes('seg')) {
       const o = n.kids.map((k) => ({ t: textOf(k), on: k.cls.includes('on') }));
-      res.push({ t: 'choice', options: o.map((x) => x.t), def: Math.max(0, o.findIndex((x) => x.on)) });
+      res.push({
+        t: 'choice',
+        options: o.map((x) => x.t),
+        def: Math.max(
+          0,
+          o.findIndex((x) => x.on),
+        ),
+      });
       return;
     }
     if (c.includes('tg')) {
@@ -123,7 +149,16 @@ function blocksOf(card: Node): Block[] {
       res.push({ t: 'button', label: textOf(n), primary: c.includes('p') });
       return;
     }
-    if (c.includes('ban') || c.includes('rsn') || c.includes('pbar') || c.includes('ai') || c.includes('badge') || c.includes('num') || c.includes('stat')) return;
+    if (
+      c.includes('ban') ||
+      c.includes('rsn') ||
+      c.includes('pbar') ||
+      c.includes('ai') ||
+      c.includes('badge') ||
+      c.includes('num') ||
+      c.includes('stat')
+    )
+      return;
     if (n.tag === 'img' || c.includes('ph')) {
       if (!res.some((b) => b.t === 'media' || b.t === 'compare')) res.push({ t: 'media' });
       return;
@@ -161,10 +196,17 @@ for (const f of matrix.features) {
     const root = base(file);
     if (!root) return undefined;
     const h1 = find(root, (x) => x.tag === 'h1');
-    const sub = h1?.parent ? find(h1.parent, (x) => x.cls.includes('sub') || (x.tag === 'p' && !x.cls.length) || x.tag === 'span') : undefined;
+    const sub = h1?.parent
+      ? find(h1.parent, (x) => x.cls.includes('sub') || (x.tag === 'p' && !x.cls.length) || x.tag === 'span')
+      : undefined;
     const m = find(root, (x) => x.attrs['data-blk'] === 'M');
     const a = find(root, (x) => x.attrs['data-blk'] === 'A');
-    const subText = (h1?.parent?.kids.filter((k) => k !== h1).map(textOf).find(Boolean) ?? (sub ? textOf(sub) : '')).replace(/\s*\|\s*$/, '');
+    const subText = (
+      h1?.parent?.kids
+        .filter((k) => k !== h1)
+        .map(textOf)
+        .find(Boolean) ?? (sub ? textOf(sub) : '')
+    ).replace(/\s*\|\s*$/, '');
     const wrongAll = a ? findAll(a, (x) => x.kids.length === 0 && x.text.trim().length > 20).map((x) => x.text.trim()) : [];
     const wrong = a && textOf(a).startsWith('If something goes wrong') ? wrongAll : [];
     return {
@@ -179,6 +221,15 @@ for (const f of matrix.features) {
 }
 writeFileSync(join(out, 'screens.json'), JSON.stringify(spec));
 
-const feats = matrix.features.map((f) => ({ n: f.n, name: f.name, module: f.module, home: f.home, tag: f.status, arch: f.arch_status, cls: f.cls, ...routeOf.get(f.n) }));
+const feats = matrix.features.map((f) => ({
+  n: f.n,
+  name: f.name,
+  module: f.module,
+  home: f.home,
+  tag: f.status,
+  arch: f.arch_status,
+  cls: f.cls,
+  ...routeOf.get(f.n),
+}));
 writeFileSync(join(out, 'features.json'), JSON.stringify(feats, null, 1));
 console.log(`snapshot written: ${feats.length} features, ${platform.length} platform keys`);

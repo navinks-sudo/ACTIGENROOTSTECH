@@ -7,7 +7,16 @@ const app = createApp(cfg);
 const server = makeServer(app, buildRoutes());
 server.listen(cfg.port, cfg.host, () => {
   const free = freeBytes(cfg.dataDir);
-  console.log(JSON.stringify({ msg: 'ACTIGEN is running', address: `http://${cfg.host}:${cfg.port}`, env: cfg.env, engine: app.engine.name, scanner: app.scanner.name, disk_low: free < cfg.diskAlertBytes }));
+  console.log(
+    JSON.stringify({
+      msg: 'ACTIGEN is running',
+      address: `http://${cfg.host}:${cfg.port}`,
+      env: cfg.env,
+      engine: app.engine.name,
+      scanner: app.scanner.name,
+      disk_low: free < cfg.diskAlertBytes,
+    }),
+  );
 });
 const stop = (): void => {
   server.close(() => {

@@ -33,7 +33,9 @@ describe('sign-in', () => {
     const sp = createSpace(h.app, { name: 'B', accountType: 'enterprise' });
     await createUser(h.app, { email: who, name: 'Burst Person', spaceId: sp, role: 'Operator', password: STRONG });
     h.app.db.run('UPDATE users SET must_change=0 WHERE email=?', who);
-    const tries = Array.from({ length: 100 }, (_v, i) => call(h, null, 'POST', '/api/auth/login', { email: who, password: i === 80 ? STRONG : `wrong-password-${i}-xx` }));
+    const tries = Array.from({ length: 100 }, (_v, i) =>
+      call(h, null, 'POST', '/api/auth/login', { email: who, password: i === 80 ? STRONG : `wrong-password-${i}-xx` }),
+    );
     const out = await Promise.all(tries);
     assert.equal(out.filter((r) => r.status === 401).length, 5, 'only five were checked');
     assert.equal(out.filter((r) => r.status === 429).length, 95);

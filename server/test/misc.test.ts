@@ -41,15 +41,26 @@ describe('space page, change history, export everything', () => {
   it('the space page counts what is there, and the history shows record changes but not sign-ins', async () => {
     await call(h, admin, 'POST', '/api/people', { name: 'Ann Walsh', born: '1800', died: '1860' });
     await upload(h, admin, 1, 'a.png', PNG);
-    const s = z.object({ name: z.string(), counts: z.object({ files: z.number(), people: z.number() }), members: z.array(z.unknown()), usage: z.object({ usedFiles: z.number() }) }).parse((await call(h, admin, 'GET', '/api/space')).body);
+    const s = z
+      .object({
+        name: z.string(),
+        counts: z.object({ files: z.number(), people: z.number() }),
+        members: z.array(z.unknown()),
+        usage: z.object({ usedFiles: z.number() }),
+      })
+      .parse((await call(h, admin, 'GET', '/api/space')).body);
     assert.deepEqual([s.counts.files, s.counts.people, s.usage.usedFiles, s.members.length], [1, 1, 1, 1]);
     const hist = z.object({ rows: z.array(z.object({ what: z.string() })) }).parse((await call(h, admin, 'GET', '/api/history')).body);
     assert.ok(hist.rows.some((r) => r.what === 'person.added'));
     assert.ok(hist.rows.every((r) => !r.what.startsWith('login') && !r.what.startsWith('support') && !r.what.startsWith('denied')));
   });
   it('the zip is a real zip: every file, every page, the tree file, the list; and living people stay out by default', async () => {
-    const f = z.object({ file: z.object({ id: z.string() }) }).parse((await upload(h, admin, 1, 'big.png', pngOf(300_000), { 'x-living': 'no' })).body);
-    const unsure = z.object({ file: z.object({ id: z.string() }) }).parse((await upload(h, admin, 1, 'maybe.png', pngOf(10), { 'x-living': 'unsure' })).body);
+    const f = z
+      .object({ file: z.object({ id: z.string() }) })
+      .parse((await upload(h, admin, 1, 'big.png', pngOf(300_000), { 'x-living': 'no' })).body);
+    const unsure = z
+      .object({ file: z.object({ id: z.string() }) })
+      .parse((await upload(h, admin, 1, 'maybe.png', pngOf(10), { 'x-living': 'unsure' })).body);
     await call(h, admin, 'PUT', `/api/files/${f.file.id}/pages/1`, { text: 'Typed words' });
     await call(h, admin, 'POST', '/api/people', { name: 'Alive Person', born: '1990' });
     const prev = z.object({ files: z.number(), leftOut: z.number() }).parse((await call(h, admin, 'GET', '/api/export/preview')).body);
@@ -60,13 +71,18 @@ describe('space page, change history, export everything', () => {
     const zip = readZip(Buffer.from(await res.arrayBuffer()));
     const names = [...zip.keys()];
     assert.ok(names.includes('README.txt') && names.includes('manifest.json') && names.includes('tree.ged'));
-    assert.ok(names.some((n) => n.startsWith('files/big')), names.join());
+    assert.ok(
+      names.some((n) => n.startsWith('files/big')),
+      names.join(),
+    );
     assert.ok(!names.some((n) => n.startsWith('files/maybe')), 'the file that might show someone alive is left out');
     assert.ok(!zip.get('tree.ged')?.toString().includes('Alive'));
     assert.ok([...zip.entries()].some(([n, d]) => n.startsWith('pages/') && d.toString().includes('Typed words')));
     const big = [...zip.entries()].find(([n]) => n.startsWith('files/big'));
     assert.equal(big?.[1].length, PNG.length + 300_000);
-    const withAll = readZip(Buffer.from(await (await fetch(`${h.base}/api/export/all?living=1`, { headers: { cookie: admin.cookie } })).arrayBuffer()));
+    const withAll = readZip(
+      Buffer.from(await (await fetch(`${h.base}/api/export/all?living=1`, { headers: { cookie: admin.cookie } })).arrayBuffer()),
+    );
     assert.ok([...withAll.keys()].some((n) => n.startsWith('files/maybe')));
     void unsure;
     const op = await person(h, space, 'Operator');

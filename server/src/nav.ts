@@ -33,7 +33,9 @@ export function navFor(app: App, a: Actor): NavItem[] {
   const hasSpace = a.spaceId !== null;
   if (hasSpace) {
     out.push({ key: 'nav.home', to: '/app/home', group: 'main' });
-    for (const area of AREAS) if ((perArea.get(area) ?? 0) > 0) out.push({ key: `nav.${area}`, to: `/app/area/${area}`, group: 'main', count: perArea.get(area) ?? 0 });
+    for (const area of AREAS)
+      if ((perArea.get(area) ?? 0) > 0)
+        out.push({ key: `nav.${area}`, to: `/app/area/${area}`, group: 'main', count: perArea.get(area) ?? 0 });
     if (perArea.get('tools')) out.push({ key: 'nav.tools', to: '/app/area/tools', group: 'main', count: perArea.get('tools') ?? 0 });
     if (visible(featureLevel(app, a, 96).level)) out.push({ key: 'nav.search', to: '/app/search', group: 'yours' });
     if (visible(featureLevel(app, a, 142).level)) out.push({ key: 'nav.share', to: '/app/share', group: 'yours' });
@@ -47,12 +49,21 @@ export function navFor(app: App, a: Actor): NavItem[] {
 
 export function buildMe(app: App, user: UserRow, a: Actor, csrf: string, stage: 'mfa' | 'full'): Me {
   const space = a.spaceId ?? user.space_id;
-  const sp = space ? app.db.one<{ name: string; account_type: 'individual' | 'enterprise' | 'archives'; sample: number }>('SELECT name,account_type,sample FROM spaces WHERE id=?', space) : undefined;
-  const roleRow = app.db.one<{ label_individual: string; label_studio: string }>('SELECT label_individual,label_studio FROM roles WHERE key=?', a.baseRole);
+  const sp = space
+    ? app.db.one<{ name: string; account_type: 'individual' | 'enterprise' | 'archives'; sample: number }>(
+        'SELECT name,account_type,sample FROM spaces WHERE id=?',
+        space,
+      )
+    : undefined;
+  const roleRow = app.db.one<{ label_individual: string; label_studio: string }>(
+    'SELECT label_individual,label_studio FROM roles WHERE key=?',
+    a.baseRole,
+  );
   const custom = a.customId ? app.db.one<{ name: string }>('SELECT name FROM custom_roles WHERE id=?', a.customId) : undefined;
   const roleLabel = custom?.name ?? (sp?.account_type === 'individual' ? roleRow?.label_individual : roleRow?.label_studio) ?? user.role;
   const platform: Record<string, Level> = {};
-  for (const k of app.db.all<{ key: string }>('SELECT DISTINCT key FROM platform_permissions')) platform[k.key] = platformLevel(app, a, k.key).level;
+  for (const k of app.db.all<{ key: string }>('SELECT DISTINCT key FROM platform_permissions'))
+    platform[k.key] = platformLevel(app, a, k.key).level;
   const bal = space && stage === 'full' && a.kind !== 'support' ? balanceOf(app.db, space) : null;
   return {
     id: user.id,

@@ -69,14 +69,28 @@ export class Routes {
   pub<E extends Endpoint>(e: E, run: (c: PubCtx, input: In<E>) => Promise<Out<E>>, opts: { raw?: boolean } = {}): void {
     const { regex, keys } = compile(e.path);
     this.list.push({
-      name: this.nameOf(e), method: e.method, path: e.path, regex, keys, guard: { public: true }, passive: false, raw: opts.raw ?? false,
+      name: this.nameOf(e),
+      method: e.method,
+      path: e.path,
+      regex,
+      keys,
+      guard: { public: true },
+      passive: false,
+      raw: opts.raw ?? false,
       exec: async (c) => e.out.parse(await run(c, await this.input<E['in']>(e.method, e.in, c, opts.raw ?? false))),
     });
   }
   add<E extends Endpoint>(e: E, opts: Options, run: (c: Ctx, input: In<E>) => Promise<Out<E>>): void {
     const { regex, keys } = compile(e.path);
     this.list.push({
-      name: this.nameOf(e), method: e.method, path: e.path, regex, keys, guard: opts.guard, passive: opts.passive ?? false, raw: opts.raw ?? false,
+      name: this.nameOf(e),
+      method: e.method,
+      path: e.path,
+      regex,
+      keys,
+      guard: opts.guard,
+      passive: opts.passive ?? false,
+      raw: opts.raw ?? false,
       exec: async (c) => {
         if (!('user' in c)) throw new HttpError(500, 'Something went wrong on our side.', 'server');
         return e.out.parse(await run(c, await this.input<E['in']>(e.method, e.in, c, opts.raw ?? false)));

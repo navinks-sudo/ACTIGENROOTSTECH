@@ -14,7 +14,14 @@ import { miscRoutes } from './routes/misc.ts';
 import { peopleRoutes } from './routes/people.ts';
 
 export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
-  return { cfg, db: new Db(cfg.dataDir), limiter: new Limiter(), engine: o.engine ?? notConnected, scanner: o.scanner ?? makeScanner(cfg), clock: o.clock ?? Date.now };
+  return {
+    cfg,
+    db: new Db(cfg.dataDir),
+    limiter: new Limiter(),
+    engine: o.engine ?? notConnected,
+    scanner: o.scanner ?? makeScanner(cfg),
+    clock: o.clock ?? Date.now,
+  };
 }
 export function buildRoutes(): Routes {
   const r = new Routes();

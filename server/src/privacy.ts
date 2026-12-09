@@ -18,7 +18,12 @@ const yearOf = (s: string): number | null => {
  * A person is treated as living (private) unless there is a reason to think not: no death date and born in the last 100 years, or birth unknown.
  * Anyone under 18 is private either way. The Admin can open one person at a time (finding 16: an unticked living person is still private).
  */
-export function isPrivate(app: App, p: PersonFacts, spaceId: string | null = null, atYear = new Date(app.clock()).getUTCFullYear()): boolean {
+export function isPrivate(
+  app: App,
+  p: PersonFacts,
+  spaceId: string | null = null,
+  atYear = new Date(app.clock()).getUTCFullYear(),
+): boolean {
   if (p.opened) return false;
   const born = yearOf(p.born);
   const years = limitFor(app, spaceId, 'privacy.living_years', 100);
@@ -30,7 +35,11 @@ export function isPrivate(app: App, p: PersonFacts, spaceId: string | null = nul
 /** The roles that see the masked version of a private person. The list is a setting, not code. */
 export const HIDE_DEFAULT = ['Operator', 'Checker', 'Viewer', 'Guest', 'Support'];
 export function hideList(app: App, spaceId: string | null): string[] {
-  const raw = (spaceId ? app.db.one<{ value: string }>("SELECT value FROM space_settings WHERE space_id=? AND key='privacy.hide_living_from'", spaceId)?.value : undefined) ?? app.db.one<{ value: string }>("SELECT value FROM settings WHERE key='privacy.hide_living_from'")?.value;
+  const raw =
+    (spaceId
+      ? app.db.one<{ value: string }>("SELECT value FROM space_settings WHERE space_id=? AND key='privacy.hide_living_from'", spaceId)
+          ?.value
+      : undefined) ?? app.db.one<{ value: string }>("SELECT value FROM settings WHERE key='privacy.hide_living_from'")?.value;
   const parsed = z.array(z.string()).safeParse(raw ? JSON.parse(raw) : null);
   return parsed.success ? parsed.data : HIDE_DEFAULT;
 }

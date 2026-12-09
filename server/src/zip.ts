@@ -5,8 +5,17 @@ import { crc32 } from 'node:zlib';
 
 // A small ZIP writer: files are stored, not compressed, and written one after the other, so nothing is held in memory.
 // shortcut: no ZIP64, so a single file over 4 GB or more than 65,535 entries is refused; upload limits keep real files far below that.
-interface Done { name: Buffer; crc: number; size: number; offset: number; stamp: { time: number; date: number } }
-const stampOf = (d: Date): { time: number; date: number } => ({ time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate() });
+interface Done {
+  name: Buffer;
+  crc: number;
+  size: number;
+  offset: number;
+  stamp: { time: number; date: number };
+}
+const stampOf = (d: Date): { time: number; date: number } => ({
+  time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+  date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+});
 
 export class ZipWriter {
   private offset = 0;
@@ -56,7 +65,8 @@ export class ZipWriter {
     let crc = 0;
     let size = 0;
     for await (const chunk of createReadStream(path)) {
-      const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      const piece: unknown = chunk;
+      const b = Buffer.isBuffer(piece) ? piece : Buffer.from(String(piece));
       crc = crc32(b, crc);
       size += b.length;
       await this.put(b);

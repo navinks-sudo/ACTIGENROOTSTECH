@@ -14,7 +14,9 @@ export class Db {
     mkdirSync(join(dir, 'files'), { recursive: true, mode: 0o700 });
     this.path = join(dir, 'actigen.db');
     this.raw = new DatabaseSync(this.path);
-    this.raw.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL; PRAGMA trusted_schema=OFF;');
+    this.raw.exec(
+      'PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL; PRAGMA trusted_schema=OFF;',
+    );
     this.migrate();
   }
   private migrate(): void {
@@ -35,14 +37,14 @@ export class Db {
   }
   // The one place rows are typed: they come from our own tables, and the caller names the shape. Everything that
   // arrives from outside the process (requests, files, environment) is checked with a schema instead.
-  /* eslint-disable @typescript-eslint/consistent-type-assertions */
+  /* eslint-disable @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-unnecessary-type-parameters */
   all<T = Row>(sql: string, ...p: Param[]): T[] {
     return this.raw.prepare(sql).all(...p) as T[];
   }
   one<T = Row>(sql: string, ...p: Param[]): T | undefined {
     return this.raw.prepare(sql).get(...p) as T | undefined;
   }
-  /* eslint-enable @typescript-eslint/consistent-type-assertions */
+  /* eslint-enable @typescript-eslint/consistent-type-assertions, @typescript-eslint/no-unnecessary-type-parameters */
   run(sql: string, ...p: Param[]): number {
     return Number(this.raw.prepare(sql).run(...p).changes);
   }
@@ -69,5 +71,5 @@ export const now = (): string => new Date().toISOString();
 export const newId = (): string => randomUUID();
 export function freeBytes(dir: string): number {
   const s = statfsSync(dir);
-  return Number(s.bavail) * Number(s.bsize);
+  return s.bavail * s.bsize;
 }

@@ -49,7 +49,11 @@ export function reserve(app: App, spaceId: string, bytes: number, quotaBytes: nu
   );
 }
 export const unreserve = (app: App, spaceId: string, bytes: number): void => {
-  app.db.run('UPDATE space_usage SET reserved_bytes=MAX(0,reserved_bytes-?), reserved_files=MAX(0,reserved_files-1) WHERE space_id=?', bytes, spaceId);
+  app.db.run(
+    'UPDATE space_usage SET reserved_bytes=MAX(0,reserved_bytes-?), reserved_files=MAX(0,reserved_files-1) WHERE space_id=?',
+    bytes,
+    spaceId,
+  );
 };
 
 export interface UploadInput {
@@ -74,14 +78,16 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
   if (!Number.isInteger(declared) || declared <= 0) throw new HttpError(411, 'Send the size of the file with it.', 'length_required');
   const maxUpload = limitFor(app, u.spaceId, 'limit.max_upload_bytes', app.cfg.maxUploadBytes);
   if (declared > maxUpload) throw new HttpError(413, 'That file is larger than the limit.', 'too_large');
-  if (app.cfg.scanRequired && !app.scanner.available) throw new HttpError(503, 'Uploads are paused: the virus check is not running.', 'scanner_unavailable');
+  if (app.cfg.scanRequired && !app.scanner.available)
+    throw new HttpError(503, 'Uploads are paused: the virus check is not running.', 'scanner_unavailable');
   if (u.guestFileCap !== null) {
     const have = app.db.one<{ n: number }>("SELECT COUNT(*) AS n FROM files WHERE space_id=? AND status='active'", u.spaceId)?.n ?? 0;
     if (have >= u.guestFileCap) throw new HttpError(403, `A guest pass holds ${u.guestFileCap} files.`, 'guest_limit');
   }
   const quota = limitFor(app, u.spaceId, 'limit.space_bytes', app.cfg.spaceQuotaBytes);
   const maxFiles = limitFor(app, u.spaceId, 'limit.space_files', app.cfg.spaceFiles);
-  if (!reserve(app, u.spaceId, declared, quota, maxFiles)) throw new HttpError(413, 'This space is full. Remove something or ask your administrator for more room.', 'space_full');
+  if (!reserve(app, u.spaceId, declared, quota, maxFiles))
+    throw new HttpError(413, 'This space is full. Remove something or ask your administrator for more room.', 'space_full');
   const tmpDir = join(app.cfg.dataDir, 'tmp');
   await mkdir(tmpDir, { recursive: true, mode: 0o700 });
   const tmp = join(tmpDir, token(12));
@@ -106,13 +112,23 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
     if (received !== declared) throw new HttpError(400, 'The upload was cut short.', 'short');
     const first = Buffer.concat(head).subarray(0, 65536);
     const det: Detected | null = detect(first, (b) => isUtf8(b.length >= 65536 ? b.subarray(0, b.length - 4) : b));
-    if (!det || looksLikeProgram(u.suppliedName)) throw new HttpError(415, 'This type of file is not accepted. Pictures, PDFs, sound, film and plain text are.', 'unsupported');
+    if (!det || looksLikeProgram(u.suppliedName))
+      throw new HttpError(415, 'This type of file is not accepted. Pictures, PDFs, sound, film and plain text are.', 'unsupported');
     const scan = await app.scanner.scan(tmp);
     if (scan.state === 'infected') {
-      audit(app.db, { space: u.spaceId, actor: u.userId, role: u.role, action: 'upload.infected', target: safeName(u.suppliedName, det.ext), detail: { signature: scan.signature ?? '' }, rid: u.rid });
+      audit(app.db, {
+        space: u.spaceId,
+        actor: u.userId,
+        role: u.role,
+        action: 'upload.infected',
+        target: safeName(u.suppliedName, det.ext),
+        detail: { signature: scan.signature ?? '' },
+        rid: u.rid,
+      });
       throw new HttpError(422, 'This file was stopped by the virus check and was not stored.', 'infected');
     }
-    if (scan.state === 'error' && app.cfg.scanRequired) throw new HttpError(503, 'The virus check could not finish. Try again.', 'scan_error');
+    if (scan.state === 'error' && app.cfg.scanRequired)
+      throw new HttpError(503, 'The virus check could not finish. Try again.', 'scan_error');
     const pages = det.ext === 'pdf' ? countPdfPages(await readFile(tmp).then((b) => b.subarray(0, 20 * 1024 * 1024))) : 1;
     const id = randomUUID();
     const dest = filePath(app, u.spaceId, id);
@@ -141,7 +157,23 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
     app.db.tx(() => {
       app.db.run(
         'INSERT INTO files(id,space_id,collection_id,name,ext,mime,kind,size,sha256,uploaded_by,created,living,scan,pages,note,sample,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-        row.id, row.space_id, row.collection_id, row.name, row.ext, row.mime, row.kind, row.size, row.sha256, row.uploaded_by, row.created, row.living, row.scan, row.pages, row.note, row.sample, row.status,
+        row.id,
+        row.space_id,
+        row.collection_id,
+        row.name,
+        row.ext,
+        row.mime,
+        row.kind,
+        row.size,
+        row.sha256,
+        row.uploaded_by,
+        row.created,
+        row.living,
+        row.scan,
+        row.pages,
+        row.note,
+        row.sample,
+        row.status,
       );
       app.db.run(
         'UPDATE space_usage SET used_bytes=used_bytes+?1, used_files=used_files+1, reserved_bytes=MAX(0,reserved_bytes-?2), reserved_files=MAX(0,reserved_files-1) WHERE space_id=?3',
@@ -149,7 +181,15 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
         declared,
         u.spaceId,
       );
-      audit(app.db, { space: u.spaceId, actor: u.userId, role: u.role, action: 'file.add', target: name, detail: { bytes: received, kind: det.kind, scan: row.scan }, rid: u.rid });
+      audit(app.db, {
+        space: u.spaceId,
+        actor: u.userId,
+        role: u.role,
+        action: 'file.add',
+        target: name,
+        detail: { bytes: received, kind: det.kind, scan: row.scan },
+        rid: u.rid,
+      });
     });
     return row;
   } catch (e) {
@@ -161,7 +201,13 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
 
 const RANGE = /^bytes=(\d*)-(\d*)$/;
 /** Sends a stored file. The source is closed however the transfer ends (finding 4), and a file missing from disk is a plain 404 (finding 5). */
-export async function sendFile(app: App, req: IncomingMessage, res: ServerResponse, f: FileRow, opts: { attachment: boolean; stripGps: boolean; rid: string }): Promise<void> {
+export async function sendFile(
+  app: App,
+  req: IncomingMessage,
+  res: ServerResponse,
+  f: FileRow,
+  opts: { attachment: boolean; stripGps: boolean; rid: string },
+): Promise<void> {
   const path = filePath(app, f.space_id, f.id);
   const st = await stat(path).catch(() => null);
   if (!st?.isFile()) {
@@ -183,7 +229,7 @@ export async function sendFile(app: App, req: IncomingMessage, res: ServerRespon
     res.end(clean);
     return;
   }
-  const m = RANGE.exec(String(req.headers.range ?? ''));
+  const m = RANGE.exec(req.headers.range ?? '');
   let start = 0;
   let end = st.size - 1;
   let status = 200;

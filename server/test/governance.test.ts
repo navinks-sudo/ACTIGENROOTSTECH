@@ -6,7 +6,16 @@ import { verifyChain } from '../src/audit.ts';
 import { newId, now } from '../src/db.ts';
 import { call, newSpace, person, STRONG, start, type Harness, type Person } from './harness.ts';
 
-const Rolesy = z.object({ classes: z.array(z.object({ key: z.string(), locked: z.boolean(), cells: z.record(z.string(), z.object({ level: z.string(), default: z.string(), changed: z.boolean() })) })), roles: z.array(z.object({ key: z.string() })) });
+const Rolesy = z.object({
+  classes: z.array(
+    z.object({
+      key: z.string(),
+      locked: z.boolean(),
+      cells: z.record(z.string(), z.object({ level: z.string(), default: z.string(), changed: z.boolean() })),
+    }),
+  ),
+  roles: z.array(z.object({ key: z.string() })),
+});
 const Pending = z.object({ approval: z.object({ id: z.string(), status: z.string() }).nullable() });
 
 describe('S10 roles, custom roles, navigation', () => {
@@ -23,33 +32,62 @@ describe('S10 roles, custom roles, navigation', () => {
     const viewer = await person(h, space, 'Viewer');
     const roles = Rolesy.parse((await call(h, admin, 'GET', '/api/admin/roles')).body);
     // A feature whose Viewer cell is the same as the class default, so the space's change reaches it.
-    const target = h.app.db.all<{ no: number; class_key: string; level: string; def: string }>("SELECT f.no,f.class_key,p.level,d.level AS def FROM features f JOIN feature_permissions p ON p.feature_no=f.no AND p.role='Viewer' JOIN class_defaults d ON d.class_key=f.class_key AND d.role='Viewer' JOIN classes c ON c.key=f.class_key WHERE p.level=d.level AND c.locked=0 AND p.level='Hidden' LIMIT 1")[0];
+    const target = h.app.db.all<{ no: number; class_key: string; level: string; def: string }>(
+      "SELECT f.no,f.class_key,p.level,d.level AS def FROM features f JOIN feature_permissions p ON p.feature_no=f.no AND p.role='Viewer' JOIN class_defaults d ON d.class_key=f.class_key AND d.role='Viewer' JOIN classes c ON c.key=f.class_key WHERE p.level=d.level AND c.locked=0 AND p.level='Hidden' LIMIT 1",
+    )[0];
     assert.ok(target, 'a hidden class exists for Viewer');
     assert.equal((await call(h, viewer, 'GET', `/api/features/${target.no}`)).status, 403);
-    assert.equal((await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: target.class_key, level: 'View only' })).status, 200);
+    assert.equal(
+      (await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: target.class_key, level: 'View only' })).status,
+      200,
+    );
     assert.equal((await call(h, viewer, 'GET', `/api/features/${target.no}`)).status, 200);
     const after = Rolesy.parse((await call(h, admin, 'GET', '/api/admin/roles')).body);
     assert.equal(after.classes.find((c) => c.key === target.class_key)?.cells.Viewer?.changed, true);
     assert.equal(roles.roles.length >= 4, true);
-    assert.equal((await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: target.class_key, level: 'Hidden' })).status, 200, 'put back');
+    assert.equal(
+      (await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: target.class_key, level: 'Hidden' })).status,
+      200,
+      'put back',
+    );
     assert.equal((await call(h, viewer, 'GET', `/api/features/${target.no}`)).status, 403);
   });
   it('always-private kinds cannot be opened up, the Admin row cannot change, other roles cannot change rules', async () => {
-    assert.equal((await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: 'biometric', level: 'Full' })).status, 403);
-    assert.equal((await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Admin', classKey: 'capture', level: 'Hidden' })).status, 403);
+    assert.equal(
+      (await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: 'biometric', level: 'Full' })).status,
+      403,
+    );
+    assert.equal(
+      (await call(h, admin, 'PUT', '/api/admin/roles/cell', { role: 'Admin', classKey: 'capture', level: 'Hidden' })).status,
+      403,
+    );
     const op = await person(h, space, 'Operator');
-    assert.notEqual((await call(h, op, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: 'capture', level: 'Full' })).status, 200);
+    assert.notEqual(
+      (await call(h, op, 'PUT', '/api/admin/roles/cell', { role: 'Viewer', classKey: 'capture', level: 'Full' })).status,
+      200,
+    );
     assert.equal((await call(h, op, 'GET', '/api/admin/roles')).status, 403);
   });
   it('a custom role is bounded by the person who makes it and by the always-private rule', async () => {
-    assert.equal((await call(h, admin, 'POST', '/api/admin/roles/custom', { name: 'Peeker', base: 'Viewer', cells: { biometric: 'Full' } })).status, 403);
-    const made = await call(h, admin, 'POST', '/api/admin/roles/custom', { name: 'Reader only', base: 'Viewer', cells: { read: 'View only' } });
+    assert.equal(
+      (await call(h, admin, 'POST', '/api/admin/roles/custom', { name: 'Peeker', base: 'Viewer', cells: { biometric: 'Full' } })).status,
+      403,
+    );
+    const made = await call(h, admin, 'POST', '/api/admin/roles/custom', {
+      name: 'Reader only',
+      base: 'Viewer',
+      cells: { read: 'View only' },
+    });
     assert.equal(made.status, 200, JSON.stringify(made.body));
     assert.equal((await call(h, admin, 'POST', '/api/admin/roles/custom', { name: 'Reader only', base: 'Viewer', cells: {} })).status, 409);
     const id = z.object({ id: z.string() }).parse(made.body).id;
-    const nav = z.object({ items: z.array(z.object({ key: z.string() })), hidden: z.number() }).parse((await call(h, admin, 'GET', `/api/admin/nav-preview/custom:${id}`)).body);
+    const nav = z
+      .object({ items: z.array(z.object({ key: z.string() })), hidden: z.number() })
+      .parse((await call(h, admin, 'GET', `/api/admin/nav-preview/custom:${id}`)).body);
     assert.ok(nav.items.length > 0 && nav.hidden > 0, 'a smaller menu for a smaller role');
-    const navAdmin = z.object({ items: z.array(z.object({ key: z.string() })), hidden: z.number() }).parse((await call(h, admin, 'GET', '/api/admin/nav-preview/Admin')).body);
+    const navAdmin = z
+      .object({ items: z.array(z.object({ key: z.string() })), hidden: z.number() })
+      .parse((await call(h, admin, 'GET', '/api/admin/nav-preview/Admin')).body);
     assert.ok(navAdmin.items.length > nav.items.length);
     assert.equal((await call(h, admin, 'DELETE', `/api/admin/roles/custom/${id}`)).status, 200);
   });
@@ -70,9 +108,21 @@ describe('S10 invitations and approvals', () => {
     assert.equal(r.status, 200);
     const link = z.object({ link: z.string() }).parse(r.body).link;
     const tok = link.slice(link.lastIndexOf('/') + 1);
-    assert.equal((await call(h, null, 'POST', '/api/auth/invite/accept', { token: tok, name: 'Newcomer Person', password: 'Password1234' })).status, 400, 'a weak password is refused');
-    assert.equal((await call(h, null, 'POST', '/api/auth/invite/accept', { token: tok, name: 'Newcomer Person', password: 'Quiet-Meadow-7731-glass' })).status, 200);
-    assert.equal((await call(h, null, 'POST', '/api/auth/invite/accept', { token: tok, name: 'Again', password: 'Quiet-Meadow-7731-glass' })).status, 404, 'a link works once');
+    assert.equal(
+      (await call(h, null, 'POST', '/api/auth/invite/accept', { token: tok, name: 'Newcomer Person', password: 'Password1234' })).status,
+      400,
+      'a weak password is refused',
+    );
+    assert.equal(
+      (await call(h, null, 'POST', '/api/auth/invite/accept', { token: tok, name: 'Newcomer Person', password: 'Quiet-Meadow-7731-glass' }))
+        .status,
+      200,
+    );
+    assert.equal(
+      (await call(h, null, 'POST', '/api/auth/invite/accept', { token: tok, name: 'Again', password: 'Quiet-Meadow-7731-glass' })).status,
+      404,
+      'a link works once',
+    );
     const login = await call(h, null, 'POST', '/api/auth/login', { email: 'newcomer@example.test', password: 'Quiet-Meadow-7731-glass' });
     assert.equal(login.status, 200);
   });
@@ -82,36 +132,74 @@ describe('S10 invitations and approvals', () => {
     assert.equal(first.status, 202);
     const approval = Pending.parse(first.body).approval;
     assert.equal(approval?.status, 'pending');
-    assert.equal((await call(h, op, 'POST', '/api/admin/invites', { email: 'second@example.test', role: 'Viewer', mfaRequired: false })).status, 202, 'asking again does not make a second request');
+    assert.equal(
+      (await call(h, op, 'POST', '/api/admin/invites', { email: 'second@example.test', role: 'Viewer', mfaRequired: false })).status,
+      202,
+      'asking again does not make a second request',
+    );
     assert.equal(h.app.db.one<{ n: number }>("SELECT COUNT(*) AS n FROM requests WHERE requester=? AND status='pending'", op.id)?.n, 1);
-    assert.equal((await call(h, op, 'POST', `/api/admin/requests/${approval?.id}/decision`, { decision: 'approve' })).status, 403, 'the Operator cannot approve their own');
+    assert.equal(
+      (await call(h, op, 'POST', `/api/admin/requests/${approval?.id}/decision`, { decision: 'approve' })).status,
+      403,
+      'the Operator cannot approve their own',
+    );
     assert.equal((await call(h, admin, 'POST', `/api/admin/requests/${approval?.id}/decision`, { decision: 'approve' })).status, 200);
-    assert.equal((await call(h, op, 'POST', '/api/admin/invites', { email: 'second@example.test', role: 'Viewer', mfaRequired: false })).status, 200);
-    assert.equal((await call(h, op, 'POST', '/api/admin/invites', { email: 'third@example.test', role: 'Viewer', mfaRequired: false })).status, 202, 'the approval was used up');
-    assert.equal((await call(h, op, 'POST', '/api/admin/invites', { email: 'x@example.test', role: 'Admin', mfaRequired: false })).status, 202);
+    assert.equal(
+      (await call(h, op, 'POST', '/api/admin/invites', { email: 'second@example.test', role: 'Viewer', mfaRequired: false })).status,
+      200,
+    );
+    assert.equal(
+      (await call(h, op, 'POST', '/api/admin/invites', { email: 'third@example.test', role: 'Viewer', mfaRequired: false })).status,
+      202,
+      'the approval was used up',
+    );
+    assert.equal(
+      (await call(h, op, 'POST', '/api/admin/invites', { email: 'x@example.test', role: 'Admin', mfaRequired: false })).status,
+      202,
+    );
   });
   it('a Viewer can ask for access to something hidden, an Admin decides, and the access ends', async () => {
     const viewer = await person(h, space, 'Viewer');
-    const hidden = h.app.db.one<{ no: number }>("SELECT f.no FROM features f JOIN feature_permissions p ON p.feature_no=f.no AND p.role='Viewer' JOIN classes c ON c.key=f.class_key WHERE p.level='Hidden' AND c.locked=0 LIMIT 1")?.no ?? 0;
+    const hidden =
+      h.app.db.one<{ no: number }>(
+        "SELECT f.no FROM features f JOIN feature_permissions p ON p.feature_no=f.no AND p.role='Viewer' JOIN classes c ON c.key=f.class_key WHERE p.level='Hidden' AND c.locked=0 LIMIT 1",
+      )?.no ?? 0;
     assert.equal((await call(h, viewer, 'GET', `/api/features/${hidden}`)).status, 403);
-    const ask = await call(h, viewer, 'POST', '/api/requests', { feature: hidden, wants: 'View only', days: 2, reason: 'I help with the family tree' });
+    const ask = await call(h, viewer, 'POST', '/api/requests', {
+      feature: hidden,
+      wants: 'View only',
+      days: 2,
+      reason: 'I help with the family tree',
+    });
     assert.equal(ask.status, 200);
     const id = z.object({ request: z.object({ id: z.string() }) }).parse(ask.body).request.id;
-    assert.equal((await call(h, viewer, 'POST', '/api/requests', { feature: hidden, wants: 'View only', days: 2, reason: 'again please' })).status, 409);
+    assert.equal(
+      (await call(h, viewer, 'POST', '/api/requests', { feature: hidden, wants: 'View only', days: 2, reason: 'again please' })).status,
+      409,
+    );
     assert.notEqual((await call(h, viewer, 'GET', '/api/requests?scope=inbox')).status, 200, 'a Viewer has no inbox');
-    const inbox = z.object({ requests: z.array(z.object({ id: z.string(), status: z.string() })) }).parse((await call(h, admin, 'GET', '/api/requests?scope=inbox')).body);
+    const inbox = z
+      .object({ requests: z.array(z.object({ id: z.string(), status: z.string() })) })
+      .parse((await call(h, admin, 'GET', '/api/requests?scope=inbox')).body);
     assert.ok(inbox.requests.some((x) => x.id === id && x.status === 'pending'));
     assert.equal((await call(h, admin, 'POST', `/api/admin/requests/${id}/decision`, { decision: 'approve', days: 2 })).status, 200);
     assert.equal((await call(h, viewer, 'GET', `/api/features/${hidden}`)).status, 200);
     h.app.db.run('UPDATE grants SET expires=? WHERE user_id=?', Date.now() - 1000, viewer.id);
     assert.equal((await call(h, viewer, 'GET', `/api/features/${hidden}`)).status, 403, 'it ends');
-    const locked = h.app.db.one<{ no: number }>("SELECT f.no FROM features f JOIN classes c ON c.key=f.class_key WHERE c.locked=1 LIMIT 1")?.no ?? 0;
-    assert.equal((await call(h, viewer, 'POST', '/api/requests', { feature: locked, wants: 'View only', days: 1, reason: 'please let me' })).status, 403, 'always-private kinds cannot be asked for');
+    const locked =
+      h.app.db.one<{ no: number }>('SELECT f.no FROM features f JOIN classes c ON c.key=f.class_key WHERE c.locked=1 LIMIT 1')?.no ?? 0;
+    assert.equal(
+      (await call(h, viewer, 'POST', '/api/requests', { feature: locked, wants: 'View only', days: 1, reason: 'please let me' })).status,
+      403,
+      'always-private kinds cannot be asked for',
+    );
   });
   it('the review queue lists what waits for a second person', async () => {
     const op = await person(h, space, 'Operator');
     await call(h, op, 'POST', '/api/features/37/results', { body: { text: 'typed' } });
-    const q = z.object({ items: z.array(z.object({ kind: z.string(), mine: z.boolean() })) }).parse((await call(h, admin, 'GET', '/api/admin/approvals')).body);
+    const q = z
+      .object({ items: z.array(z.object({ kind: z.string(), mine: z.boolean() })) })
+      .parse((await call(h, admin, 'GET', '/api/admin/approvals')).body);
     assert.ok(q.items.some((x) => x.kind === 'result' && !x.mine));
   });
 });
@@ -165,7 +253,11 @@ describe('S10 audit, sessions, keys, export gate, support, privacy, credits', ()
     assert.match(made.secret, /^agk_/);
     const list = JSON.stringify((await call(h, admin, 'GET', '/api/admin/api-keys')).body);
     assert.ok(!list.includes(made.secret));
-    assert.equal(h.app.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM api_keys WHERE key_hash=?', made.secret)?.n, 0, 'the secret itself is not stored');
+    assert.equal(
+      h.app.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM api_keys WHERE key_hash=?', made.secret)?.n,
+      0,
+      'the secret itself is not stored',
+    );
     assert.equal((await call(h, admin, 'POST', '/api/admin/api-keys', { name: 'Bad', scopes: ['everything'] })).status, 400);
     assert.equal((await call(h, admin, 'DELETE', `/api/admin/api-keys/${made.key.id}`)).status, 200);
     const op = await person(h, space, 'Operator');
@@ -183,36 +275,71 @@ describe('S10 audit, sessions, keys, export gate, support, privacy, credits', ()
     const staff = await person(h, null, 'Support', 'Sam Support');
     const G = z.object({ grant: z.object({ id: z.string(), active: z.boolean() }) });
     assert.equal((await call(h, staff, 'GET', '/api/features/76', undefined, { 'x-space-id': space })).status, 403, 'no pass, no access');
-    assert.equal((await call(h, admin, 'POST', '/api/admin/support', { staffId: staff.id, reason: 'Help with an import', hours: 2 })).status, 400, 'consent is required');
-    const g = await call(h, admin, 'POST', '/api/admin/support', { staffId: staff.id, reason: 'Help with an import', hours: 99, consent: true });
+    assert.equal(
+      (await call(h, admin, 'POST', '/api/admin/support', { staffId: staff.id, reason: 'Help with an import', hours: 2 })).status,
+      400,
+      'consent is required',
+    );
+    const g = await call(h, admin, 'POST', '/api/admin/support', {
+      staffId: staff.id,
+      reason: 'Help with an import',
+      hours: 99,
+      consent: true,
+    });
     assert.equal(g.status, 400, 'more than 24 hours is refused');
-    const ok = G.parse((await call(h, admin, 'POST', '/api/admin/support', { staffId: staff.id, reason: 'Help with an import', consent: true })).body);
+    const ok = G.parse(
+      (await call(h, admin, 'POST', '/api/admin/support', { staffId: staff.id, reason: 'Help with an import', consent: true })).body,
+    );
     const row = h.app.db.one<{ expires: number; created: string }>('SELECT expires,created FROM support_grants WHERE id=?', ok.grant.id);
     assert.ok(row && row.expires - Date.now() <= 3600_000 + 5000, 'the default is one hour');
     assert.equal((await call(h, staff, 'GET', '/api/people', undefined, { 'x-space-id': space })).status, 200);
-    assert.ok((h.app.db.one<{ n: number }>("SELECT COUNT(*) AS n FROM audit WHERE space_id=? AND action='support.access'", space)?.n ?? 0) >= 1, 'every request is in the history');
-    assert.equal((await call(h, staff, 'GET', '/api/people', undefined, { 'x-space-id': newSpace(h) })).status, 403, 'only the space that opened the pass');
-    const spaces = z.object({ spaces: z.array(z.object({ id: z.string() })) }).parse((await call(h, staff, 'GET', '/api/support/spaces')).body);
-    assert.deepEqual(spaces.spaces.map((s) => s.id), [space]);
+    assert.ok(
+      (h.app.db.one<{ n: number }>("SELECT COUNT(*) AS n FROM audit WHERE space_id=? AND action='support.access'", space)?.n ?? 0) >= 1,
+      'every request is in the history',
+    );
+    assert.equal(
+      (await call(h, staff, 'GET', '/api/people', undefined, { 'x-space-id': newSpace(h) })).status,
+      403,
+      'only the space that opened the pass',
+    );
+    const spaces = z
+      .object({ spaces: z.array(z.object({ id: z.string() })) })
+      .parse((await call(h, staff, 'GET', '/api/support/spaces')).body);
+    assert.deepEqual(
+      spaces.spaces.map((s) => s.id),
+      [space],
+    );
     assert.equal((await call(h, admin, 'DELETE', `/api/admin/support/${ok.grant.id}`)).status, 200);
     assert.equal((await call(h, staff, 'GET', '/api/people', undefined, { 'x-space-id': space })).status, 403);
   });
   it('privacy rules: who sees people who might be alive', async () => {
     const viewer = await person(h, space, 'Viewer');
-    const made = z.object({ person: z.object({ id: z.string() }) }).parse((await call(h, admin, 'POST', '/api/people', { name: 'Maeve Walsh', born: '1960' })).body);
-    const name = async (): Promise<string> => z.object({ person: z.object({ name: z.string() }) }).parse((await call(h, viewer, 'GET', `/api/people/${made.person.id}`)).body).person.name;
+    const made = z
+      .object({ person: z.object({ id: z.string() }) })
+      .parse((await call(h, admin, 'POST', '/api/people', { name: 'Maeve Walsh', born: '1960' })).body);
+    const name = async (): Promise<string> =>
+      z.object({ person: z.object({ name: z.string() }) }).parse((await call(h, viewer, 'GET', `/api/people/${made.person.id}`)).body)
+        .person.name;
     assert.equal(await name(), 'Living person');
     assert.equal((await call(h, admin, 'PUT', '/api/admin/privacy', { hideFrom: ['Admin'] })).status, 400);
     assert.equal((await call(h, admin, 'PUT', '/api/admin/privacy', { hideFrom: [] })).status, 200);
     assert.equal(await name(), 'Maeve Walsh');
     assert.equal((await call(h, admin, 'PUT', '/api/admin/privacy', { hideFrom: ['Viewer'] })).status, 200);
     assert.equal(await name(), 'Living person');
-    const who = z.object({ people: z.array(z.object({ name: z.string(), seesLiving: z.boolean(), areas: z.array(z.unknown()) })) }).parse((await call(h, admin, 'GET', '/api/admin/who-can-look')).body);
+    const who = z
+      .object({ people: z.array(z.object({ name: z.string(), seesLiving: z.boolean(), areas: z.array(z.unknown()) })) })
+      .parse((await call(h, admin, 'GET', '/api/admin/who-can-look')).body);
     assert.ok(who.people.length >= 3 && who.people.some((p) => !p.seesLiving));
   });
   it('credits by role: balance, limits, and a plain history', async () => {
     const op = await person(h, space, 'Operator');
-    const C = z.object({ balance: z.number(), available: z.number(), limits: z.array(z.object({ subject: z.string(), monthly: z.number() })), ledger: z.array(z.unknown()), canChange: z.boolean() });
+    const C = z.object({
+      balance: z.number(),
+      available: z.number(),
+      limits: z.array(z.object({ subject: z.string(), monthly: z.number() })),
+      ledger: z.array(z.unknown()),
+      canChange: z.boolean(),
+    });
     const s = C.parse((await call(h, admin, 'GET', '/api/credits')).body);
     assert.equal(s.balance, 25);
     assert.equal(s.canChange, true);

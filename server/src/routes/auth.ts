@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
 import { auth } from '../../../shared/contract/auth.ts';
 import { audit } from '../audit.ts';
 import { addCredits } from '../credits.ts';
@@ -29,7 +30,8 @@ interface AuthRow {
   recovery: string;
   ends_at: number | null;
 }
-const COLS = 'id,name,email,pass_hash,status,must_change,temp_until,mfa_enabled,mfa_required,mfa_secret,mfa_last_step,space_id,role,recovery,ends_at';
+const COLS =
+  'id,name,email,pass_hash,status,must_change,temp_until,mfa_enabled,mfa_required,mfa_secret,mfa_last_step,space_id,role,recovery,ends_at';
 const WRONG = 'The e-mail or password is not right.';
 
 export function authRoutes(r: Routes): void {
@@ -43,7 +45,8 @@ export function authRoutes(r: Routes): void {
     // Every attempt is counted here, before the slow password check, so a burst of parallel tries cannot all get through (finding 1).
     // The lock is per e-mail AND address; a wider cap per e-mail stops a spread-out attack without letting one stranger lock a person out (finding 11).
     const ok = [app.limiter.hit(pair, tries, w), app.limiter.hit(byMail, tries * 5, w), app.limiter.hit(byIp, tries * 4, w)];
-    if (ok.includes(false)) throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked', { retry_after: app.limiter.retryAfter(pair, w) });
+    if (ok.includes(false))
+      throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked', { retry_after: app.limiter.retryAfter(pair, w) });
     const u = app.db.one<AuthRow>(`SELECT ${COLS} FROM users WHERE email=?`, i.email);
     const good = await verifyPassword(i.password, u?.pass_hash ?? (await dummyHash));
     if (!u || !good || u.status !== 'active') {
@@ -52,7 +55,8 @@ export function authRoutes(r: Routes): void {
     }
     const t = app.clock();
     if (u.ends_at !== null && u.ends_at <= t) throw new HttpError(401, 'This pass has ended.', 'pass_ended');
-    if (u.must_change && u.temp_until !== null && u.temp_until < t) throw new HttpError(401, 'Your temporary password has ended. Ask your administrator for a new one.', 'temp_expired');
+    if (u.must_change && u.temp_until !== null && u.temp_until < t)
+      throw new HttpError(401, 'Your temporary password has ended. Ask your administrator for a new one.', 'temp_expired');
     for (const k of [pair, byMail, byIp]) app.limiter.undo(k);
     const stage: 'mfa' | 'full' = u.mfa_enabled || u.mfa_required ? 'mfa' : 'full';
     const s = startSession(app, u.id, stage, c.req);
@@ -66,7 +70,8 @@ export function authRoutes(r: Routes): void {
     const { app, user } = c;
     if (c.session.stage !== 'mfa') throw new HttpError(400, 'Nothing to confirm.', 'nothing');
     const key = `mfa:${user.id}`;
-    if (!app.limiter.hit(key, app.cfg.loginTries, app.cfg.loginWindowMs)) throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
+    if (!app.limiter.hit(key, app.cfg.loginTries, app.cfg.loginWindowMs))
+      throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
     const row = app.db.one<AuthRow>(`SELECT ${COLS} FROM users WHERE id=?`, user.id);
     if (!row?.mfa_enabled || !row.mfa_secret) throw new HttpError(400, 'Set up the second step first.', 'mfa_not_set');
     const secret = open(app.cfg.dataKey, row.mfa_secret);
@@ -75,7 +80,7 @@ export function authRoutes(r: Routes): void {
     if (step !== null) app.db.run('UPDATE users SET mfa_last_step=? WHERE id=?', step, user.id);
     else {
       // A recovery code works once.
-      const list: string[] = JSON.parse(row.recovery);
+      const list = z.array(z.string()).parse(JSON.parse(row.recovery));
       const h = sha256(i.code.trim().toLowerCase());
       if (list.includes(h)) {
         app.db.run('UPDATE users SET recovery=? WHERE id=?', JSON.stringify(list.filter((x) => x !== h)), user.id);
@@ -105,11 +110,17 @@ export function authRoutes(r: Routes): void {
     const { app, user } = c;
     const row = app.db.one<AuthRow>(`SELECT ${COLS} FROM users WHERE id=?`, user.id);
     if (!row?.mfa_secret) throw new HttpError(400, 'Start the set-up first.', 'mfa_not_started');
-    if (!app.limiter.hit(`mfa:${user.id}`, app.cfg.loginTries, app.cfg.loginWindowMs)) throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
+    if (!app.limiter.hit(`mfa:${user.id}`, app.cfg.loginTries, app.cfg.loginWindowMs))
+      throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
     const step = verify(open(app.cfg.dataKey, row.mfa_secret), i.code, app.clock(), -1);
     if (step === null) throw new HttpError(401, 'That code is not right.', 'bad_code');
     const codes = Array.from({ length: 8 }, () => randomBytes(5).toString('hex'));
-    app.db.run('UPDATE users SET mfa_enabled=1, mfa_last_step=?, recovery=? WHERE id=?', step, JSON.stringify(codes.map((x) => sha256(x))), user.id);
+    app.db.run(
+      'UPDATE users SET mfa_enabled=1, mfa_last_step=?, recovery=? WHERE id=?',
+      step,
+      JSON.stringify(codes.map((x) => sha256(x))),
+      user.id,
+    );
     // The sign-in that was waiting for the set-up is now complete: new token, full stage.
     endSession(app, c.token);
     const s = startSession(app, user.id, 'full', c.req);
@@ -126,14 +137,18 @@ export function authRoutes(r: Routes): void {
 
   // A page asking "anything new?" on its own. It must not keep an unattended person signed in (finding 6).
   r.add(auth.ping, { guard: { stage: true }, passive: true }, async () => ({ ok: true as const }));
-  r.add(auth.session, { guard: { stage: true }, passive: false }, async (c) => buildMe(c.app, c.user, c.actor, c.session.csrf, c.session.stage));
+  r.add(auth.session, { guard: { stage: true }, passive: false }, async (c) =>
+    buildMe(c.app, c.user, c.actor, c.session.csrf, c.session.stage),
+  );
 
   r.add(auth.changePassword, { guard: { stage: true } }, async (c, i) => {
     const { app, user } = c;
     if (c.session.stage !== 'full') throw new HttpError(401, 'Finish signing in first.', 'mfa_required');
-    if (!app.limiter.hit(`pw:${user.id}`, app.cfg.loginTries, app.cfg.loginWindowMs)) throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
+    if (!app.limiter.hit(`pw:${user.id}`, app.cfg.loginTries, app.cfg.loginWindowMs))
+      throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
     const row = app.db.one<AuthRow>(`SELECT ${COLS} FROM users WHERE id=?`, user.id);
-    if (!row || !(await verifyPassword(i.current, row.pass_hash))) throw new HttpError(401, 'Your current password is not right.', 'bad_login');
+    if (!row || !(await verifyPassword(i.current, row.pass_hash)))
+      throw new HttpError(401, 'Your current password is not right.', 'bad_login');
     app.limiter.undo(`pw:${user.id}`); // a right current password is not a guess
     const bad = passwordProblem(i.next, { email: user.email, name: user.name });
     if (bad) throw new HttpError(400, bad, 'weak_password');
@@ -149,12 +164,21 @@ export function authRoutes(r: Routes): void {
   r.pub(auth.forgot, async (c, i) => {
     const { app } = c;
     if (!app.limiter.hit(`forgot:${c.ip}`, 5, 3600_000) || !app.limiter.hit(`forgot:${i.email}`, 3, 3600_000)) return { ok: true as const };
-    const u = app.db.one<{ id: string; space_id: string | null; status: string }>('SELECT id,space_id,status FROM users WHERE email=?', i.email);
+    const u = app.db.one<{ id: string; space_id: string | null; status: string }>(
+      'SELECT id,space_id,status FROM users WHERE email=?',
+      i.email,
+    );
     if (u?.status === 'active') {
       const t = token(32);
       app.db.run('INSERT INTO resets(token_hash,user_id,expires) VALUES(?,?,?)', sha256(t), u.id, app.clock() + 3600_000);
       // No e-mail service is connected: the message waits in the outbox table, where the administrator can read it.
-      app.db.run('INSERT INTO outbox(recipient,subject,body,at) VALUES(?,?,?,?)', i.email, 'Reset your ACTIGEN password', `${app.cfg.origin}/reset?token=${t}`, now());
+      app.db.run(
+        'INSERT INTO outbox(recipient,subject,body,at) VALUES(?,?,?,?)',
+        i.email,
+        'Reset your ACTIGEN password',
+        `${app.cfg.origin}/reset?token=${t}`,
+        now(),
+      );
       audit(app.db, { space: u.space_id, actor: u.id, role: null, action: 'password.reset_asked', rid: c.rid });
     }
     return { ok: true as const }; // the same answer whether or not the address is known
@@ -178,29 +202,61 @@ export function authRoutes(r: Routes): void {
   });
 
   r.pub(auth.inviteInfo, async (c, i) => {
-    const inv = c.app.db.one<{ email: string; space_id: string; role: string; expires: number; status: string }>('SELECT email,space_id,role,expires,status FROM invites WHERE token_hash=?', sha256(i.token));
-    if (!inv || inv.status !== 'open' || inv.expires < c.app.clock()) throw new HttpError(404, 'This invitation has ended.', 'invite_ended');
+    const inv = c.app.db.one<{ email: string; space_id: string; role: string; expires: number; status: string }>(
+      'SELECT email,space_id,role,expires,status FROM invites WHERE token_hash=?',
+      sha256(i.token),
+    );
+    if (!inv || inv.status !== 'open' || inv.expires < c.app.clock())
+      throw new HttpError(404, 'This invitation has ended.', 'invite_ended');
     const sp = c.app.db.one<{ name: string; account_type: string }>('SELECT name,account_type FROM spaces WHERE id=?', inv.space_id);
-    const base = inv.role.startsWith('custom:') ? c.app.db.one<{ name: string }>('SELECT name FROM custom_roles WHERE id=?', inv.role.slice(7))?.name : undefined;
-    const lab = c.app.db.one<{ label_individual: string; label_studio: string }>('SELECT label_individual,label_studio FROM roles WHERE key=?', inv.role);
-    return { email: inv.email, spaceName: sp?.name ?? '', roleLabel: base ?? (sp?.account_type === 'individual' ? lab?.label_individual : lab?.label_studio) ?? inv.role };
+    const base = inv.role.startsWith('custom:')
+      ? c.app.db.one<{ name: string }>('SELECT name FROM custom_roles WHERE id=?', inv.role.slice(7))?.name
+      : undefined;
+    const lab = c.app.db.one<{ label_individual: string; label_studio: string }>(
+      'SELECT label_individual,label_studio FROM roles WHERE key=?',
+      inv.role,
+    );
+    return {
+      email: inv.email,
+      spaceName: sp?.name ?? '',
+      roleLabel: base ?? (sp?.account_type === 'individual' ? lab?.label_individual : lab?.label_studio) ?? inv.role,
+    };
   });
 
   r.pub(auth.acceptInvite, async (c, i) => {
     const { app } = c;
     if (!app.limiter.hit(`invite:${c.ip}`, 10, 3600_000)) throw new HttpError(429, 'Too many tries.', 'locked');
     const h = sha256(i.token);
-    const inv = app.db.one<{ email: string; space_id: string; role: string; reach: string; mfa_required: number; ends_at: number | null; expires: number; status: string }>('SELECT * FROM invites WHERE token_hash=?', h);
+    const inv = app.db.one<{
+      email: string;
+      space_id: string;
+      role: string;
+      reach: string;
+      mfa_required: number;
+      ends_at: number | null;
+      expires: number;
+      status: string;
+    }>('SELECT * FROM invites WHERE token_hash=?', h);
     if (!inv || inv.status !== 'open' || inv.expires < app.clock()) throw new HttpError(404, 'This invitation has ended.', 'invite_ended');
     const bad = passwordProblem(i.password, { email: inv.email, name: i.name });
     if (bad) throw new HttpError(400, bad, 'weak_password');
     const pass = await hashPassword(i.password);
     const id = newId();
     app.db.tx(() => {
-      if (app.db.run("UPDATE invites SET status='accepted' WHERE token_hash=? AND status='open'", h) === 0) throw new HttpError(404, 'This invitation has ended.', 'invite_ended');
+      if (app.db.run("UPDATE invites SET status='accepted' WHERE token_hash=? AND status='open'", h) === 0)
+        throw new HttpError(404, 'This invitation has ended.', 'invite_ended');
       app.db.run(
         'INSERT INTO users(id,email,name,space_id,role,pass_hash,must_change,mfa_required,reach,ends_at,created) VALUES(?,?,?,?,?,?,0,?,?,?,?)',
-        id, inv.email, i.name, inv.space_id, inv.role, pass, inv.mfa_required, inv.reach, inv.ends_at, now(),
+        id,
+        inv.email,
+        i.name,
+        inv.space_id,
+        inv.role,
+        pass,
+        inv.mfa_required,
+        inv.reach,
+        inv.ends_at,
+        now(),
       );
       audit(app.db, { space: inv.space_id, actor: id, role: inv.role, action: 'invite.accepted', rid: c.rid });
     });
@@ -210,8 +266,12 @@ export function authRoutes(r: Routes): void {
   r.pub(auth.guestJoin, async (c, i) => {
     const { app } = c;
     if (!app.limiter.hit(`guest:${c.ip}`, 10, 3600_000)) throw new HttpError(429, 'Too many tries.', 'locked');
-    const pass = app.db.one<{ id: string; max_guests: number; used: number; expires: number; active: number; label: string }>('SELECT id,max_guests,used,expires,active,label FROM passes WHERE code_hash=?', sha256(i.code.trim().toUpperCase()));
-    if (!pass?.active || pass.expires < app.clock() || pass.used >= pass.max_guests) throw new HttpError(404, 'This pass is not valid.', 'pass_invalid');
+    const pass = app.db.one<{ id: string; max_guests: number; used: number; expires: number; active: number; label: string }>(
+      'SELECT id,max_guests,used,expires,active,label FROM passes WHERE code_hash=?',
+      sha256(i.code.trim().toUpperCase()),
+    );
+    if (!pass?.active || pass.expires < app.clock() || pass.used >= pass.max_guests)
+      throw new HttpError(404, 'This pass is not valid.', 'pass_invalid');
     const t = app.clock();
     const spaceId = newId();
     const userId = newId();
@@ -219,11 +279,23 @@ export function authRoutes(r: Routes): void {
     const hours = limitFor(app, null, 'guest.hours', 24);
     const lock = await hashPassword(randomBytes(24).toString('base64url')); // a guest never signs in by password
     app.db.tx(() => {
-      if (app.db.run('UPDATE passes SET used=used+1 WHERE id=? AND used<max_guests', pass.id) === 0) throw new HttpError(404, 'This pass is not valid.', 'pass_invalid');
-      app.db.run("INSERT INTO spaces(id,name,account_type,sample,created) VALUES(?,?, 'individual',0,?)", spaceId, `Guest: ${pass.label}`.slice(0, 120), now());
+      if (app.db.run('UPDATE passes SET used=used+1 WHERE id=? AND used<max_guests', pass.id) === 0)
+        throw new HttpError(404, 'This pass is not valid.', 'pass_invalid');
+      app.db.run(
+        "INSERT INTO spaces(id,name,account_type,sample,created) VALUES(?,?, 'individual',0,?)",
+        spaceId,
+        `Guest: ${pass.label}`.slice(0, 120),
+        now(),
+      );
       app.db.run(
         "INSERT INTO users(id,email,name,space_id,role,pass_hash,must_change,status,ends_at,created) VALUES(?,?,?,?,'Guest',?,0,'active',?,?)",
-        userId, `guest-${userId}@guest.invalid`, 'Venue guest', spaceId, lock, t + hours * 3600_000, now(),
+        userId,
+        `guest-${userId}@guest.invalid`,
+        'Venue guest',
+        spaceId,
+        lock,
+        t + hours * 3600_000,
+        now(),
       );
       if (credits > 0) addCredits(app.db, spaceId, userId, credits, `guest:${userId}`);
       audit(app.db, { space: spaceId, actor: userId, role: 'Guest', action: 'guest.joined', target: pass.label, rid: c.rid });

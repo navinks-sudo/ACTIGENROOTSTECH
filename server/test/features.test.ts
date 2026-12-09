@@ -21,7 +21,12 @@ describe('the feature engine without an engine', () => {
   });
   after(() => h.close());
   it('every one of the 161 features has a page that answers', async () => {
-    const list = z.object({ features: z.array(z.object({ no: z.number(), route: z.string(), status: z.string() })), counts: z.object({ total: z.number() }) }).parse((await call(h, admin, 'GET', '/api/features')).body);
+    const list = z
+      .object({
+        features: z.array(z.object({ no: z.number(), route: z.string(), status: z.string() })),
+        counts: z.object({ total: z.number() }),
+      })
+      .parse((await call(h, admin, 'GET', '/api/features')).body);
     assert.equal(list.features.length, 161);
     assert.equal(new Set(list.features.map((f) => f.route)).size, 161, 'every feature has its own route');
     for (const f of list.features) assert.equal((await call(h, admin, 'GET', `/api/features/${f.no}`)).status, 200, `feature ${f.no}`);
@@ -35,15 +40,29 @@ describe('the feature engine without an engine', () => {
     assert.equal(job?.status, 'not_connected');
     assert.match(job?.message ?? '', /not connected/i);
     assert.deepEqual(balanceOf(h.app.db, space), before);
-    assert.equal(z.object({ jobs: z.array(z.unknown()) }).parse((await call(h, admin, 'GET', `/api/features/${FEATURE}/jobs`)).body).jobs.length, 1);
+    assert.equal(
+      z.object({ jobs: z.array(z.unknown()) }).parse((await call(h, admin, 'GET', `/api/features/${FEATURE}/jobs`)).body).jobs.length,
+      1,
+    );
   });
   it('lets a person type the result, and a second person must check it', async () => {
     const other = await person(h, space, 'Admin', 'Second Admin');
-    const saved = Res.parse((await call(h, admin, 'POST', `/api/features/${FEATURE}/results`, { body: { text: 'Typed result' } })).body).result;
+    const saved = Res.parse(
+      (await call(h, admin, 'POST', `/api/features/${FEATURE}/results`, { body: { text: 'Typed result' } })).body,
+    ).result;
     assert.equal(saved?.source, 'person');
-    assert.equal((await call(h, admin, 'POST', `/api/features/${FEATURE}/results/${saved?.id}/decision`, { decision: 'accept' })).status, 403, 'not your own');
-    assert.equal((await call(h, other, 'POST', `/api/features/${FEATURE}/results/${saved?.id}/decision`, { decision: 'accept' })).status, 200);
-    const exp = z.object({ results: z.array(z.unknown()), manifest: z.object({ count: z.number() }) }).parse((await call(h, admin, 'GET', `/api/features/${FEATURE}/export`)).body);
+    assert.equal(
+      (await call(h, admin, 'POST', `/api/features/${FEATURE}/results/${saved?.id}/decision`, { decision: 'accept' })).status,
+      403,
+      'not your own',
+    );
+    assert.equal(
+      (await call(h, other, 'POST', `/api/features/${FEATURE}/results/${saved?.id}/decision`, { decision: 'accept' })).status,
+      200,
+    );
+    const exp = z
+      .object({ results: z.array(z.unknown()), manifest: z.object({ count: z.number() }) })
+      .parse((await call(h, admin, 'GET', `/api/features/${FEATURE}/export`)).body);
     assert.equal(exp.manifest.count, 1);
   });
   it('another space sees none of it', async () => {
@@ -54,7 +73,11 @@ describe('the feature engine without an engine', () => {
 });
 
 describe('the feature engine with a connected engine (a test stand-in)', () => {
-  const ok: Engine = { name: 'test', connected: true, run: (req) => Promise.resolve(req.files.map((f) => ({ fileId: f.id, page: 1, body: { text: `read ${f.name}` } }))) };
+  const ok: Engine = {
+    name: 'test',
+    connected: true,
+    run: (req) => Promise.resolve(req.files.map((f) => ({ fileId: f.id, page: 1, body: { text: `read ${f.name}` } }))),
+  };
   let fail = false;
   const engine: Engine = { name: 'test', connected: true, run: (req) => (fail ? Promise.reject(new Error('boom')) : ok.run(req)) };
   let h: Harness;
@@ -79,8 +102,13 @@ describe('the feature engine with a connected engine (a test stand-in)', () => {
     const job = Job.parse((await call(h, admin, 'POST', `/api/features/${FEATURE}/jobs`, { fileIds: [f.file.id] })).body).job;
     assert.equal(await wait(job?.id ?? ''), 'done');
     assert.deepEqual(balanceOf(h.app.db, space), { balance: 9, reserved: 0, available: 9 });
-    const rows = z.object({ results: z.array(z.object({ state: z.string(), source: z.string() })) }).parse((await call(h, admin, 'GET', `/api/features/${FEATURE}/results`)).body);
-    assert.deepEqual(rows.results.map((x) => [x.state, x.source]), [['draft', 'engine']]);
+    const rows = z
+      .object({ results: z.array(z.object({ state: z.string(), source: z.string() })) })
+      .parse((await call(h, admin, 'GET', `/api/features/${FEATURE}/results`)).body);
+    assert.deepEqual(
+      rows.results.map((x) => [x.state, x.source]),
+      [['draft', 'engine']],
+    );
   });
   it('gives the credits back when the engine fails', async () => {
     fail = true;

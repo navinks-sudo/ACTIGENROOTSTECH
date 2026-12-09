@@ -11,7 +11,15 @@ import { call, login, newSpace, person, rotate, STRONG, start, type Harness } fr
 describe('two-step codes (RFC 6238)', () => {
   const secret = base32(Buffer.from('12345678901234567890'));
   it('matches the published test values', () => {
-    for (const [t, want] of [[59, '287082'], [1111111109, '081804'], [1111111111, '050471'], [1234567890, '005924'], [2000000000, '279037'], [20000000000, '353130']] as const) assert.equal(code(secret, t * 1000), want, `t=${t}`);
+    for (const [t, want] of [
+      [59, '287082'],
+      [1111111109, '081804'],
+      [1111111111, '050471'],
+      [1234567890, '005924'],
+      [2000000000, '279037'],
+      [20000000000, '353130'],
+    ] as const)
+      assert.equal(code(secret, t * 1000), want, `t=${t}`);
   });
   it('accepts one step either side, refuses a code used before, refuses the rest', () => {
     const at = 1_700_000_000_000;
@@ -28,11 +36,20 @@ describe('two-step codes (RFC 6238)', () => {
 
 describe('two-step sign-in over HTTP', () => {
   let h: Harness;
-  before(async () => { h = await start({ ACTIGEN_LOGIN_TRIES: '50' }); });
+  before(async () => {
+    h = await start({ ACTIGEN_LOGIN_TRIES: '50' });
+  });
   after(() => h.close());
   it('a required second step must be set up, then asked for every time, and a code cannot be reused', async () => {
     const space = createSpace(h.app, { name: 'S', accountType: 'enterprise' });
-    await createUser(h.app, { email: 'secure@example.test', name: 'Secure Admin', spaceId: space, role: 'Admin', password: STRONG, mfaRequired: true });
+    await createUser(h.app, {
+      email: 'secure@example.test',
+      name: 'Secure Admin',
+      spaceId: space,
+      role: 'Admin',
+      password: STRONG,
+      mfaRequired: true,
+    });
     h.app.db.run('UPDATE users SET must_change=0');
     const first = await login(h, 'secure@example.test', STRONG);
     assert.equal((first.body as { stage: string }).stage, 'mfa');
@@ -56,7 +73,11 @@ describe('two-step sign-in over HTTP', () => {
     assert.equal((await call(h, second.p, 'POST', '/api/auth/mfa/start')).status, 400, 'the secret cannot be replaced');
     const used = code(start1.secret, Date.now());
     // The first code was already used at set-up; wait is not possible, so the same step is refused.
-    assert.equal((await call(h, second.p, 'POST', '/api/auth/mfa', { code: code(start1.secret, Date.now()) })).status, 401, 'a code from the same 30 seconds is refused');
+    assert.equal(
+      (await call(h, second.p, 'POST', '/api/auth/mfa', { code: code(start1.secret, Date.now()) })).status,
+      401,
+      'a code from the same 30 seconds is refused',
+    );
     const viaRecovery = await call(h, second.p, 'POST', '/api/auth/mfa', { code: recovery[0] ?? '' });
     assert.equal(viaRecovery.status, 200);
     const third = await login(h, 'secure@example.test', STRONG);
@@ -68,7 +89,9 @@ describe('two-step sign-in over HTTP', () => {
 
 describe('browser safety headers and request checks', () => {
   let h: Harness;
-  before(async () => { h = await start(); });
+  before(async () => {
+    h = await start();
+  });
   after(() => h.close());
   it('sends strict headers, sets a safe cookie, and refuses changes without the token or from another site', async () => {
     const space = newSpace(h);
@@ -103,7 +126,10 @@ describe('browser safety headers and request checks', () => {
     assert.equal((await call(h, b.p, 'GET', '/api/session')).status, 401, 'the other device was signed out');
     assert.equal((await call(h, a.p, 'GET', '/api/session')).status, 401, 'the old cookie no longer works');
     assert.equal((await call(h, rotate(a.p, change), 'GET', '/api/session')).status, 200);
-    const sc = (await call(h, null, 'POST', '/api/auth/login', { email: 'rot@example.test', password: 'Copper-Kettle-9921-orbit' })).headers.get('set-cookie') ?? '';
+    const sc =
+      (await call(h, null, 'POST', '/api/auth/login', { email: 'rot@example.test', password: 'Copper-Kettle-9921-orbit' })).headers.get(
+        'set-cookie',
+      ) ?? '';
     assert.match(sc, /HttpOnly/);
     assert.match(sc, /SameSite=Strict/);
     assert.match(sc, /Path=\//);
@@ -112,7 +138,9 @@ describe('browser safety headers and request checks', () => {
 
 describe('credits and the audit chain', () => {
   let h: Harness;
-  before(async () => { h = await start(); });
+  before(async () => {
+    h = await start();
+  });
   after(() => h.close());
   it('twenty parallel holds cannot take more than the balance, and each step happens once', async () => {
     const space = newSpace(h, 'enterprise', 0);

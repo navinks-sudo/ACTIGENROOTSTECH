@@ -9,7 +9,14 @@ import { call, start, type Harness } from './harness.ts';
 
 const root = join(import.meta.dirname, '..', '..');
 const PUBLIC = [
-  'POST /api/auth/login', 'POST /api/auth/forgot', 'POST /api/auth/reset', 'GET /api/auth/invite', 'POST /api/auth/invite/accept', 'POST /api/auth/guest', 'GET /api/s/:token', 'GET /api/s/:token/file',
+  'POST /api/auth/login',
+  'POST /api/auth/forgot',
+  'POST /api/auth/reset',
+  'GET /api/auth/invite',
+  'POST /api/auth/invite/accept',
+  'POST /api/auth/guest',
+  'GET /api/s/:token',
+  'GET /api/s/:token/file',
 ].sort();
 
 describe('every route has a guard', () => {
@@ -17,7 +24,10 @@ describe('every route has a guard', () => {
   it('only the listed routes are public, and every other route refuses a signed-out caller', async () => {
     const h = await start();
     try {
-      const open = routes.filter((r) => 'public' in r.guard).map((r) => r.name).sort();
+      const open = routes
+        .filter((r) => 'public' in r.guard)
+        .map((r) => r.name)
+        .sort();
       assert.deepEqual(open, PUBLIC);
       for (const r of routes.filter((x) => !('public' in x.guard))) {
         const path = r.path.replace(/:[a-z]+/g, '3');
@@ -37,11 +47,21 @@ describe('every route has a guard', () => {
 
 describe('the feature ledger matches the code', () => {
   let h: Harness;
-  before(async () => { h = await start(); });
+  before(async () => {
+    h = await start();
+  });
   after(() => h.close());
   it('161 rows; every named endpoint is a real route; every named test file exists; the counts add up', () => {
     const names = new Set(buildRoutes().list.map((r) => r.name));
-    const rows = h.app.db.all<{ no: number; status: string; endpoints: string; tests: string; component: string; ai: number; status_note: string }>('SELECT no,status,endpoints,tests,component,ai,status_note FROM features ORDER BY no');
+    const rows = h.app.db.all<{
+      no: number;
+      status: string;
+      endpoints: string;
+      tests: string;
+      component: string;
+      ai: number;
+      status_note: string;
+    }>('SELECT no,status,endpoints,tests,component,ai,status_note FROM features ORDER BY no');
     assert.equal(rows.length, 161);
     const count = { built: 0, built_except_ai: 0, not_built: 0 };
     for (const f of rows) {

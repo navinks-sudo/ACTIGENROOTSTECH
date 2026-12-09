@@ -68,21 +68,51 @@ function approvalGate(c: Ctx, v: Verdict, action: string): { proceed: true } | {
   const t = app.clock();
   const ok = app.db.one<{ id: string }>(
     "SELECT id FROM requests WHERE kind='action' AND requester=? AND space_id=? AND feature_no=? AND action=? AND status='approved' AND (expires IS NULL OR expires>?) ORDER BY created LIMIT 1",
-    c.user.id, c.spaceId, no, action, t,
+    c.user.id,
+    c.spaceId,
+    no,
+    action,
+    t,
   );
   if (ok) {
     app.db.run("UPDATE requests SET status='used' WHERE id=?", ok.id);
-    audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'approval.used', target: `feature ${no} ${action}`, rid: c.rid });
+    audit(app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: 'approval.used',
+      target: `feature ${no} ${action}`,
+      rid: c.rid,
+    });
     return { proceed: true };
   }
-  let pending = app.db.one<{ id: string }>("SELECT id FROM requests WHERE kind='action' AND requester=? AND space_id=? AND feature_no=? AND action=? AND status='pending'", c.user.id, c.spaceId, no, action);
+  let pending = app.db.one<{ id: string }>(
+    "SELECT id FROM requests WHERE kind='action' AND requester=? AND space_id=? AND feature_no=? AND action=? AND status='pending'",
+    c.user.id,
+    c.spaceId,
+    no,
+    action,
+  );
   if (!pending) {
     const id = newId();
     app.db.run(
       "INSERT INTO requests(id,space_id,kind,requester,feature_no,action,status,expires,created) VALUES(?,?,'action',?,?,?,'pending',?,?)",
-      id, c.spaceId, c.user.id, no, action, t + 7 * 86_400_000, now(),
+      id,
+      c.spaceId,
+      c.user.id,
+      no,
+      action,
+      t + 7 * 86_400_000,
+      now(),
     );
-    audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'approval.asked', target: `feature ${no} ${action}`, rid: c.rid });
+    audit(app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: 'approval.asked',
+      target: `feature ${no} ${action}`,
+      rid: c.rid,
+    });
     pending = { id };
   }
   return { proceed: false, body: { approval: { id: pending.id, status: 'pending', approver: v.approver, feature: no, action } } };
@@ -95,7 +125,8 @@ async function runRoute(app: App, route: RouteDef, base: PubCtx): Promise<{ stat
   const found = readSession(app, raw, route.passive);
   if (!found || !raw) throw new HttpError(401, 'Please sign in.', 'signed_out');
   const { session, user } = found;
-  if (base.req.method !== 'GET' && !require_csrf(base.req, session.csrf)) throw new HttpError(403, 'Request refused. Reload the page and try again.', 'csrf');
+  if (base.req.method !== 'GET' && !require_csrf(base.req, session.csrf))
+    throw new HttpError(403, 'Request refused. Reload the page and try again.', 'csrf');
   const actor = actorOf(app, user, typeof base.req.headers['x-space-id'] === 'string' ? base.req.headers['x-space-id'] : undefined);
   const c: Ctx = { ...base, user, session, token: raw, actor, spaceId: actor.spaceId ?? '', verdict: null, limited: null };
   if ('stage' in g) return { status: 200, body: await route.exec(c) };
@@ -104,7 +135,11 @@ async function runRoute(app: App, route: RouteDef, base: PubCtx): Promise<{ stat
   if ('self' in g) return { status: 200, body: await route.exec(c) };
   const action = g.action;
   if (!isAction(action)) throw new HttpError(500, 'Something went wrong on our side.', 'server');
-  if (actor.kind === 'support' && !actor.spaceId) throw new HttpError(403, 'Platform staff need an open pass from the space administrator.', 'break_glass_required', { approver: 'Admin', can_request: false });
+  if (actor.kind === 'support' && !actor.spaceId)
+    throw new HttpError(403, 'Platform staff need an open pass from the space administrator.', 'break_glass_required', {
+      approver: 'Admin',
+      can_request: false,
+    });
   if (actor.kind === 'support' && !c.spaceId) throw new HttpError(403, 'No space chosen.', 'break_glass_required');
   let v: Verdict;
   if ('feature' in g) {
@@ -114,9 +149,26 @@ async function runRoute(app: App, route: RouteDef, base: PubCtx): Promise<{ stat
     v = decideFeature(app, actor, no, action);
   } else v = decidePlatform(app, actor, g.platform, action);
   c.verdict = v;
-  if (actor.kind === 'support') audit(app.db, { space: c.spaceId, actor: user.id, role: actor.baseRole, action: 'support.access', target: `${base.req.method ?? 'GET'} ${base.req.url?.split('?')[0] ?? ''}`, rid: c.rid });
+  if (actor.kind === 'support')
+    audit(app.db, {
+      space: c.spaceId,
+      actor: user.id,
+      role: actor.baseRole,
+      action: 'support.access',
+      target: `${base.req.method ?? 'GET'} ${base.req.url?.split('?')[0] ?? ''}`,
+      rid: c.rid,
+    });
   if (v.outcome === 'deny') {
-    if (action !== 'view') audit(app.db, { space: c.spaceId, actor: user.id, role: actor.baseRole, action: 'denied', target: v.key, detail: { level: v.level }, rid: c.rid });
+    if (action !== 'view')
+      audit(app.db, {
+        space: c.spaceId,
+        actor: user.id,
+        role: actor.baseRole,
+        action: 'denied',
+        target: v.key,
+        detail: { level: v.level },
+        rid: c.rid,
+      });
     refuse(app, actor, v);
   }
   if (v.outcome === 'request') {
@@ -148,7 +200,10 @@ export function createHandler(app: App, routes: Routes): (req: IncomingMessage, 
         return await serveStatic(app, req, res, url.pathname);
       }
       const ip = clientIp(req, app.cfg);
-      if (!app.limiter.hit(`api:${ip}`, app.cfg.apiPerMinute, 60_000)) throw new HttpError(429, 'Too many requests. Wait a minute.', 'rate_limited', { retry_after: app.limiter.retryAfter(`api:${ip}`, 60_000) });
+      if (!app.limiter.hit(`api:${ip}`, app.cfg.apiPerMinute, 60_000))
+        throw new HttpError(429, 'Too many requests. Wait a minute.', 'rate_limited', {
+          retry_after: app.limiter.retryAfter(`api:${ip}`, 60_000),
+        });
       if (method !== 'GET' && method !== 'HEAD') {
         const site = req.headers['sec-fetch-site'];
         if (typeof site === 'string' && !['same-origin', 'none'].includes(site)) throw new HttpError(403, 'Request refused.', 'cross_site');
@@ -172,9 +227,21 @@ export function createHandler(app: App, routes: Routes): (req: IncomingMessage, 
       const extra: Record<string, string> = status === 413 ? { Connection: 'close' } : {};
       if (known && typeof e.extra.retry_after === 'number') extra['Retry-After'] = String(e.extra.retry_after);
       else if (!known) req.resume();
-      sendJson(res, app.cfg, status, known ? { error: e.message, code: e.code, ...e.extra } : { error: e instanceof z.ZodError ? 'Please check what you entered.' : 'Something went wrong on our side.', code: known ? e.code : 'server' }, extra);
+      sendJson(
+        res,
+        app.cfg,
+        status,
+        known
+          ? { error: e.message, code: e.code, ...e.extra }
+          : {
+              error: e instanceof z.ZodError ? 'Please check what you entered.' : 'Something went wrong on our side.',
+              code: known ? e.code : 'server',
+            },
+        extra,
+      );
     } finally {
-      if (app.cfg.env !== 'test') console.log(JSON.stringify({ t: now(), rid, route: routeName, status, ms: Math.round(performance.now() - t0) }));
+      if (app.cfg.env !== 'test')
+        console.log(JSON.stringify({ t: now(), rid, route: routeName, status, ms: Math.round(performance.now() - t0) }));
     }
   };
 }

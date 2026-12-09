@@ -33,13 +33,36 @@ const USER_COLS = 'id,email,name,space_id,role,must_change,temp_until,status,mfa
 export const getUser = (app: App, id: string): UserRow | undefined => app.db.one<UserRow>(`SELECT ${USER_COLS} FROM users WHERE id=?`, id);
 
 const deviceName = (ua: string): string => {
-  const browser = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'A browser';
-  const os = /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'unknown system';
+  const browser = /Edg\//.test(ua)
+    ? 'Edge'
+    : /Chrome\//.test(ua)
+      ? 'Chrome'
+      : /Firefox\//.test(ua)
+        ? 'Firefox'
+        : /Safari\//.test(ua)
+          ? 'Safari'
+          : 'A browser';
+  const os = /Windows/.test(ua)
+    ? 'Windows'
+    : /Android/.test(ua)
+      ? 'Android'
+      : /iPhone|iPad/.test(ua)
+        ? 'iOS'
+        : /Mac OS/.test(ua)
+          ? 'macOS'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : 'unknown system';
   return `${browser} on ${os}`;
 };
 
 /** A new session always gets a new token (rotation): the old cookie is never reused after sign-in or a change of role. */
-export function startSession(app: App, userId: string, stage: 'mfa' | 'full', req: IncomingMessage): { token: string; csrf: string; maxAge: number } {
+export function startSession(
+  app: App,
+  userId: string,
+  stage: 'mfa' | 'full',
+  req: IncomingMessage,
+): { token: string; csrf: string; maxAge: number } {
   const t = app.clock();
   const raw = token(32);
   const csrf = token(24);
@@ -54,7 +77,7 @@ export function startSession(app: App, userId: string, stage: 'mfa' | 'full', re
     t,
     t + maxAge * 1000,
     t,
-    deviceName(String(req.headers['user-agent'] ?? '')),
+    deviceName(req.headers['user-agent'] ?? ''),
     maskIp(clientIp(req, app.cfg)),
   );
   return { token: raw, csrf, maxAge };

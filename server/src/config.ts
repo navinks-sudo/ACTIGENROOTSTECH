@@ -11,7 +11,7 @@ const Env = z.object({
   ACTIGEN_DATA_KEY: z.string().regex(/^[A-Za-z0-9+/=_-]{43,}$/, 'must be 32 random bytes, base64'),
   ACTIGEN_HOST: z.string().default('127.0.0.1'),
   ACTIGEN_PORT: int(0, 65535).default(8090),
-  ACTIGEN_PUBLIC_ORIGIN: z.string().url().optional(),
+  ACTIGEN_PUBLIC_ORIGIN: z.url().optional(),
   ACTIGEN_DATA_DIR: z.string().default('data'),
   ACTIGEN_WEB_DIR: z.string().default('web/dist'),
   ACTIGEN_COOKIE_SECURE: flag.default(true),
@@ -71,9 +71,12 @@ export function loadConfig(env: NodeJS.ProcessEnv, root = resolve(import.meta.di
   const dataKey = Buffer.from(e.ACTIGEN_DATA_KEY, 'base64');
   if (dataKey.length !== 32) throw new Error('Settings are not valid:\n  ACTIGEN_DATA_KEY: must decode to exactly 32 bytes');
   const loopback = LOOPBACK.includes(e.ACTIGEN_HOST);
-  if (!e.ACTIGEN_COOKIE_SECURE && !loopback) throw new Error('Settings are not valid:\n  ACTIGEN_COOKIE_SECURE=0 is allowed only on a loopback address');
-  if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_PUBLIC_ORIGIN) throw new Error('Settings are not valid:\n  ACTIGEN_PUBLIC_ORIGIN is required in production');
-  if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_COOKIE_SECURE) throw new Error('Settings are not valid:\n  production needs secure cookies');
+  if (!e.ACTIGEN_COOKIE_SECURE && !loopback)
+    throw new Error('Settings are not valid:\n  ACTIGEN_COOKIE_SECURE=0 is allowed only on a loopback address');
+  if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_PUBLIC_ORIGIN)
+    throw new Error('Settings are not valid:\n  ACTIGEN_PUBLIC_ORIGIN is required in production');
+  if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_COOKIE_SECURE)
+    throw new Error('Settings are not valid:\n  production needs secure cookies');
   return {
     env: e.ACTIGEN_ENV,
     dataKey,

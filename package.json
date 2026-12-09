@@ -9,9 +9,9 @@
   "scripts": {
     "dev": "vite web",
     "build": "vite build web",
-    "start": "node server/src/main.ts",
+    "start": "node --env-file=.local/env server/src/main.ts",
     "setup:local": "node scripts/setup-local.ts",
-    "seed": "node server/src/seed/cli.ts",
+    "seed": "node --env-file=.local/env server/src/seed/cli.ts",
     "refresh:snapshot": "node scripts/refresh-snapshot.ts",
     "ledger": "node scripts/make-ledger.ts",
     "backup": "node scripts/backup.ts",
@@ -23,7 +23,8 @@
     "e2e": "node e2e/run.ts",
     "scan": "node scripts/scan.ts",
     "sbom": "node scripts/sbom.ts",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run scan"
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run scan",
+    "seed:sample": "node --env-file=.local/env server/src/seed/cli.ts --sample"
   },
   "dependencies": {
     "lucide-react": "1.89.0",

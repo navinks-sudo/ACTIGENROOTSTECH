@@ -39,7 +39,7 @@ export function securityHeaders(n: string | null, cfg: Config): Record<string, s
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'Cross-Origin-Embedder-Policy': 'require-corp',
-    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()',
+    'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=(), payment=(), usb=()',
     'X-Frame-Options': 'DENY',
     'X-Permitted-Cross-Domain-Policies': 'none',
   };
@@ -47,7 +47,13 @@ export function securityHeaders(n: string | null, cfg: Config): Record<string, s
   return h;
 }
 
-export function sendJson(res: ServerResponse, cfg: Config, status: number, body: unknown, extra: Record<string, string | string[]> = {}): void {
+export function sendJson(
+  res: ServerResponse,
+  cfg: Config,
+  status: number,
+  body: unknown,
+  extra: Record<string, string | string[]> = {},
+): void {
   res.writeHead(status, {
     ...securityHeaders(null, cfg),
     'Content-Type': 'application/json; charset=utf-8',
@@ -60,10 +66,11 @@ export function sendJson(res: ServerResponse, cfg: Config, status: number, body:
 const BODY_LIMIT = 256 * 1024;
 /** Reads a JSON body of at most 256 KB and checks it against the schema. */
 export async function readJson<S extends z.ZodType>(req: IncomingMessage, schema: S): Promise<z.infer<S>> {
-  const type = String(req.headers['content-type'] ?? '');
+  const type = req.headers['content-type'] ?? '';
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const c of req as AsyncIterable<Buffer>) {
+  for await (const piece of req) {
+    const c = Buffer.isBuffer(piece) ? piece : Buffer.from(String(piece));
     size += c.length;
     if (size > BODY_LIMIT) throw new HttpError(413, 'That request is too large.', 'too_large');
     chunks.push(c);
@@ -84,11 +91,13 @@ export function parseWith<S extends z.ZodType>(schema: S, raw: unknown): z.infer
   if (r.success) return r.data;
   const first = r.error.issues[0];
   const where = first && first.path.length ? ` (${first.path.join('.')})` : '';
-  throw new HttpError(400, `Please check what you entered${where}.`, 'invalid', { fields: r.error.issues.slice(0, 8).map((i) => i.path.join('.')) });
+  throw new HttpError(400, `Please check what you entered${where}.`, 'invalid', {
+    fields: r.error.issues.slice(0, 8).map((i) => i.path.join('.')),
+  });
 }
 
 export function cookieValue(req: IncomingMessage, name: string): string | undefined {
-  for (const part of String(req.headers.cookie ?? '').split(';')) {
+  for (const part of (req.headers.cookie ?? '').split(';')) {
     const i = part.indexOf('=');
     if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
   }
@@ -100,7 +109,10 @@ export function setCookie(cfg: Config, value: string, maxAgeSeconds: number): st
 }
 export const clientIp = (req: IncomingMessage, cfg: Config): string => {
   if (cfg.trustProxy) {
-    const last = String(req.headers['x-forwarded-for'] ?? '').split(',').pop()?.trim();
+    const last = String(req.headers['x-forwarded-for'] ?? '')
+      .split(',')
+      .pop()
+      ?.trim();
     if (last) return last;
   }
   return req.socket.remoteAddress ?? '?';

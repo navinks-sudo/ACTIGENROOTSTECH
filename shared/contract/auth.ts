@@ -36,7 +36,12 @@ export type Me = z.infer<typeof Me>;
 
 export const Password = z.string().min(1).max(200);
 export const auth = {
-  login: ep('POST', '/api/auth/login', z.object({ email: Email, password: Password }), z.object({ stage: z.enum(['mfa', 'full']), mustChange: z.boolean(), mfaEnrol: z.boolean() })),
+  login: ep(
+    'POST',
+    '/api/auth/login',
+    z.object({ email: Email, password: Password }),
+    z.object({ stage: z.enum(['mfa', 'full']), mustChange: z.boolean(), mfaEnrol: z.boolean() }),
+  ),
   mfa: ep('POST', '/api/auth/mfa', z.object({ code: z.string().min(6).max(20) }), z.object({ stage: z.literal('full') })),
   mfaStart: ep('POST', '/api/auth/mfa/start', Empty, z.object({ secret: z.string(), uri: z.string() })),
   mfaConfirm: ep('POST', '/api/auth/mfa/confirm', z.object({ code: z.string().length(6) }), z.object({ recovery: z.array(z.string()) })),
@@ -47,6 +52,11 @@ export const auth = {
   forgot: ep('POST', '/api/auth/forgot', z.object({ email: Email }), Ok),
   reset: ep('POST', '/api/auth/reset', z.object({ token: z.string().min(20).max(100), next: Password }), Ok),
   acceptInvite: ep('POST', '/api/auth/invite/accept', z.object({ token: z.string().min(20).max(100), name: Name, password: Password }), Ok),
-  inviteInfo: ep('GET', '/api/auth/invite', z.object({ token: z.string().min(20).max(100) }), z.object({ email: z.string(), spaceName: z.string(), roleLabel: z.string() })),
+  inviteInfo: ep(
+    'GET',
+    '/api/auth/invite',
+    z.object({ token: z.string().min(20).max(100) }),
+    z.object({ email: z.string(), spaceName: z.string(), roleLabel: z.string() }),
+  ),
   guestJoin: ep('POST', '/api/auth/guest', z.object({ code: Text(40).min(4) }), Ok),
 };

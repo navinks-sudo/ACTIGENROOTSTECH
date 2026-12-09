@@ -49,7 +49,10 @@ describe('uploads and downloads', () => {
     const out = await Promise.all(Array.from({ length: 20 }, (_v, i) => upload(h, p, 1, `a${i}.png`, pngOf(i))));
     assert.equal(out.filter((x) => x.status === 200).length, 3);
     assert.equal(out.filter((x) => x.status === 413).length, 17);
-    const used = h.app.db.one<{ used_files: number; reserved_files: number }>('SELECT used_files,reserved_files FROM space_usage WHERE space_id=?', sp);
+    const used = h.app.db.one<{ used_files: number; reserved_files: number }>(
+      'SELECT used_files,reserved_files FROM space_usage WHERE space_id=?',
+      sp,
+    );
     assert.equal(used?.used_files, 3);
     assert.equal(used?.reserved_files, 0);
   });

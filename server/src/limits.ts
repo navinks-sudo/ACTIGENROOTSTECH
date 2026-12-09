@@ -7,5 +7,9 @@ export function limitFor(app: App, spaceId: string | null, key: string, fallback
     const n = v === undefined ? NaN : Number(v);
     return Number.isFinite(n) ? n : null;
   };
-  return (spaceId ? read('SELECT value FROM space_settings WHERE space_id=? AND key=?', spaceId, key) : null) ?? read('SELECT value FROM settings WHERE key=?', key) ?? fallback;
+  return (
+    (spaceId ? read('SELECT value FROM space_settings WHERE space_id=? AND key=?', spaceId, key) : null) ??
+    read('SELECT value FROM settings WHERE key=?', key) ??
+    fallback
+  );
 }

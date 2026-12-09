@@ -47,7 +47,12 @@ export const FeatureDetail = z.object({
 });
 export type FeatureDetail = z.infer<typeof FeatureDetail>;
 
-export const Counts = z.object({ built: z.number().int(), built_except_ai: z.number().int(), not_built: z.number().int(), total: z.number().int() });
+export const Counts = z.object({
+  built: z.number().int(),
+  built_except_ai: z.number().int(),
+  not_built: z.number().int(),
+  total: z.number().int(),
+});
 export const JobStatus = z.enum(['not_connected', 'queued', 'running', 'done', 'failed']);
 export const OptionValue = z.union([z.string().max(500), z.number(), z.boolean(), z.array(z.string().max(200)).max(50)]);
 export const Options = z.record(z.string().max(80), OptionValue).refine((o) => Object.keys(o).length <= 40, 'Too many options');
@@ -94,8 +99,21 @@ export const features = {
     z.object({ result: Result.nullable(), approval: Approval.nullable() }),
   ),
   results: ep('GET', '/api/features/:n/results', z.object({ file: Id.optional() }), z.object({ results: z.array(Result) })),
-  exportResults: ep('GET', '/api/features/:n/export', z.object({}), z.object({ manifest: z.object({ feature: z.number().int(), count: z.number().int(), hiddenFiles: z.number().int(), exportedAt: Iso }), results: z.array(Result) })),
+  exportResults: ep(
+    'GET',
+    '/api/features/:n/export',
+    z.object({}),
+    z.object({
+      manifest: z.object({ feature: z.number().int(), count: z.number().int(), hiddenFiles: z.number().int(), exportedAt: Iso }),
+      results: z.array(Result),
+    }),
+  ),
   settings: ep('GET', '/api/features/:n/settings', z.object({}), z.object({ values: Options })),
   saveSettings: ep('PUT', '/api/features/:n/settings', z.object({ values: Options }), z.object({ values: Options })),
-  decide: ep('POST', '/api/features/:n/results/:id/decision', z.object({ decision: z.enum(['accept', 'reject']), note: Text(300).default('') }), z.object({ result: Result })),
+  decide: ep(
+    'POST',
+    '/api/features/:n/results/:id/decision',
+    z.object({ decision: z.enum(['accept', 'reject']), note: Text(300).default('') }),
+    z.object({ result: Result }),
+  ),
 };

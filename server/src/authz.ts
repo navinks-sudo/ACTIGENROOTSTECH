@@ -44,7 +44,12 @@ export function actorOf(app: App, user: UserRow, spaceHeader: string | undefined
     // Platform staff reach a space only while its Admin has an open pass for them.
     spaceId = null;
     if (spaceHeader) {
-      const g = app.db.one('SELECT id FROM support_grants WHERE space_id=? AND support_user=? AND ended IS NULL AND expires>?', spaceHeader, user.id, t);
+      const g = app.db.one(
+        'SELECT id FROM support_grants WHERE space_id=? AND support_user=? AND ended IS NULL AND expires>?',
+        spaceHeader,
+        user.id,
+        t,
+      );
       if (g) spaceId = spaceHeader;
     }
   }
@@ -60,7 +65,11 @@ const levelOf = (v: string): Level => {
 export function featureLevel(app: App, a: Actor, no: number): { level: Level; detail: string } {
   const f = app.db.one<{ class_key: string }>('SELECT class_key FROM features WHERE no=?', no);
   if (!f) return { level: 'Hidden', detail: '' };
-  const cell = app.db.one<{ level: string; detail: string }>('SELECT level,detail FROM feature_permissions WHERE feature_no=? AND role=?', no, a.baseRole);
+  const cell = app.db.one<{ level: string; detail: string }>(
+    'SELECT level,detail FROM feature_permissions WHERE feature_no=? AND role=?',
+    no,
+    a.baseRole,
+  );
   let level = levelOf(cell?.level ?? 'Hidden');
   let detail = cell?.detail ?? '';
   if (a.customId) {
@@ -70,11 +79,16 @@ export function featureLevel(app: App, a: Actor, no: number): { level: Level; de
     if (own) level = levelOf(own);
   } else if (a.spaceId) {
     const def = app.db.one<{ level: string }>('SELECT level FROM class_defaults WHERE class_key=? AND role=?', f.class_key, a.baseRole);
-    const ov = app.db.one<{ level: string }>('SELECT level FROM space_overrides WHERE space_id=? AND role=? AND class_key=?', a.spaceId, a.baseRole, f.class_key);
+    const ov = app.db.one<{ level: string }>(
+      'SELECT level FROM space_overrides WHERE space_id=? AND role=? AND class_key=?',
+      a.spaceId,
+      a.baseRole,
+      f.class_key,
+    );
     if (ov && def && def.level === level) level = levelOf(ov.level);
   }
   const g = app.db.one<{ level: string }>(
-    'SELECT level FROM grants WHERE user_id=? AND feature_no=? AND expires>? ORDER BY CASE level WHEN \'Full\' THEN 4 WHEN \'Limited\' THEN 3 WHEN \'View only\' THEN 2 ELSE 1 END DESC LIMIT 1',
+    "SELECT level FROM grants WHERE user_id=? AND feature_no=? AND expires>? ORDER BY CASE level WHEN 'Full' THEN 4 WHEN 'Limited' THEN 3 WHEN 'View only' THEN 2 ELSE 1 END DESC LIMIT 1",
     a.user.id,
     no,
     app.clock(),
@@ -86,7 +100,11 @@ export function featureLevel(app: App, a: Actor, no: number): { level: Level; de
   return { level, detail };
 }
 export function platformLevel(app: App, a: Actor, key: string): { level: Level; detail: string } {
-  const c = app.db.one<{ level: string; detail: string }>('SELECT level,detail FROM platform_permissions WHERE key=? AND role=?', key, a.baseRole);
+  const c = app.db.one<{ level: string; detail: string }>(
+    'SELECT level,detail FROM platform_permissions WHERE key=? AND role=?',
+    key,
+    a.baseRole,
+  );
   return { level: levelOf(c?.level ?? 'Hidden'), detail: c?.detail ?? '' };
 }
 
@@ -94,7 +112,14 @@ export function outcomeFor(app: App, a: Actor, level: Level, action: Action): Ve
   const row = app.db.one<{ outcome: Verdict['outcome'] }>('SELECT outcome FROM level_actions WHERE level=? AND action=?', level, action);
   const out = row?.outcome ?? 'deny';
   // The export gate (S10-11): when the space has set it to Admin only, nobody else may even ask.
-  if (action === 'export' && out === 'request' && a.spaceId && app.db.one<{ value: string }>("SELECT value FROM space_settings WHERE space_id=? AND key='export.gate'", a.spaceId)?.value === 'admin_only') return 'deny';
+  if (
+    action === 'export' &&
+    out === 'request' &&
+    a.spaceId &&
+    app.db.one<{ value: string }>("SELECT value FROM space_settings WHERE space_id=? AND key='export.gate'", a.spaceId)?.value ===
+      'admin_only'
+  )
+    return 'deny';
   if (out === 'deny' || out === 'request') return out;
   // approve / export / admin need the role to hold that verb at all (Admin: all three; Checker: approve)
   if (action === 'approve' || action === 'export' || action === 'admin') {
@@ -119,7 +144,19 @@ export const canAskForAccess = (app: App, a: Actor): boolean => platformLevel(ap
 /** Throws the refusal the screen turns into a request-access card (never a dead end). */
 export function refuse(app: App, a: Actor, v: Verdict): never {
   const ask = canAskForAccess(app, a);
-  if (v.level === 'Hidden') throw new HttpError(403, 'This is not part of your role.', 'hidden', { needs: v.key, approver: v.approver, can_request: ask, feature: v.featureNo });
-  throw new HttpError(403, 'Your role can look at this but not do that.', 'not_allowed', { needs: v.key, approver: v.approver, can_request: ask, level: v.level, feature: v.featureNo });
+  if (v.level === 'Hidden')
+    throw new HttpError(403, 'This is not part of your role.', 'hidden', {
+      needs: v.key,
+      approver: v.approver,
+      can_request: ask,
+      feature: v.featureNo,
+    });
+  throw new HttpError(403, 'Your role can look at this but not do that.', 'not_allowed', {
+    needs: v.key,
+    approver: v.approver,
+    can_request: ask,
+    level: v.level,
+    feature: v.featureNo,
+  });
 }
 export const isAction = (v: string): v is Action => ACTIONS.some((a) => a === v);
