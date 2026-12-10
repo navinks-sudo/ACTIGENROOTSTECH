@@ -33,7 +33,7 @@ export class Browser {
   sessionId = '';
   seen: Seen = { console: [], failed: [], refused: [] };
 
-  static async launch(): Promise<Browser> {
+  static async launch(extra: string[] = []): Promise<Browser> {
     if (!CHROME) throw new Error('No Chrome or Edge found on this computer');
     const b = new Browser();
     b.dir = mkdtempSync(join(tmpdir(), 'actigen-chrome-'));
@@ -47,6 +47,7 @@ export class Browser {
         '--disable-gpu',
         '--hide-scrollbars',
         '--mute-audio',
+        ...extra,
         'about:blank',
       ],
       { stdio: ['ignore', 'ignore', 'pipe'] },

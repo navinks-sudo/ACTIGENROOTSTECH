@@ -1,4 +1,5 @@
 import { lazy, type ReactNode } from 'react';
+import { captureRoute } from '../capture/routes.tsx';
 
 const lazyPage = <K extends string>(load: () => Promise<Record<K, () => ReactNode>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
@@ -29,6 +30,6 @@ export function rootsRoute(path: string): ReactNode {
     case '/app/connect':
       return <ConnectPage />;
     default:
-      return null;
+      return captureRoute(path);
   }
 }

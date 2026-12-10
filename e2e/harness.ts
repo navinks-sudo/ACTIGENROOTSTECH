@@ -31,7 +31,10 @@ export interface Run {
 }
 
 /** Runs `steps` against a private copy of the app, signed in as `email` (a sample person), and exits 0 only when every check passed. */
-export async function scenario(opts: { name: string; port: number; email: string }, steps: (run: Run) => Promise<void>): Promise<never> {
+export async function scenario(
+  opts: { name: string; port: number; email: string; chrome?: string[] },
+  steps: (run: Run) => Promise<void>,
+): Promise<never> {
   const shots = process.env.ACTIGEN_SHOTS ?? resolve(root, '..', 'evidence', 'screens', 'individual');
   const port = Number(process.env.E2E_PORT) || opts.port;
   const base = `http://127.0.0.1:${port}`;
@@ -61,7 +64,7 @@ export async function scenario(opts: { name: string; port: number; email: string
         break;
       await wait(200);
     }
-    b = await Browser.launch();
+    b = await Browser.launch(opts.chrome);
     const page = b;
     await page.viewport(1440, 900);
     await page.goto(`${base}/signin`);

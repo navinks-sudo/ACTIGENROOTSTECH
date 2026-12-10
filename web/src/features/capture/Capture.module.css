@@ -1,0 +1,344 @@
+.page {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.panel {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surf);
+  box-shadow: var(--sh1);
+}
+.panel h2,
+.panel h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+.panel p,
+.panel li {
+  margin: 0 0 6px;
+  color: var(--ink2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.tips {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tips li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+}
+.tips svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--teal);
+}
+.small {
+  margin: 0;
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.field input,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+/* The camera picture */
+.finder {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  max-height: 70vh;
+  border-radius: var(--r3);
+  background: #1d2321;
+  color: #fffdf8;
+}
+.video {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #1d2321;
+}
+.video[hidden] {
+  display: none;
+}
+.poster {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 10px;
+  place-content: center;
+  place-items: center;
+  padding: 24px 28px;
+  text-align: center;
+}
+.poster p {
+  max-width: 34ch;
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.guide {
+  position: absolute;
+  inset: 7%;
+  border: 2px dashed rgb(255 253 248 / 0.85);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.rake {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, rgb(255 236 190 / 0.34), rgb(255 236 190 / 0) 55%);
+  pointer-events: none;
+}
+.coach {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: flex-start;
+}
+.coach span {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--amberbg);
+  color: var(--amber);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.coach span[data-good='true'] {
+  background: var(--okbg);
+  color: var(--ok);
+}
+.review {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  max-height: 70vh;
+  border-radius: var(--r3);
+  background: #1d2321;
+}
+.review img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+.done {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 18px 20px;
+  border: 1px solid var(--tealln);
+  border-radius: var(--r3);
+  background: var(--tealbg);
+}
+.done h2 {
+  margin: 0;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.done p {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+/* Recording */
+.bars {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 84px;
+  padding: 10px 14px;
+  border-radius: var(--r3);
+  background: var(--paper2);
+}
+.bars span {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: calc(var(--h) * 100%);
+  border-radius: 2px;
+  background: var(--mut);
+  transition: height calc(90ms * var(--m)) linear;
+}
+.barsOn span {
+  background: var(--teal);
+}
+.clock {
+  margin: 0;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.recWrap {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+}
+.rec {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  padding: 0;
+  border: 4px solid var(--red);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--e-out);
+}
+.rec:hover {
+  transform: scale(calc(1 + 0.05 * var(--m)));
+}
+.rec:active {
+  transform: scale(calc(1 - 0.04 * var(--m)));
+}
+.rec::after {
+  content: '';
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--red);
+  transition: border-radius var(--dur-base) var(--e-out);
+}
+.rec[data-on='true']::after {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+.question {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surf);
+}
+.question b {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.player {
+  width: 100%;
+}
+
+/* Photos already in the space */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.photos a {
+  display: grid;
+  gap: 4px;
+  color: var(--ink2);
+  font-size: 12.5px;
+  text-decoration: none;
+}
+.photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: var(--r2);
+  object-fit: cover;
+  background: var(--paper2);
+}
+.photos span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: 10px;
+  font-size: 14.5px;
+}
+.facts dt {
+  color: var(--mut);
+}
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.stone {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--r3);
+  background: var(--paper2);
+}
+.stone img {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: var(--r2);
+}
+
+@media (max-width: 800px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .finder {
+    aspect-ratio: 3 / 4;
+    max-height: 62vh;
+  }
+}

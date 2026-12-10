@@ -106,4 +106,8 @@ describe('phone capture: what the upload route does with a scan, a stone photo a
     );
     assert.ok([403, 404].includes((await upload(h, viewer, 6, 'story.webm', ebml('A_OPUS'))).status));
   });
+  it('the app\u2019s own pages may ask for the camera, microphone and place, and nobody else may', async () => {
+    const policy = (await fetch(h.base + '/')).headers.get('permissions-policy') ?? '';
+    for (const what of ['camera', 'microphone', 'geolocation']) assert.match(policy, new RegExp(`\\b${what}=\\(self\\)`), what);
+  });
 });

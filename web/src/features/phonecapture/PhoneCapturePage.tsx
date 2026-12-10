@@ -23,6 +23,8 @@ interface Tool {
   name: string;
   icon: IconName;
   about: string;
+  /** The real screen for this tool in this app, when there is one. */
+  to?: string;
 }
 const TOOLS: readonly Tool[] = [
   {
@@ -37,10 +39,18 @@ const TOOLS: readonly Tool[] = [
     id: 'stone',
     name: 'Headstone reader',
     icon: 'pin',
-    about: 'Photo in; name, dates and place out, with worn words marked to check.',
+    about: 'Take the photo here. Reading the worn words is not connected.',
+    to: '/app/headstone',
   },
-  { n: 6, id: 'talk', name: 'Family interview', icon: 'mic', about: 'The app asks, records and writes it down.' },
-  { n: 2, id: 'coach', name: 'Scan coach', icon: 'zoom', about: 'Live help for sharp, glare-free scans.' },
+  {
+    n: 6,
+    id: 'talk',
+    name: 'Family interview',
+    icon: 'mic',
+    about: 'Record a story with a question to start. Writing it down is not connected.',
+    to: '/app/record-story',
+  },
+  { n: 2, id: 'coach', name: 'Scan coach', icon: 'zoom', about: 'Simple live help for sharp, glare-free scans.', to: '/app/scan' },
 ];
 
 function Phone({ tool, children }: { tool: Tool; children: ReactNode }): ReactNode {
@@ -113,6 +123,17 @@ function Screen({ id }: { id: string }): ReactNode {
   }
 }
 
+/** The tool’s page (what it needs, who may use it) and, where the screen is built, a link to use it. */
+function Open({ t }: { t: Tool }): ReactNode {
+  return (
+    <>
+      {t.to ? <Link to={t.to}>Use {t.name} now</Link> : null}
+      {t.to ? ' · ' : null}
+      <Link to={`/app/tools/${t.n}`}>Open {t.name}</Link>
+    </>
+  );
+}
+
 /** Phone capture: what the phone app does, as prepared pictures, with a link to each real tool screen. */
 export function PhoneCapturePage(): ReactNode {
   const { loading, error, reload, may, pages } = useAccess();
@@ -134,8 +155,8 @@ export function PhoneCapturePage(): ReactNode {
       sortWords: ['A to Z', 'Z to A'],
     },
     { id: 'a', header: 'What it does', cell: (t) => t.about },
-    { id: 's', header: 'In this app', cell: () => <Chip tone="amber">Preview</Chip> },
-    { id: 'o', header: 'Open', cell: (t) => <Link to={`/app/tools/${t.n}`}>Open {t.name}</Link> },
+    { id: 's', header: 'In this app', cell: (t) => (t.to ? <Chip tone="ok">Working</Chip> : <Chip tone="amber">Preview</Chip>) },
+    { id: 'o', header: 'Open', cell: (t) => <Open t={t} /> },
   ];
   return (
     <div className={k.stack}>
@@ -161,8 +182,9 @@ export function PhoneCapturePage(): ReactNode {
         ))}
       </ul>
       <NotConnected title="The phone app: not connected">
-        The phone app is not published yet, so there is nothing to install and no code to scan. Until then you can add photos and recordings
-        from this screen with “Add anything”.
+        The phone app is not published yet, so there is nothing to install and no code to scan. Until then Scan a page, Read a headstone and
+        Record a story work in your phone’s browser, with its camera and microphone, and the page asks before it uses either. Reading what
+        was scanned, photographed or said is not connected.
       </NotConnected>
       <section className={k.panel} aria-labelledby="pc-tools">
         <h2 id="pc-tools">Phone tools you can open</h2>
@@ -175,9 +197,7 @@ export function PhoneCapturePage(): ReactNode {
           getKey={(t) => t.id}
           getLabel={(t) => t.name}
           columns={cols}
-          renderCard={(t) => (
-            <CollectionCard title={t.name} icon={t.icon} facts={[t.about]} actions={<Link to={`/app/tools/${t.n}`}>Open {t.name}</Link>} />
-          )}
+          renderCard={(t) => <CollectionCard title={t.name} icon={t.icon} facts={[t.about]} actions={<Open t={t} />} />}
           renderThumb={(t) => <CollectionThumb caption={t.name} icon={t.icon} />}
         />
       </section>
