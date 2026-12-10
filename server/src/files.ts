@@ -13,7 +13,8 @@ import { HttpError, securityHeaders } from './http.ts';
 import { limitFor } from './limits.ts';
 import { detect, isUtf8, safeName, stripJpegExif, type Detected, looksLikeProgram } from './sniff.ts';
 import { audit } from './audit.ts';
-import { autoStart } from './projectSettings.ts';
+import { autoStart, currentSettings } from './projectSettings.ts';
+import { startRun } from './pipeline.ts';
 
 export interface FileRow {
   id: string;
@@ -195,6 +196,9 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
         rid: u.rid,
       });
       autoStart(app, row);
+      // "Start by itself" also sends the new file's pages through the page run, workflow or not.
+      if (row.collection_id && currentSettings(app, row.collection_id).settings.auto_start)
+        startRun(app, { space: u.spaceId, user: u.userId, files: [row] });
     });
     return row;
   } catch (e) {

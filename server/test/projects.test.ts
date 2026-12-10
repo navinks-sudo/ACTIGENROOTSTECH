@@ -223,6 +223,14 @@ describe('Projects: versioned settings, tags with page evidence, runs started by
       runs[0]?.steps.map((s) => `${s.kind}:${s.state}`),
       ['upload:waiting', 'read:not_connected', 'review:waiting'],
     );
+    // the same upload also put its page into the page run, waiting for the worker
+    const pageRows = h.app.db.all<{ state: string }>(
+      "SELECT d.state FROM doc_pages d JOIN files f ON f.id=d.file_id WHERE f.name='arrived.png'",
+    );
+    assert.deepEqual(
+      pageRows.map((r) => r.state),
+      ['uploaded'],
+    );
     // an upload elsewhere starts nothing here
     await upload(h, admin, 1, 'loose.png', PNG, { 'x-living': 'no' });
     assert.equal(projects.runs.out.parse((await call(h, viewer, 'GET', `/api/projects/${project}/runs`)).body).runs.length, 1);
