@@ -1,0 +1,76 @@
+.line {
+  container-type: inline-size;
+  position: relative;
+  height: 30px;
+  margin-top: 6px;
+}
+.line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--line2);
+  transform-origin: left;
+  transform: scaleX(calc(1 - var(--m)));
+}
+.in::before {
+  transform: none;
+  transition: transform var(--dur-hero) var(--ease-out);
+}
+.dot {
+  position: absolute;
+  top: 9px;
+  left: calc(var(--x) * 1%);
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--teal);
+  transform: translateX(-50%) scale(calc(1 - var(--m)));
+}
+.in .dot {
+  transform: translateX(-50%);
+  transition: transform var(--dur-slow) var(--ease-spring) calc(var(--i) * 90ms * var(--m));
+}
+.in .dot.near {
+  transform: translateX(-50%) scale(1.5);
+  transition-delay: 0ms;
+}
+.warn {
+  background: var(--amber);
+}
+.marker {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  width: 2px;
+  height: 24px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--blue);
+  opacity: 0;
+  transform: translateX(calc(var(--x) * 1cqw));
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base);
+}
+.tag {
+  position: absolute;
+  top: -16px;
+  left: 0;
+  font: 500 11px var(--mono);
+  background: var(--ink);
+  color: var(--surf);
+  border-radius: 5px;
+  padding: 1px 6px;
+  opacity: 0;
+  transform: translateX(calc(var(--x) * 1cqw - 50%));
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-base);
+}
+:is([data-icon-scope]:is(:hover, :focus-within)) :is(.marker, .tag) {
+  opacity: 1;
+}

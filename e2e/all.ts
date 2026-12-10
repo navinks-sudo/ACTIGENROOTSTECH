@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
-const runs = ['run.ts', 'flow.ts', 'social.ts', 'devkit.ts', 'views.ts'];
+const runs = ['run.ts', 'flow.ts', 'social.ts', 'devkit.ts', 'views.ts', 'home.ts', 'add.ts'];
 const failed = runs.filter(
   (f) => spawnSync(process.execPath, [`e2e/${f}`], { cwd: root, stdio: 'inherit', env: process.env }).status !== 0,
 );

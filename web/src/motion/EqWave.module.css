@@ -1,0 +1,30 @@
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 2.5px;
+  height: var(--box, 30px);
+}
+.bar {
+  display: block;
+  width: 3px;
+  height: calc(var(--box, 30px) * var(--v));
+  border-radius: 2px;
+  background: var(--teal);
+  transform: scaleY(calc(1 - var(--m)));
+}
+.in .bar {
+  transform: none;
+  transition: transform var(--dur-slow) var(--ease-out) calc(var(--k) * 12ms * var(--m));
+}
+.rest {
+  background: var(--line2);
+}
+:is([data-icon-scope]:is(:hover, :focus-within)) .in .bar {
+  animation: eq calc(900ms * var(--m)) ease-in-out infinite alternate;
+  animation-delay: calc(var(--k) * 40ms * var(--m));
+}
+@keyframes eq {
+  to {
+    transform: scaleY(0.35);
+  }
+}

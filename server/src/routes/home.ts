@@ -125,7 +125,7 @@ export function homeRoutes(r: Routes): void {
       blurb,
       documents: area(['paper', 'text'], 3),
       photos: area(['photo'], 4),
-      videos: area(['film'], 2),
+      videos: area(['film'], 3),
       audio: files
         ? { count: tapes.length, wave: newestTape ? wave(filePath(app, space, newestTape.id), newestTape.size, newestTape.mime) : [] }
         : null,

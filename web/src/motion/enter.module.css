@@ -1,0 +1,11 @@
+/* How the blocks of the Home screen arrive: one after another, each rising a little. The --i on the block sets its place in the order. */
+.in {
+  animation: rise calc(650ms * var(--m)) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 55ms * var(--m));
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+}

@@ -1,9 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { ChangePassword, Guest, Invite, MfaEnrol, NotFound, Reset, SpacePicker } from './pages/auth.tsx';
 import { Forgot, MfaCode, PricingPage, OpenPage, SignIn, SignUp, Sso } from './pages/authBoards.tsx';
-import { AllFeatures, AreaPage, HomePage } from './pages/home.tsx';
+import { AllFeatures, AreaPage } from './pages/home.tsx';
 import { FeaturePage } from './pages/feature.tsx';
-import { AddPage } from './pages/addAnything.tsx';
 import { Landing } from './pages/landing.tsx';
 import { FirstRun, SettingsBoard, SocialStep } from './pages/socialStep.tsx';
 import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
@@ -14,6 +13,8 @@ import { RouteFrame } from './features/RouteFrame.tsx';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
+const AddPage = lazy(() => import('./features/add/AddPage.tsx').then((m) => ({ default: m.AddPage })));
+const HomePage = lazy(() => import('./features/home/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {

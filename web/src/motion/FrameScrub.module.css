@@ -1,0 +1,36 @@
+.win {
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+.img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity calc(150ms * var(--m));
+}
+.on {
+  opacity: 1;
+}
+.head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--blue);
+  box-shadow: 0 0 8px var(--blue);
+  opacity: 0;
+  transform: translateX(calc(var(--u) * (var(--w) - 2px)));
+  transition: opacity var(--dur-base);
+}
+:is([data-icon-scope]:is(:hover, :focus-within)) .head {
+  opacity: 1;
+}
