@@ -12,6 +12,7 @@ import { navigate, match, useRoute } from './router.tsx';
 import { SessionLoading, SessionProvider, useMe, useSession } from './session.tsx';
 import { RouteFrame } from './features/RouteFrame.tsx';
 import { hasMenu } from './shell/access.ts';
+import { personRoute } from './features/person/route.tsx';
 import { rootsRoute } from './features/roots/routes.tsx';
 import { isStudioPath } from './features/studio/index.ts';
 import { Shell } from './shell.tsx';
@@ -88,6 +89,8 @@ function Routes(): ReactNode {
   // The Roots pages belong to an Individual account; other accounts keep the boards these addresses had before.
   const roots = me.accountType === 'individual' ? rootsRoute(path) : null;
   if (roots) return roots;
+  const person = me.accountType === 'individual' ? personRoute(path) : null;
+  if (person) return person;
   if (path === '/app/home') return <HomePage />;
   if (path === '/app/add') return <AddPage />;
   if (path === '/app/library') return <FilesPage area="documents" />;

@@ -1,6 +1,7 @@
 import { useMemo, useState, type SyntheticEvent, type ReactNode } from 'react';
 import { people } from '../../../../shared/contract/people.ts';
 import { call } from '../../api.ts';
+import { Link, useRoute } from '../../router.tsx';
 import { ErrorState, useData } from '../../ui.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Icon } from '../../ui/Icon.tsx';
@@ -27,10 +28,20 @@ export function AskPage(): ReactNode {
     e.preventDefault();
     setAsked(question.trim());
   };
-  const hits = res.data ?? [];
+  // "Ask about these" in the Library sends the chosen records as ?in=. Only files and pages can be inside a record; people and events are left out.
+  const { query } = useRoute();
+  const only = useMemo(() => new Set((query.get('in') ?? '').split(',').filter((x) => /^[0-9a-f-]{36}$/.test(x))), [query]);
+  const all = res.data ?? [];
+  const hits = only.size ? all.filter((h) => (h.kind === 'file' || h.kind === 'page') && only.has(h.to.split('/').pop() ?? '')) : all;
   return (
     <div>
       <PageHeader title="Ask about your family" sub="Plain questions. Every result shows where it came from." />
+      {only.size ? (
+        <p className={styles.found}>
+          Looking only in {only.size} chosen {only.size === 1 ? 'record' : 'records'} from your Library.{' '}
+          <Link to="/app/ask">Look in everything</Link>
+        </p>
+      ) : null}
       <form className={styles.form} onSubmit={(e) => submit(e)}>
         <label className={styles.big}>
           <Icon name="search" size={18} />

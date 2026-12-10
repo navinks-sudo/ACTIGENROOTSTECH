@@ -22,10 +22,12 @@ export interface TreeDrawProps {
   links: readonly TreeLink[];
   label: string;
   onSelect?: (id: string) => void;
+  /** The person the tree is about: drawn stronger, and named as the current one for screen readers. */
+  current?: string;
 }
 
 /** A family tree whose branches draw in and whose people pop in after them. Hovering or focusing a person lights up their branches. The same facts are in a list for screen readers. */
-export function TreeDraw({ nodes, links, label, onSelect }: TreeDrawProps): ReactNode {
+export function TreeDraw({ nodes, links, label, onSelect, current }: TreeDrawProps): ReactNode {
   const [ref, seen] = useInView<HTMLDivElement>();
   const [focus, setFocus] = useState<string | null>(null);
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -44,7 +46,6 @@ export function TreeDraw({ nodes, links, label, onSelect }: TreeDrawProps): Reac
             <path
               key={`${l.from}-${l.to}`}
               d={`M${a.x} ${a.y} C${a.x} ${mid} ${b.x} ${mid} ${b.x} ${b.y}`}
-              pathLength={1}
               className={styles.branch}
               data-lit={focus !== null && (l.from === focus || l.to === focus)}
               style={cssVars({ '--delay': `${staggerDelay(i)}ms` })}
@@ -58,6 +59,8 @@ export function TreeDraw({ nodes, links, label, onSelect }: TreeDrawProps): Reac
           type="button"
           className={styles.node}
           data-lit={lit.has(n.id)}
+          data-current={n.id === current || undefined}
+          aria-current={n.id === current || undefined}
           style={cssVars({ '--x': `${n.x}%`, '--y': `${n.y}%`, '--delay': `${staggerDelay(links.length) + staggerDelay(i)}ms` })}
           onPointerEnter={() => setFocus(n.id)}
           onPointerLeave={() => setFocus(null)}
@@ -73,6 +76,7 @@ export function TreeDraw({ nodes, links, label, onSelect }: TreeDrawProps): Reac
           {nodes.map((n) => (
             <li key={n.id}>
               {n.label}
+              {n.id === current ? ' (this person)' : ''}
               {kin(n.id).length
                 ? `, connected to ${kin(n.id)
                     .map((k) => byId.get(k)?.label ?? k)

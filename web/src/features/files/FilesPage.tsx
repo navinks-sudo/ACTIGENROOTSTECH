@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { library, type FileOut } from '../../../../shared/contract/library.ts';
 import { call, contentUrl } from '../../api.ts';
 import { t } from '../../messages.ts';
+import { useLevel } from '../../session.tsx';
 import { Link, navigate } from '../../router.tsx';
 import { ErrorState, useData } from '../../ui.tsx';
 import { Chip } from '../../ui/Chip.tsx';
@@ -11,6 +12,7 @@ import { Icon, type IconName } from '../../ui/Icon.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
 import { SearchBox } from '../../ui/SearchBox.tsx';
 import { dateText, listAreas, sizeText, type AreaId } from './areas.ts';
+import { BulkBar, Main, Preview, Split } from './Bulk.tsx';
 import styles from './Files.module.css';
 
 const ICON: Record<FileOut['kind'], IconName> = { paper: 'file', text: 'file', photo: 'image', tape: 'mic', film: 'video' };
@@ -37,11 +39,16 @@ export function FilesPage({ area }: { area: AreaId }): ReactNode {
   }, area);
   const [text, setText] = useState('');
   const [album, setAlbum] = useState<string | null>(null);
+  const level = useLevel();
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [peek, setPeek] = useState<FileOut | null>(null);
   const shown = useMemo(() => {
     const word = text.trim().toLowerCase();
     return (q.data?.files ?? []).filter((f) => (!album || f.collectionId === album) && (!word || f.name.toLowerCase().includes(word)));
   }, [q.data, text, album]);
 
+  // Only records still in this list count as chosen, so a list that changed never leaves a hidden choice behind.
+  const chosen = useMemo(() => (q.data?.files ?? []).filter((f) => picked.has(f.id)), [q.data, picked]);
   const columns: readonly Column<FileOut>[] = [
     {
       id: 'name',
@@ -104,56 +111,64 @@ export function FilesPage({ area }: { area: AreaId }): ReactNode {
       {q.status === 'error' && q.error ? (
         <ErrorState error={q.error} onRetry={q.reload} />
       ) : (
-        <Collection<FileOut>
-          id={area}
-          label={a.title}
-          items={shown}
-          loading={q.status === 'loading' && !q.data}
-          defaultView={a.view}
-          getKey={(f) => f.id}
-          getLabel={(f) => f.name}
-          columns={columns}
-          onOpen={(f) => navigate(`/app/files/${f.id}`)}
-          empty={
-            text || album ? (
-              <p>Nothing matches. Clear the search to see everything.</p>
-            ) : (
-              <div className={styles.none}>
-                <p>{a.none}</p>
-                <Link to="/app/add" className="btn btn--primary">
-                  {a.add}
-                </Link>
-              </div>
-            )
-          }
-          toolbar={
-            <>
-              <SearchBox label={`Search ${a.title.toLowerCase()}`} placeholder="Search by name" value={text} onChange={setText} />
-              {(q.data?.albums ?? []).length > 0 ? (
-                <div className={styles.albums} role="group" aria-label="Album">
-                  <Chip selected={album === null} onClick={() => setAlbum(null)}>
-                    All photos
-                  </Chip>
-                  {(q.data?.albums ?? []).map((c) => (
-                    <Chip key={c.id} selected={album === c.id} onClick={() => setAlbum(album === c.id ? null : c.id)}>
-                      {c.name} ({c.files})
-                    </Chip>
-                  ))}
-                </div>
-              ) : null}
-            </>
-          }
-          renderCard={(f) => (
-            <CollectionCard
-              title={f.name}
-              picture={picture(f)}
-              icon={ICON[f.kind]}
-              facts={[t(`kind.${f.kind}`), sizeText(f.size), dateText(f.created)]}
-              badge={flag(f)}
+        <Split peek={peek !== null}>
+          <Main>
+            <Collection<FileOut>
+              id={area}
+              label={a.title}
+              items={shown}
+              loading={q.status === 'loading' && !q.data}
+              defaultView={a.view}
+              getKey={(f) => f.id}
+              getLabel={(f) => f.name}
+              columns={columns}
+              onOpen={(f) => navigate(`/app/files/${f.id}`)}
+              onPreview={setPeek}
+              selection={{ selected: picked, onChange: setPicked }}
+              empty={
+                text || album ? (
+                  <p>Nothing matches. Clear the search to see everything.</p>
+                ) : (
+                  <div className={styles.none}>
+                    <p>{a.none}</p>
+                    <Link to="/app/add" className="btn btn--primary">
+                      {a.add}
+                    </Link>
+                  </div>
+                )
+              }
+              toolbar={
+                <>
+                  <SearchBox label={`Search ${a.title.toLowerCase()}`} placeholder="Search by name" value={text} onChange={setText} />
+                  {(q.data?.albums ?? []).length > 0 ? (
+                    <div className={styles.albums} role="group" aria-label="Album">
+                      <Chip selected={album === null} onClick={() => setAlbum(null)}>
+                        All photos
+                      </Chip>
+                      {(q.data?.albums ?? []).map((c) => (
+                        <Chip key={c.id} selected={album === c.id} onClick={() => setAlbum(album === c.id ? null : c.id)}>
+                          {c.name} ({c.files})
+                        </Chip>
+                      ))}
+                    </div>
+                  ) : null}
+                </>
+              }
+              renderCard={(f) => (
+                <CollectionCard
+                  title={f.name}
+                  picture={picture(f)}
+                  icon={ICON[f.kind]}
+                  facts={[t(`kind.${f.kind}`), sizeText(f.size), dateText(f.created)]}
+                  badge={flag(f)}
+                />
+              )}
+              renderThumb={(f) => <CollectionThumb caption={f.name} picture={picture(f)} icon={ICON[f.kind]} badge={flag(f, true)} />}
             />
-          )}
-          renderThumb={(f) => <CollectionThumb caption={f.name} picture={picture(f)} icon={ICON[f.kind]} badge={flag(f, true)} />}
-        />
+            {chosen.length > 0 ? <BulkBar chosen={chosen} level={level} onClear={() => setPicked(new Set())} /> : null}
+          </Main>
+          {peek ? <Preview key={peek.id} file={peek} onClose={() => setPeek(null)} /> : null}
+        </Split>
       )}
     </div>
   );

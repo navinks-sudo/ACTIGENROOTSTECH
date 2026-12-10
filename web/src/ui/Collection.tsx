@@ -41,6 +41,8 @@ export interface CollectionProps<T> {
   renderThumb: (item: T) => ReactNode;
   /** Opening an item: a click on a card, tile or row, or Enter on its button. */
   onOpen?: (item: T) => void;
+  /** A quick look at an item without leaving the screen: an eye button on each card, tile and row. */
+  onPreview?: (item: T) => void;
   selection?: Selection;
   /** Search, filter and the like, placed to the left of the view buttons. */
   toolbar?: ReactNode;
@@ -78,6 +80,18 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
         checked={sel.selected.has(p.getKey(item))}
         onChange={() => sel.onChange(toggleKey(sel.selected, p.getKey(item)))}
       />
+    ) : null;
+  const peek = (item: T, cls: string): ReactNode =>
+    p.onPreview ? (
+      <button
+        type="button"
+        className={cls}
+        data-icon-scope=""
+        aria-label={`Preview ${p.getLabel(item)}`}
+        onClick={() => p.onPreview?.(item)}
+      >
+        <Icon name="eye" size={16} motion="pop" />
+      </button>
     ) : null;
 
   return (
@@ -153,8 +167,8 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
                   </th>
                 ))}
                 {p.onOpen ? (
-                  <th scope="col" className={styles.go}>
-                    <VisuallyHidden>Open</VisuallyHidden>
+                  <th scope="col" className={cx(styles.go, p.onPreview && styles.goWide)}>
+                    <VisuallyHidden>{p.onPreview ? 'Preview and open' : 'Open'}</VisuallyHidden>
                   </th>
                 ) : null}
               </tr>
@@ -183,7 +197,8 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
                       </td>
                     ))}
                     {open ? (
-                      <td className={styles.go}>
+                      <td className={cx(styles.go, p.onPreview && styles.goWide)}>
+                        {peek(item, styles.goBtn ?? '')}
                         <button
                           type="button"
                           className={styles.goBtn}
@@ -214,6 +229,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
                 <button type="button" className={styles.stretch} aria-label={`Open ${p.getLabel(item)}`} onClick={() => p.onOpen?.(item)} />
               ) : null}
               {tick(item, cx(styles.box, styles.boxFloat))}
+              {peek(item, styles.peek ?? '')}
             </li>
           ))}
         </ul>
