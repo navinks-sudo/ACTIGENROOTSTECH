@@ -106,7 +106,7 @@ export function HelpPage(): ReactNode {
           <li>
             <b>Keep it or share it.</b>{' '}
             {studio
-              ? 'Export a project, or open a page to share it with the people of your workspace.'
+              ? 'Export a project to take it out of ACTIGEN. Every export is written in the history.'
               : 'Share a family link or a public page.'}
           </li>
         </ol>

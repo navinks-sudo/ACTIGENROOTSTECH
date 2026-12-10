@@ -2,7 +2,6 @@ import { useState, type ReactNode } from 'react';
 import type { Out } from '../../../../../shared/api.ts';
 import { studio2, type WorkflowStep } from '../../../../../shared/contract/studio2.ts';
 import { ApiError, call } from '../../../api.ts';
-import { PipelineSteps } from '../../../motion/PipelineSteps.tsx';
 import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
@@ -139,10 +138,10 @@ export function WorkflowBuilder({
         <Panel
           title={draft.id ? `Workflow: ${draft.name || 'Untitled'}` : 'New workflow'}
           aside={
-            <>
+            <span className={kit.rowActions}>
               <StatusWord word="Working" />
               <Chip tone={dirty ? 'amber' : 'ok'}>{dirty ? 'Not saved' : 'Saved'}</Chip>
-            </>
+            </span>
           }
         >
           <div className={styles.nameRow}>
@@ -172,12 +171,6 @@ export function WorkflowBuilder({
                 </Button>
               ))}
             </div>
-          ) : null}
-          {draft.steps.length ? (
-            <PipelineSteps
-              label="The order of the steps"
-              steps={draft.steps.map((s) => ({ id: s.id, label: stepLabel(s.kind), state: 'waiting' as const }))}
-            />
           ) : null}
           <ol className={styles.steps} aria-label="Steps, in order">
             {draft.steps.map((s, at) => {
