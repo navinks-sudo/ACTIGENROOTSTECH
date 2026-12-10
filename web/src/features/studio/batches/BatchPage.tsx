@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { studio, type StudioBatchDetail, type StudioBatchFile } from '../../../../../shared/contract/studio.ts';
 import { call } from '../../../api.ts';
 import { EnginesPanel } from '../../engines/EnginesPanel.tsx';
@@ -19,6 +19,8 @@ import kit from '../kit/kit.module.css';
 import { ago, kindWords } from '../projects/derive.ts';
 import type { StudioParams } from '../routes.ts';
 import styles from './batches.module.css';
+import { isWorking } from './PageChip.tsx';
+import { PagesPanel } from './PagesPanel.tsx';
 
 type Mark = 'done' | 'check' | 'wait' | 'none';
 const MARK: Record<Mark, { icon: 'check' | 'alert' | null; word: string }> = {
@@ -64,7 +66,11 @@ function Glyph({ mark }: { mark: Mark }): ReactNode {
 /** S5-03: one batch, file by file. Every mark is worked out from the records; the engine's own progress and worker lanes show only when an engine is connected. */
 export function BatchPage({ params }: { params: StudioParams }): ReactNode {
   const id = params.id ?? '';
-  const q = useResource(() => call(studio.batch, {}, { id }), `studio-batch-${id}`, 15_000);
+  const [live, setLive] = useState(false);
+  // every 3 seconds while any page is still being worked on, otherwise every 15
+  const q = useResource(() => call(studio.batch, {}, { id }), `studio-batch-${id}`, live ? 3_000 : 15_000);
+  const running = q.data?.pages.some((p) => isWorking(p.state)) === true;
+  useEffect(() => setLive(running), [running]);
   const me = useMe();
   useCrumb(q.data ? `Batch of ${q.data.batch.featureName}` : 'Batch');
   const mayCompare = me.platform['engines.compare.choose'] !== undefined && me.platform['engines.compare.choose'] !== 'Hidden';
@@ -115,6 +121,7 @@ export function BatchPage({ params }: { params: StudioParams }): ReactNode {
                   </>
                 }
               />
+              {d.pages.length > 0 ? <PagesPanel d={d} reload={q.reload} /> : null}
               <div className={styles.split}>
                 <Panel title="Each file, step by step">
                   <Collection

@@ -154,4 +154,18 @@ CREATE INDEX webhooks_space ON webhooks(space_id);
 CREATE TABLE webhook_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT, webhook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE, space_id TEXT NOT NULL, event TEXT NOT NULL, sent INTEGER NOT NULL, reason TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX webhook_attempts_space ON webhook_attempts(space_id, id);
 `,
+  // Page runs (Module 1 Documents): one row per page of a file in one run, moved step by step by the server's worker. A lease marks the
+  // row a worker holds; an expired lease can be taken over. Repeats of the same request with one Idempotency-Key give back the first answer.
+  `
+CREATE TABLE doc_pages(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+  file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, page INTEGER NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('uploaded','checking','splitting','evaluating','restoring','reading','extracting','validating','needs_review','ready','approved','exported','failed','rejected','cancelled')),
+  attempts INTEGER NOT NULL DEFAULT 0, run_after INTEGER NOT NULL DEFAULT 0, lease_until INTEGER, lease_owner TEXT, reason TEXT NOT NULL DEFAULT '',
+  failed_step TEXT, not_cleaned INTEGER NOT NULL DEFAULT 0, measured TEXT, source TEXT CHECK(source IN ('person','file_text')), blank INTEGER NOT NULL DEFAULT 0,
+  rule_failures TEXT NOT NULL DEFAULT '[]', settings_version TEXT NOT NULL DEFAULT 'none', created_by TEXT NOT NULL, updated INTEGER NOT NULL, UNIQUE(job_id, file_id, page));
+CREATE INDEX doc_pages_due ON doc_pages(state, run_after);
+CREATE INDEX doc_pages_file ON doc_pages(file_id, page);
+CREATE TABLE idempotency(space_id TEXT NOT NULL REFERENCES spaces(id), user_id TEXT NOT NULL, scope TEXT NOT NULL, key TEXT NOT NULL, fingerprint TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY(space_id, user_id, scope, key));
+`,
 ];

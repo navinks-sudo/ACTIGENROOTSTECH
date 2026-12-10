@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ep } from '../api.ts';
-import { Empty, Id, Iso } from '../schema.ts';
+import { Empty, Id, Iso, Text } from '../schema.ts';
 
 /** One project of the Studio is one collection of files. Everything here is counted from the real records of the space. */
 export const StudioProject = z.object({
@@ -81,6 +81,88 @@ export const StudioBatchFile = z.object({
 });
 export type StudioBatchFile = z.infer<typeof StudioBatchFile>;
 
+/**
+ * Where one page stands. Normal path: uploaded, checking, splitting, evaluating, restoring, reading, extracting, validating,
+ * needs_review (or straight to ready), ready, approved, exported. Side roads: failed (retries used up), rejected (unsafe or
+ * unreadable), cancelled.
+ */
+export const PAGE_STATES = [
+  'uploaded',
+  'checking',
+  'splitting',
+  'evaluating',
+  'restoring',
+  'reading',
+  'extracting',
+  'validating',
+  'needs_review',
+  'ready',
+  'approved',
+  'exported',
+  'failed',
+  'rejected',
+  'cancelled',
+] as const;
+export const PageState = z.enum(PAGE_STATES);
+export type PageState = z.infer<typeof PageState>;
+/** Each state in plain words, for screens and messages. */
+export const PAGE_STATE_WORDS: Record<PageState, string> = {
+  uploaded: 'Waiting to start',
+  checking: 'Checking the file',
+  splitting: 'Finding the page',
+  evaluating: 'Measuring quality',
+  restoring: 'Cleaning',
+  reading: 'Reading',
+  extracting: 'Finding names and dates',
+  validating: 'Checking project rules',
+  needs_review: 'Needs a person',
+  ready: 'Ready to approve',
+  approved: 'Approved',
+  exported: 'Exported',
+  failed: 'Stopped by a problem',
+  rejected: 'Not accepted',
+  cancelled: 'Cancelled',
+};
+/** The steps a worker is still doing (or will do) for a page. */
+export const WORKING_STATES: readonly PageState[] = [
+  'uploaded',
+  'checking',
+  'splitting',
+  'evaluating',
+  'restoring',
+  'reading',
+  'extracting',
+  'validating',
+];
+
+/** One page of one file in one run. */
+export const DocPage = z.object({
+  id: Id,
+  jobId: Id,
+  fileId: Id,
+  page: z.number().int(),
+  state: PageState,
+  /** Plain words: why it is where it is (a problem, a Not connected step, a note from a person who sent it back). */
+  reason: z.string(),
+  attempts: z.number().int(),
+  /** When the next try is due, while waiting after a temporary problem. */
+  retryAt: Iso.nullable(),
+  /** The step a failed page stopped at; Retry starts again there. */
+  failedStep: PageState.nullable(),
+  /** No restorer was connected, so the original page was used. */
+  notCleaned: z.boolean(),
+  /** Whether a quality measure was saved for this page. */
+  measured: z.enum(['browser', 'not_measured']).nullable(),
+  /** Where the text came from: a person typed it, or it was taken from the text inside the file. Null while there is none. */
+  source: z.enum(['person', 'file_text']).nullable(),
+  blank: z.boolean(),
+  /** Project rules the text did not meet. */
+  ruleFailures: z.array(z.string()),
+  settingsVersion: z.string(),
+  updated: Iso,
+});
+export type DocPage = z.infer<typeof DocPage>;
+
 /** A batch with the files it holds that this person may see. */
 export const StudioBatchDetail = z.object({
   batch: StudioBatch,
@@ -89,10 +171,39 @@ export const StudioBatchDetail = z.object({
   files: z.array(StudioBatchFile),
   /** Files in the batch this person may not see. */
   hidden: z.number().int(),
+  /** Each page of the files this person may see, when the batch was started as a page run. Empty for older batches. */
+  pages: z.array(DocPage),
+  /** Whether this person may retry and cancel pages. */
+  may: z.object({ run: z.boolean() }),
 });
 export type StudioBatchDetail = z.infer<typeof StudioBatchDetail>;
 
 export const studio = {
   overview: ep('GET', '/api/studio/overview', Empty, StudioOverview),
   batch: ep('GET', '/api/studio/batches/:id', Empty, StudioBatchDetail),
+  /** Starts a page run over some files. An Idempotency-Key header makes a repeat of the same request give back the same batch. */
+  startRun: ep(
+    'POST',
+    '/api/studio/runs',
+    z.object({ fileIds: z.array(Id).min(1).max(500) }),
+    z.object({ batch: StudioBatch, pages: z.number().int(), reused: z.boolean() }),
+  ),
+  /** Failed pages start again at the step they stopped at. */
+  retryPages: ep(
+    'POST',
+    '/api/studio/batches/:id/retry',
+    z.object({ pageIds: z.array(Id).min(1).max(1000) }),
+    z.object({ changed: z.number().int() }),
+  ),
+  /** Stops pages that are waiting or being worked on. No page ids means every page that can still be stopped. */
+  cancelPages: ep(
+    'POST',
+    '/api/studio/batches/:id/cancel',
+    z.object({ pageIds: z.array(Id).max(1000).optional() }),
+    z.object({ changed: z.number().int() }),
+  ),
+  /** A checker approves a page: its text is marked checked (by a second person) and the page is approved. */
+  approvePage: ep('POST', '/api/studio/files/:id/pages/:page/approve', Empty, z.object({ page: DocPage.nullable() })),
+  /** A checker sends a page back to the person or queue before them, with a note saying why. */
+  sendBack: ep('POST', '/api/studio/files/:id/pages/:page/send-back', z.object({ note: Text(500).min(1) }), z.object({ page: DocPage })),
 };

@@ -149,6 +149,23 @@ export function governanceRoutes(r: Routes): void {
         page: x.page,
         mine: x.by === c.user.id,
       });
+    // pages a run left for a person with nothing typed yet (no reading engine): they wait here too
+    for (const x of app.db.all<{ file_id: string; page: number; created_by: string; updated: number; fname: string; who: string }>(
+      "SELECT d.file_id,d.page,d.created_by,d.updated,f.name AS fname,u.name AS who FROM doc_pages d JOIN files f ON f.id=d.file_id JOIN users u ON u.id=d.created_by WHERE d.space_id=? AND d.state='needs_review' AND f.status='active' AND NOT EXISTS(SELECT 1 FROM transcripts t WHERE t.file_id=d.file_id AND t.page=d.page AND t.state='draft') AND d.rowid=(SELECT x.rowid FROM doc_pages x WHERE x.file_id=d.file_id AND x.page=d.page ORDER BY x.rowid DESC LIMIT 1) ORDER BY d.updated LIMIT 200",
+      c.spaceId,
+    ))
+      items.push({
+        kind: 'page',
+        id: `${x.file_id}#${x.page}`,
+        featureNo: 37,
+        title: `${x.fname}, page ${x.page}: nothing read yet`,
+        by: x.who,
+        at: new Date(x.updated).toISOString(),
+        fileId: x.file_id,
+        collection: null,
+        page: x.page,
+        mine: x.created_by === c.user.id,
+      });
     if (c.limited === null)
       for (const x of app.db.all<ReqRow>(`${REQ_SQL} WHERE q.space_id=? AND q.status='pending' ORDER BY q.created LIMIT 200`, c.spaceId))
         items.push({

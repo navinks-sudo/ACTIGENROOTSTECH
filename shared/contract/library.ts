@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ep } from '../api.ts';
 import { Id, Iso, Name, Ok, Page, Text } from '../schema.ts';
+import { DocPage } from './studio.ts';
 
 export const FileOut = z.object({
   id: Id,
@@ -70,7 +71,13 @@ export const library = {
     }),
     z.object({ files: z.array(FileOut), total: z.number().int(), quota: Quota }),
   ),
-  file: ep('GET', '/api/files/:id', z.object({}), z.object({ file: FileOut, pages: z.array(PageText) })),
+  file: ep(
+    'GET',
+    '/api/files/:id',
+    z.object({}),
+    // steps: where each page stands in its newest page run (none when the file was never run)
+    z.object({ file: FileOut, pages: z.array(PageText), steps: z.array(DocPage).default([]) }),
+  ),
   upload: ep('POST', '/api/features/:n/upload', z.object({}), z.object({ file: FileOut })),
   content: ep('GET', '/api/files/:id/content', z.object({ inline: z.enum(['0', '1']).default('1') }), z.void()),
   savePage: ep('PUT', '/api/files/:id/pages/:page', z.object({ text: z.string().max(100_000) }), z.object({ page: PageText })),

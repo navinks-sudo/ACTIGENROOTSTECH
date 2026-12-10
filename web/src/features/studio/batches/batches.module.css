@@ -51,3 +51,58 @@
 .failed p {
   margin: 4px 0 0;
 }
+.pulse {
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse {
+    animation: none;
+  }
+}
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.fileHead {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+.pages {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pageRow {
+  display: grid;
+  grid-template-columns: 70px auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.pageRow small {
+  color: var(--mut);
+}
+@media (max-width: 640px) {
+  .pageRow {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+}

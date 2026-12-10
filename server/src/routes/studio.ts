@@ -3,6 +3,8 @@ import { HttpError } from '../http.ts';
 import type { Routes } from '../router.ts';
 import { roleLabel } from './admin.ts';
 import { fileVisible } from './features.ts';
+import { toDocPage, type DocPageRow } from '../pipeline.ts';
+import { mayRun } from './pages.ts';
 
 const KINDS = ['paper', 'photo', 'tape', 'film', 'text'] as const;
 type Kind = (typeof KINDS)[number];
@@ -239,6 +241,11 @@ export function studioRoutes(r: Routes): void {
       project: col ?? null,
       files,
       hidden: ids.length - files.length,
+      pages: app.db
+        .all<DocPageRow>('SELECT * FROM doc_pages WHERE job_id=? AND space_id=? ORDER BY file_id, page', j.id, c.spaceId)
+        .filter((p) => files.some((f) => f.id === p.file_id))
+        .map(toDocPage),
+      may: { run: mayRun(c) },
     };
   });
 }

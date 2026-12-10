@@ -1,10 +1,12 @@
 import { freeBytes } from './db.ts';
 import { buildRoutes, createApp, loadConfig } from './create.ts';
 import { makeServer } from './server.ts';
+import { startWorker } from './pipeline.ts';
 
 const cfg = loadConfig(process.env);
 const app = createApp(cfg);
 const server = makeServer(app, buildRoutes());
+const stopWorker = startWorker(app);
 server.listen(cfg.port, cfg.host, () => {
   const free = freeBytes(cfg.dataDir);
   console.log(
@@ -19,6 +21,7 @@ server.listen(cfg.port, cfg.host, () => {
   );
 });
 const stop = (): void => {
+  stopWorker();
   server.close(() => {
     app.db.close();
     process.exit(0);

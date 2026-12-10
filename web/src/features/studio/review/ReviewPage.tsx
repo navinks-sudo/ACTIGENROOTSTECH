@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { admin } from '../../../../../shared/contract/admin.ts';
 import { features } from '../../../../../shared/contract/features.ts';
+import { studio } from '../../../../../shared/contract/studio.ts';
 import { studio2 } from '../../../../../shared/contract/studio2.ts';
 import type { Out } from '../../../../../shared/api.ts';
 import { ApiError, call } from '../../../api.ts';
@@ -39,6 +40,25 @@ export function ReviewPage(): ReactNode {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState('');
+  const [back, setBack] = useState<Item | null>(null);
+  const [why, setWhy] = useState('');
+  const [backProblem, setBackProblem] = useState('');
+  const sendBack = async (): Promise<void> => {
+    if (!back?.fileId) return;
+    setBusy(true);
+    setBackProblem('');
+    try {
+      await call(studio.sendBack, { note: why.trim() }, { id: back.fileId, page: back.page });
+      setNote(`${back.title} was sent back.`);
+      setBack(null);
+      setWhy('');
+    } catch (e) {
+      setBackProblem(say(e));
+    }
+    setBusy(false);
+    q.reload();
+    given.reload();
+  };
   const may = level(153) === 'Full' || level(153) === 'Limited';
   const act = async (run: () => Promise<unknown>): Promise<void> => {
     setProblem('');
@@ -53,12 +73,33 @@ export function ReviewPage(): ReactNode {
   const holder = new Map((given.data?.assignments ?? []).map((a) => [key(a), a]));
   const now = Date.now();
   const doCell = (i: Item): ReactNode => {
-    if (i.kind === 'page' && i.fileId)
+    if (i.kind === 'page' && i.fileId) {
+      const fileId = i.fileId;
       return (
-        <Link className={kit.link} to={`/studio/files/${i.fileId}/read`}>
-          Open the page
-        </Link>
+        <span className={kit.rowActions}>
+          {may ? (
+            <Button size="sm" onClick={() => void act(() => call(studio.approvePage, {}, { id: fileId, page: i.page }))}>
+              Approve
+            </Button>
+          ) : null}
+          <Link className={kit.link} to={`/studio/files/${fileId}/read`}>
+            Correct
+          </Link>
+          {may ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setBackProblem('');
+                setBack(i);
+              }}
+            >
+              Send back
+            </Button>
+          ) : null}
+        </span>
       );
+    }
     if (!may) return <span className={kit.mutInline}>A checker decides</span>;
     if (i.kind === 'result')
       return (
@@ -242,6 +283,40 @@ export function ReviewPage(): ReactNode {
                   How sure the reading was and a due date are not recorded yet, so the list is ordered by how long each has waited.
                 </p>
               </Panel>
+              <Dialog
+                open={back !== null}
+                onClose={() => setBack(null)}
+                title="Send back"
+                note={`${back?.title ?? ''} goes back to the person before you, or to the queue. Say what needs doing.`}
+                buttons={
+                  <>
+                    <Button variant="ghost" onClick={() => setBack(null)}>
+                      Cancel
+                    </Button>
+                    <Button state={busy ? 'loading' : 'idle'} disabled={why.trim() === ''} onClick={() => void sendBack()}>
+                      Send back
+                    </Button>
+                  </>
+                }
+              >
+                <label className={layout.legend} htmlFor="send-back-note">
+                  Note (needed)
+                </label>
+                <textarea
+                  id="send-back-note"
+                  className={kit.select}
+                  rows={4}
+                  maxLength={500}
+                  required
+                  value={why}
+                  onChange={(e) => setWhy(e.target.value)}
+                />
+                {backProblem ? (
+                  <p className={kit.problemText} role="alert">
+                    {backProblem}
+                  </p>
+                ) : null}
+              </Dialog>
               <Dialog
                 open={open}
                 onClose={() => setOpen(false)}

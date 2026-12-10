@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { z } from 'zod';
 import { studio2, WorkflowStep, type WorkflowIn } from '../../../shared/contract/studio2.ts';
 import { audit } from '../audit.ts';
+import { markExported } from '../pipeline.ts';
 import { actorOf, decideFeature, decidePlatform, featureLevel, type Actor } from '../authz.ts';
 import type { Ctx, Routes } from '../router.ts';
 import type { App } from '../context.ts';
@@ -348,7 +349,8 @@ function exportRoutes(r: Routes): void {
     const ids = new Set(p.files.map((f) => f.id));
     const pages = pagesOf(app, c.spaceId, ids);
     const typed = [...pages.values()].reduce((n, x) => n + x.length, 0);
-    const done = (): void =>
+    const done = (): void => {
+      markExported(app, c.spaceId, ids);
       audit(app.db, {
         space: c.spaceId,
         actor: c.user.id,
@@ -358,6 +360,7 @@ function exportRoutes(r: Routes): void {
         detail: { format: i.format, files: p.files.length, pages: typed, leftOut: p.leftOut, living: withLiving },
         rid: c.rid,
       });
+    };
     const head = (type: string, name: string, length?: number): void =>
       void c.res.writeHead(200, {
         ...securityHeaders(token(9), app.cfg),

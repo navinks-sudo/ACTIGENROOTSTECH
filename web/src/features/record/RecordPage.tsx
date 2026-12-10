@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { library, type FileOut } from '../../../../shared/contract/library.ts';
+import type { DocPage } from '../../../../shared/contract/studio.ts';
 import { longDate, sourceNote, splitLines } from '../../../../shared/recordText.ts';
 import { call, contentUrl } from '../../api.ts';
 import { Link } from '../../router.tsx';
@@ -41,12 +42,22 @@ import s from './Record.module.css';
 /** The screen for one file of an Individual account: the file itself, what has been saved about it, and every way to correct, clean, listen to and export it. */
 export function RecordPage({ id }: { id: string }): ReactNode {
   const q = useData(() => call(library.file, {}, { id }), id);
-  return <StateView q={q}>{(d) => <Record key={d.file.id} file={d.file} pages={d.pages} reload={q.reload} />}</StateView>;
+  return <StateView q={q}>{(d) => <Record key={d.file.id} file={d.file} pages={d.pages} steps={d.steps} reload={q.reload} />}</StateView>;
 }
 
 const SAY = /\[\?(.*?)\?\]/g;
 
-function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRow[]; reload: () => void }): ReactNode {
+function Record({
+  file,
+  pages,
+  steps,
+  reload,
+}: {
+  file: FileOut;
+  pages: readonly PageRow[];
+  steps: readonly DocPage[];
+  reload: () => void;
+}): ReactNode {
   const me = useMe();
   const level = useLevel();
   const toast = useToast();
@@ -66,6 +77,9 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
   const title = file.name.replace(/\.[a-z0-9]{2,5}$/i, '');
 
   const row = pages.find((p) => p.page === page) ?? null;
+  const step = steps.find((p) => p.page === page);
+  // words the run took from the file itself are machine-made until a person checks them
+  const machine = step?.source === 'file_text' && row !== null && row.state === 'draft';
   const readLines = postcard ? POSTCARD.lines.map((l) => l.text) : splitLines(row?.text ?? '').map((l) => l.text.replace(SAY, '$1'));
   const listen = useListen(readLines);
   // A tape or a film: where it is now, so the transcript can follow it, and a way to jump to a time.
@@ -167,6 +181,7 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
               {pages.every((p) => p.state === 'checked') ? 'Checked' : 'Words saved'}
             </Chip>
           ) : null}
+          {row !== null && !machine && !postcard ? <Chip icon="user">Typed by a person</Chip> : null}
           {mightBeAlive(file) ? (
             <Chip tone="amber" icon="eye">
               Might show someone alive
@@ -192,6 +207,7 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
                 : 'Drag the handle to compare the original card with the cleaned copy. Marked words are ones the reader was not sure about. The cleaned copy is a prepared example.'}
             </p>
           ) : null}
+          {step?.notCleaned ? <p className={s.hint}>Not cleaned: the original was used.</p> : null}
           {media === 'image' && after === null ? (
             <p className={s.hint}>Use the AI lab below to make a cleaned copy here, next to your original.</p>
           ) : null}
@@ -220,6 +236,12 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
               <>
                 {postcard ? <SampleReading speaking={listen.speaking} word={listen.word} /> : null}
                 {postcard ? <h3 className={s.sub}>Words saved for this file</h3> : null}
+                {machine ? (
+                  <p className={s.aiDraft} role="note">
+                    <b>AI draft, please check.</b> These words were taken by the machine from the text inside the file. Nobody has checked
+                    them yet.
+                  </p>
+                ) : null}
                 <WordsTab
                   file={file}
                   variant={variant}

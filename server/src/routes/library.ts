@@ -12,6 +12,8 @@ import type { Ctx, Routes } from '../router.ts';
 import { token } from '../crypto.ts';
 import { csv, docx, gedWithNote, MIME, pdf, picturePdf, plainText, readJpeg, type RecordDoc } from '../recordExport.ts';
 import { stripJpegExif } from '../sniff.ts';
+import { recall, remember, idemKey } from '../idempotency.ts';
+import { latestSteps, markExported, refreshJob } from '../pipeline.ts';
 import { fileVisible } from './features.ts';
 import { gedcomFor } from './people.ts';
 
@@ -36,7 +38,7 @@ export function loadFile(app: App, spaceId: string, id: string): FileRow {
   return f;
 }
 const PAGE_FEATURE = 37; // the reader: page text is what a reading (by hand or by the engine) produces
-const parsePage = (raw: string | undefined, max: number): number => {
+export const parsePage = (raw: string | undefined, max: number): number => {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1 || n > max) throw new HttpError(404, 'That page is not here.', 'not_found');
   return n;
@@ -100,7 +102,7 @@ export function libraryRoutes(r: Routes): void {
       'SELECT page,text,state,by,at FROM transcripts WHERE file_id=? ORDER BY page',
       f.id,
     );
-    return { file: toOut(f), pages: pages.map((x) => pageOut(c.app, x)) };
+    return { file: toOut(f), pages: pages.map((x) => pageOut(c.app, x)), steps: latestSteps(c.app, f.id) };
   });
 
   r.add(library.upload, { guard: { feature: 'n', action: 'run' }, raw: true }, async (c) => {
@@ -119,6 +121,17 @@ export function libraryRoutes(r: Routes): void {
     if (col && !c.app.db.one('SELECT 1 AS x FROM collections WHERE id=? AND space_id=?', col, c.spaceId))
       throw new HttpError(404, 'That collection is not here.', 'not_found');
     const guestCap = c.actor.kind === 'guest' ? limitFor(c.app, null, 'guest.files', 3) : null;
+    // the same upload sent again with the same Idempotency-Key gives back the first file instead of a second copy
+    const key = idemKey(c);
+    const print = `${decode(c.req.headers['x-file-name'])}|${c.req.headers['content-length'] ?? ''}|${col}`;
+    const before = key ? recall(c.app, c.spaceId, c.user.id, 'upload', key, print) : null;
+    const again = before
+      ? c.app.db.one<FileRow>("SELECT * FROM files WHERE id=? AND space_id=? AND status='active'", before, c.spaceId)
+      : undefined;
+    if (again) {
+      await new Promise((done) => c.req.on('end', done).on('error', done).resume());
+      return { file: toOut(again) };
+    }
     const row = await storeUpload(c.app, {
       req: c.req,
       spaceId: c.spaceId,
@@ -131,6 +144,7 @@ export function libraryRoutes(r: Routes): void {
       guestFileCap: guestCap,
       rid: c.rid,
     });
+    if (key) remember(c.app, c.spaceId, c.user.id, 'upload', key, print, row.id);
     return { file: toOut(row) };
   });
 
@@ -166,6 +180,8 @@ export function libraryRoutes(r: Routes): void {
         c.user.id,
         at,
       );
+      // whatever the run took from the file, the words are now a person's
+      app.db.run("UPDATE doc_pages SET source='person' WHERE file_id=? AND page=? AND source='file_text'", f.id, page);
       audit(app.db, {
         space: c.spaceId,
         actor: c.user.id,
@@ -191,6 +207,14 @@ export function libraryRoutes(r: Routes): void {
     if (!row) throw new HttpError(404, 'There is no text on that page yet.', 'not_found');
     if (row.by === c.user.id) throw new HttpError(403, 'A second person has to check this page.', 'self_approval');
     app.db.run("UPDATE transcripts SET state='checked' WHERE file_id=? AND page=?", f.id, page);
+    // a page waiting for a person in a run is approved by this check
+    for (const j of app.db.all<{ job_id: string }>(
+      "UPDATE doc_pages SET state='approved', reason='Checked and approved by a person.', updated=? WHERE file_id=? AND page=? AND state IN ('needs_review','ready') RETURNING job_id",
+      app.clock(),
+      f.id,
+      page,
+    ))
+      refreshJob(app, j.job_id);
     audit(app.db, {
       space: c.spaceId,
       actor: c.user.id,
@@ -308,6 +332,7 @@ export function libraryRoutes(r: Routes): void {
       people = g.people;
       leftOut = g.leftOut;
     }
+    markExported(app, c.spaceId, [f.id]);
     audit(app.db, {
       space: c.spaceId,
       actor: c.user.id,

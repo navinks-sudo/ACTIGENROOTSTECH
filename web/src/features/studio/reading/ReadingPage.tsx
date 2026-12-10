@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Out } from '../../../../../shared/api.ts';
 import { library } from '../../../../../shared/contract/library.ts';
+import { studio } from '../../../../../shared/contract/studio.ts';
+import { PageChip } from '../batches/PageChip.tsx';
 import { ApiError, call } from '../../../api.ts';
 import { navigate } from '../../../router.tsx';
 import { Button } from '../../../ui/Button.tsx';
@@ -26,7 +28,7 @@ export function ReadingPage({ params }: { params: StudioParams }): ReactNode {
   return (
     <div className={kit.page}>
       <Status q={q} rows={6}>
-        {(d) => <Reader file={d.file} pages={d.pages} reload={q.reload} />}
+        {(d) => <Reader file={d.file} pages={d.pages} steps={d.steps} reload={q.reload} />}
       </Status>
     </div>
   );
@@ -35,10 +37,12 @@ export function ReadingPage({ params }: { params: StudioParams }): ReactNode {
 function Reader({
   file,
   pages,
+  steps,
   reload,
 }: {
   file: Out<typeof library.file>['file'];
   pages: Out<typeof library.file>['pages'];
+  steps: Out<typeof library.file>['steps'];
   reload: () => void;
 }): ReactNode {
   useCrumb(file.name);
@@ -47,6 +51,8 @@ function Reader({
   const total = Math.max(file.pages, pages.length, 1);
   const [page, setPage] = useState(1);
   const row = pages.find((p) => p.page === page);
+  const step = steps.find((p) => p.page === page);
+  const mayRun = level(152) === 'Full' || level(152) === 'Limited';
   const [text, setText] = useState(row?.text ?? '');
   const [busy, setBusy] = useState<'idle' | 'loading' | 'success'>('idle');
   const [problem, setProblem] = useState('');
@@ -84,6 +90,20 @@ function Reader({
                 items={Array.from({ length: Math.min(total, 12) }, (_x, i) => ({ id: String(i + 1), label: `Page ${i + 1}` }))}
               />
             ) : null}
+            {mayRun ? (
+              <Button
+                variant="ghost"
+                icon="play"
+                onClick={() =>
+                  void run(async () => {
+                    const r = await call(studio.startRun, { fileIds: [file.id] });
+                    navigate(`/studio/batches/${r.batch.id}`);
+                  })
+                }
+              >
+                {steps.length > 0 ? 'Run the pages again' : 'Run the pages'}
+              </Button>
+            ) : null}
             <Button variant="ghost" icon="flag" onClick={() => navigate(`/studio/files/${file.id}/checks`)}>
               Reading checks
             </Button>
@@ -91,7 +111,28 @@ function Reader({
         }
       />
       <div className={styles.split}>
-        <Panel title="Page">
+        <Panel title="Page" aside={step ? <PageChip state={step.state} /> : <Chip>Not run yet</Chip>}>
+          <dl className={styles.facts}>
+            <div>
+              <dt>Where it stands</dt>
+              <dd>{step ? step.reason || 'No problems.' : 'This page has not been through a run.'}</dd>
+            </div>
+            {step && step.ruleFailures.length > 0 ? (
+              <div>
+                <dt>Project rules not met</dt>
+                <dd>{step.ruleFailures.join(', ')}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt>How sure</dt>
+              <dd>Not connected. No reading engine says how sure it is.</dd>
+            </div>
+            <div>
+              <dt>Model and version</dt>
+              <dd>Not connected. No model read this page.</dd>
+            </div>
+          </dl>
+          {step?.notCleaned ? <p className={styles.flag}>Not cleaned: the original was used.</p> : null}
           {shows ? (
             <img className={styles.page} src={`/api/files/${file.id}/content?inline=1`} alt={`Page ${page} of ${file.name}`} />
           ) : (
