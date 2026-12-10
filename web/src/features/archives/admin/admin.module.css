@@ -292,3 +292,30 @@ select.pillSelect:focus-visible,
   font-weight: 600;
   font-size: 14px;
 }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stat {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surf);
+  box-shadow: var(--sh1);
+}
+.big {
+  font-size: 28px;
+  line-height: 1.1;
+}
+@media (max-width: 900px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

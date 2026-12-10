@@ -31,6 +31,9 @@ const SharingPage = lazy(() => import('./features/archives/admin/SharingPage.tsx
 const SessionsPage = lazy(() => import('./features/archives/admin/SessionsPage.tsx').then((m) => ({ default: m.SessionsPage })));
 const KeysPage = lazy(() => import('./features/archives/admin/KeysPage.tsx').then((m) => ({ default: m.KeysPage })));
 const ExportGatePage = lazy(() => import('./features/archives/admin/ExportGatePage.tsx').then((m) => ({ default: m.ExportGatePage })));
+const SupportPage = lazy(() => import('./features/archives/admin/SupportPage.tsx').then((m) => ({ default: m.SupportPage })));
+const PrivacyPage = lazy(() => import('./features/archives/admin/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })));
+const CreditsPage = lazy(() => import('./features/archives/admin/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
 const ComparePage = lazy(() => import('./features/archives/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
@@ -38,10 +41,7 @@ const A = {
   members: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.MembersPage }))),
   requests: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RequestsPage }))),
   audit: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.AuditPage }))),
-  support: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.SupportPage }))),
-  privacy: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.PrivacyRulesPage }))),
   who: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.WhoCanLookPage }))),
-  credits: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.CreditsPage }))),
 };
 
 function Routes(): ReactNode {
@@ -62,7 +62,7 @@ function Routes(): ReactNode {
   if (path === '/admin/access-rules') return <AccessRulesPage />;
   if ((m = at('/studio/collections/:id/compare'))) return <ComparePage id={m.id ?? ''} />;
   if ((m = at('/studio/collections/:id'))) return <CollectionPage id={m.id ?? ''} />;
-  if (path === '/admin/credits-by-role') return <A.credits />;
+  if (path === '/admin/credits-by-role') return <CreditsPage />;
   if (path === '/admin/roles') return <RolesPage />;
   if (path === '/admin/roles/new') return <CustomRolePage />;
   if (path === '/admin/users/invite') return <PeoplePage />;
@@ -74,8 +74,8 @@ function Routes(): ReactNode {
   if (path === '/admin/sessions') return <SessionsPage />;
   if (path === '/admin/api-keys') return <KeysPage />;
   if (path === '/admin/export-gate') return <ExportGatePage />;
-  if (path === '/admin/support-access') return <A.support />;
-  if (path === '/admin/privacy-rules') return <A.privacy />;
+  if (path === '/admin/support-access') return <SupportPage />;
+  if (path === '/admin/privacy-rules') return <PrivacyPage />;
   if (path === '/admin/who-can-look') return <A.who />;
   for (const [pattern, id, shell] of BOARD_ROUTES) if (shell === 'side' && at(pattern)) return <BoardPage id={id} />;
   if ((m = at('/boards/:id')) && /^S\d{1,2}-\d{2}$/.test(m.id ?? '')) return <BoardPage id={m.id ?? ''} />;

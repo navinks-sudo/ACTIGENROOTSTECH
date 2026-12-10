@@ -99,6 +99,7 @@ class Session {
     }
   }
   async signIn(email: string): Promise<void> {
+    await this.b.goto('about:blank'); // leave the old page first, so it cannot ask the server after its session is cleared
     await this.b.clearSite();
     await this.b.goto(`${base}/signin`);
     await this.b.until("document.querySelector('input[type=password]')", 'sign-in form');
@@ -152,6 +153,9 @@ const SCREENS: Screen[] = [
   { id: 'S10-09', as: RUTH, open: viaMenu('/admin/sessions') },
   { id: 'S10-10', as: RUTH, open: viaMenu('/admin/api-keys') },
   { id: 'S10-11', as: RUTH, open: viaMenu('/admin/export-gate') },
+  { id: 'S10-12', as: RUTH, open: viaMenu('/admin/support-access') },
+  { id: 'S10-13', as: RUTH, open: viaMenu('/admin/privacy-rules') },
+  { id: 'S10-17', as: RUTH, open: viaMenu('/admin/credits-by-role') },
   { id: 'reading-room', as: GRACE, open: viaMenu('/studio/reading-room') },
   { id: 'access-rules', as: RUTH, open: viaMenu('/admin/access-rules') },
 ];
@@ -379,6 +383,45 @@ async function adminWalk(s: Session): Promise<void> {
   await b.click('Only the Admin may take data out');
   await b.until("document.querySelector('main').innerText.includes('Who may ask')", 'the gate to open again');
   record('S10-11: the gate switch opens it again and lists the roles', true);
+  await s.go('/admin/support-access');
+  await b.until("document.querySelector('#sup-who')", 'the support form');
+  const staffCount = await b.eval<number>("document.querySelector('#sup-who').options.length - 1");
+  if (staffCount > 0) {
+    await b.fill('Support person', await b.eval<string>("document.querySelector('#sup-who').options[1].value"));
+    await b.fill('Why', 'Checking an import for the owner');
+    await b.click('I agree that platform support may look at this archive');
+    await b.click('Open the pass');
+    await b.until(
+      "[...document.querySelectorAll('button')].some((x) => x.getAttribute('aria-label')?.startsWith('End the pass'))",
+      'the pass to be listed',
+    );
+    record('S10-12: a pass is opened with a reason and agreement, and listed', true);
+    await b.eval("[...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label')?.startsWith('End the pass')).click()");
+    await b.until("document.querySelector('main').innerText.includes('Ended')", 'the pass to end');
+    record('S10-12: the pass can be ended at once', true);
+  } else {
+    record(
+      'S10-12: no support person exists in the sample, so opening a pass was NOT run (page opens and says so)',
+      (await s.text()).includes('Support person'),
+    );
+  }
+  await s.go('/admin/privacy-rules');
+  await b.until("document.querySelector('main button[role=switch]')", 'the privacy switches');
+  await b.eval("document.querySelector('main button[role=switch]').click()");
+  await b.click('Save');
+  await b.until("document.body.innerText.includes('Privacy rules saved')", 'the privacy save');
+  record('S10-13: changing who living people are hidden from saves', true);
+  await b.eval("document.querySelector('main button[role=switch]').click()");
+  await b.click('Save');
+  await wait(800);
+  await s.go('/admin/credits-by-role');
+  await b.until('document.querySelector(\'input[aria-label^=\\"Monthly limit for\\"]\')', 'the monthly limits');
+  await b.eval(
+    "(() => { const el = document.querySelector('input[aria-label^=\\\"Monthly limit for\\\"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '40'); el.dispatchEvent(new Event('input', { bubbles: true })); })()",
+  );
+  await b.eval('document.querySelector(\'button[aria-label^=\\"Save the limit for\\"]\').click()');
+  await b.until("document.body.innerText.includes('Saved.')", 'the limit to save');
+  record('S10-17: a monthly limit is saved', true);
 }
 
 /** Real key presses only (no mouse): Tab, arrows, Enter. Then the reduced-motion setting. Changes one role rule: use a fresh sample database. */
