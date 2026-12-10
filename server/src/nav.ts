@@ -36,16 +36,16 @@ const AREA_LINKS = AREAS.map((area) => ({ key: `nav.${area}`, to: AREA_TO[area],
 
 /**
  * The pages of the Roots look that the Individual menu adds. A page shows only if the role may open at least one of its tools (the same rule as its screen).
- * Paths and tool numbers follow Agent R2's registry (web/src/features/roots/pages.ts). built: false = the screen is not in this build yet, so no link is shown (no dead links); set it to true when that page is merged.
+ * Paths and tool numbers follow Agent R2's registry (web/src/features/roots/pages.ts). built: false = the screen is not in this build yet, so no link is shown (no dead links). All seven pages are built since the Roots pages were merged.
  */
 const ROOTS_PAGES: { key: string; to: string; tools: number[]; group: 'main' | 'yours'; built: boolean }[] = [
   { key: 'nav.research', to: '/app/research', tools: [86, 88, 89, 90, 104, 105, 146], group: 'main', built: true },
-  { key: 'nav.profiles', to: '/app/profiles', tools: [71, 73, 74, 75, 90], group: 'main', built: false },
+  { key: 'nav.profiles', to: '/app/profiles', tools: [71, 73, 74, 75, 90], group: 'main', built: true },
   { key: 'nav.stories', to: '/app/stories', tools: [107, 108, 109, 110, 116, 117, 118, 119], group: 'main', built: true },
   { key: 'nav.memoryfun', to: '/app/memory-fun', tools: [121, 122, 123, 124, 125, 126, 150], group: 'main', built: true },
-  { key: 'nav.lens', to: '/app/time-lens', tools: [127, 128, 129, 130, 131, 132], group: 'main', built: false },
-  { key: 'nav.capture', to: '/app/phone-capture', tools: [2, 3, 6, 9], group: 'yours', built: false },
-  { key: 'nav.connect', to: '/app/connect', tools: [137, 142, 151, 160], group: 'yours', built: false },
+  { key: 'nav.lens', to: '/app/time-lens', tools: [127, 128, 129, 130, 131, 132], group: 'main', built: true },
+  { key: 'nav.capture', to: '/app/phone-capture', tools: [2, 3, 6, 9], group: 'yours', built: true },
+  { key: 'nav.connect', to: '/app/connect', tools: [137, 142, 151, 160], group: 'yours', built: true },
 ];
 
 /** The individual-account menus exactly as the canvas draws them (S10-16). Each item still appears only if the same request would be allowed. */

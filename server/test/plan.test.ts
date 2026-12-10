@@ -87,12 +87,10 @@ describe('sample plan: Features page and Plan page data', () => {
     const o = await menu(h, owner);
     assert.ok(o.includes('/app/features') && o.includes('/app/plan'));
     assert.ok(
-      ['/app/research', '/app/stories', '/app/memory-fun'].every((p) => o.includes(p)),
+      ['/app/research', '/app/stories', '/app/memory-fun', '/app/profiles', '/app/time-lens', '/app/phone-capture', '/app/connect'].every(
+        (p) => o.includes(p),
+      ),
       'the pages that exist are listed',
-    );
-    assert.ok(
-      ['/app/profiles', '/app/time-lens', '/app/phone-capture', '/app/connect'].every((p) => !o.includes(p)),
-      'pages not built yet are not linked',
     );
     const m = await menu(h, member);
     assert.ok(m.includes('/app/features') && !m.includes('/app/plan'));
