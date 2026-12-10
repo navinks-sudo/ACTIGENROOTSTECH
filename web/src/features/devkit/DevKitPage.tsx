@@ -4,6 +4,7 @@ import { ToggleButton } from '../../ui/Button.tsx';
 import { CollectionSection } from './CollectionSection.tsx';
 import { ButtonsSection } from './ButtonsSection.tsx';
 import { ChartsSection } from './ChartsSection.tsx';
+import { PartsSection } from './PartsSection.tsx';
 import { MediaSection } from './MediaSection.tsx';
 import { MotionSection } from './MotionSection.tsx';
 import { SurfacesSection } from './SurfacesSection.tsx';
@@ -16,6 +17,7 @@ const NAV = [
   ['views', 'Grid, thumbnails, table'],
   ['motion', 'Motion'],
   ['media', 'Pictures, sound, tree'],
+  ['parts', 'Home parts, page tops'],
 ] as const;
 
 /** /dev/kit: every shared component in every state, for reviewers. It replaces Storybook. It is not served in production. */
@@ -51,6 +53,7 @@ export function DevKitPage(): ReactNode {
         <CollectionSection />
         <MotionSection />
         <MediaSection />
+        <PartsSection />
       </main>
     </MotionPreference>
   );

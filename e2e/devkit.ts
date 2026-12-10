@@ -20,7 +20,7 @@ const check = (name: string, ok: boolean, detail = ''): void => {
   if (!ok) failed++;
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `  -- ${detail}`}`);
 };
-const SECTIONS = ['buttons', 'surfaces', 'charts', 'views', 'motion', 'media'] as const;
+const SECTIONS = ['buttons', 'surfaces', 'charts', 'views', 'motion', 'media', 'parts'] as const;
 
 let server: ChildProcess | null = null;
 let b: Browser | null = null;
