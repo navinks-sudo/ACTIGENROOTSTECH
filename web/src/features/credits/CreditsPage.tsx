@@ -11,6 +11,7 @@ import { NotConnected } from '../../ui/NotConnected.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
 import { cssVars } from '../../ui/cssVars.ts';
 import styles from './Credits.module.css';
+import { SpentByKind } from './SpentByKind.tsx';
 
 type Summary = ReturnType<typeof credits.summary.out.parse>;
 type Entry = Summary['ledger'][number];
@@ -94,6 +95,7 @@ export function CreditsPage(): ReactNode {
                     </dl>
                   )}
                 </section>
+                <SpentByKind />
               </div>
               <div className={styles.side}>
                 <NotConnected title="Buying credits and changing plan: not connected">

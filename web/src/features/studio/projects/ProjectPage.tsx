@@ -107,7 +107,7 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
               {shown === 'members' ? (
                 <MembersPanel projectId={id} projectName={p.name} people={o.people} />
               ) : shown === 'exports' ? (
-                <ExportsPanel name={p.name} />
+                <ExportsPanel id={id} name={p.name} />
               ) : shown === 'config' ? (
                 <Panel title="Configuration" aside={<Chip>Settings for this project</Chip>}>
                   <EnginesPanel collectionId={id} pages={p.pages} compareHref={`/studio/projects/${id}/compare`} />

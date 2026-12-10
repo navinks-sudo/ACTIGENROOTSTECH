@@ -179,7 +179,8 @@ export function Invite({ token }: { token: string }): ReactNode {
 }
 export function Guest(): ReactNode {
   const { refresh } = useSession();
-  const [code, setCode] = useState('');
+  // A pass link carries the code after the #, so it never reaches a server log.
+  const [code, setCode] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('code') ?? '');
   const f = useForm();
   const go = f.run(async () => {
     await call(auth.guestJoin, { code });

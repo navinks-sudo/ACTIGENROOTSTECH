@@ -43,6 +43,7 @@ const merge = lazy(() => import('./research/MergePage.tsx').then((m) => ({ defau
 const proof = lazy(() => import('./research/ProofPage.tsx').then((m) => ({ default: m.ProofPage })));
 const researchList = lazy(() => import('./research/ResearchListPage.tsx').then((m) => ({ default: m.ResearchListPage })));
 const researchProject = lazy(() => import('./research/ProjectPage.tsx').then((m) => ({ default: m.ProjectPage })));
+const help = lazy(() => import('./help/StudioHelp.tsx').then((m) => ({ default: m.StudioHelp })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -65,6 +66,7 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/intake', board: 'S5-32', Page: intake },
   { pattern: '/studio/review', board: 'S5-10', Page: review },
   { pattern: '/studio/workflows', board: 'S5-11', Page: workflows },
+  { pattern: '/studio/help', board: 'none', Page: help },
   { pattern: '/studio/files/:id/checks', board: 'S5-33', Page: checks },
   { pattern: '/studio/files/:id/read', board: 'S5-08', Page: reading },
   { pattern: '/studio/files/:id/edit', board: 'S5-04', Page: editor('PageSlider') },

@@ -173,6 +173,10 @@ const M = 56;
 /** One paragraph as lines that fit the page width. `before` is the space above the first line. */
 export const wrapRows = (text: string, size: number, bold: boolean, before: number): Row[] =>
   wrap(text, size, bold, PAGE_W - 2 * M).map((t, i) => ({ text: t, size, bold, before: i === 0 ? before : 0 }));
+/** Adds one paragraph to `rows` as wrapped lines (the typed-pages export uses this). */
+export function addRows(rows: Row[], text: string, size: number, bold: boolean, before: number): void {
+  rows.push(...wrapRows(text, size, bold, before));
+}
 export function pdf(d: RecordDoc): Buffer {
   const rows: Row[] = [];
   const add = (text: string, size: number, bold: boolean, before: number): void => void rows.push(...wrapRows(text, size, bold, before));

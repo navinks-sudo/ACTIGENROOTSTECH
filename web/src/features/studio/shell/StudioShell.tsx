@@ -166,6 +166,9 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
                   {me.roleLabel} · {me.spaceName}
                 </span>
               </p>
+              <Link to="/studio/help" className={styles.menuItem} role="menuitem">
+                Help
+              </Link>
               <Link to="/app/settings" className={styles.menuItem} role="menuitem">
                 Settings
               </Link>

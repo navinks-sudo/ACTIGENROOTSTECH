@@ -23,6 +23,7 @@ const runs = [
   'roots-pages.ts',
   'record.ts',
   'capture.ts',
+  'studio2.ts',
 ];
 const failed = runs.filter(
   (f) => spawnSync(process.execPath, [`e2e/${f}`], { cwd: root, stdio: 'inherit', env: process.env }).status !== 0,

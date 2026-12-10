@@ -131,4 +131,12 @@ CREATE TABLE research_notes(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERE
 CREATE INDEX research_notes_project ON research_notes(project_id, at);
 CREATE TABLE research_places(project_id TEXT NOT NULL REFERENCES research_projects(id) ON DELETE CASCADE, old_name TEXT NOT NULL, current_name TEXT NOT NULL, PRIMARY KEY(project_id, old_name));
 `,
+  // Studio, second pass: who a review item was given to, saved workflows, and who made each guest pass.
+  `
+CREATE TABLE review_assignments(space_id TEXT NOT NULL REFERENCES spaces(id), kind TEXT NOT NULL CHECK(kind IN ('result','page')), item_id TEXT NOT NULL, assignee TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, assigned_by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(space_id, kind, item_id));
+CREATE INDEX review_assignments_user ON review_assignments(assignee);
+CREATE TABLE workflows(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), name TEXT NOT NULL, steps TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, UNIQUE(space_id, name));
+ALTER TABLE passes ADD COLUMN created_by TEXT;
+ALTER TABLE passes ADD COLUMN created TEXT;
+`,
 ];

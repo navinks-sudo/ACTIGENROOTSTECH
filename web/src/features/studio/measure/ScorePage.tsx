@@ -2,11 +2,13 @@ import { useState, type ReactNode } from 'react';
 import type { Out } from '../../../../../shared/api.ts';
 import { features } from '../../../../../shared/contract/features.ts';
 import { library } from '../../../../../shared/contract/library.ts';
+import { studio2 } from '../../../../../shared/contract/studio2.ts';
 import { ApiError, call } from '../../../api.ts';
+import { navigate } from '../../../router.tsx';
 import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
-import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
+import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from '../../../ui/index.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Legend, TAG_TONE } from '../catalogue/Legend.tsx';
 import { useCrumb, useDarkShell, useStudio } from '../context.tsx';
@@ -17,6 +19,7 @@ import { Closed } from '../kit/Closed.tsx';
 import { NotConnected } from '../kit/NotConnected.tsx';
 import { Status } from '../kit/Status.tsx';
 import type { StudioParams } from '../routes.ts';
+import { newStep, newStepId } from '../workflows/steps.ts';
 import { AUTOTUNE, RESTORE_TOOLS, SAMPLE_TOOL } from './data.ts';
 import kit from '../kit/kit.module.css';
 import styles from './measure.module.css';
@@ -48,6 +51,11 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
   const cat = useResource(() => call(features.list, {}), 'score-catalogue');
   const [mode, setMode] = useState<Mode>('slider');
   const [said, setSaid] = useState('');
+  const [naming, setNaming] = useState(false);
+  const [wfName, setWfName] = useState('');
+  const [wfBusy, setWfBusy] = useState(false);
+  const [wfSaid, setWfSaid] = useState('');
+  const mayFlow = me.platform['approvals.configure'] === 'Full';
   const picture = file.mime.startsWith('image/') ? `/api/files/${file.id}/content?inline=1` : null;
   const rows = (cat.data?.features ?? []).filter((f) => RESTORE_TOOLS.includes(f.no) && f.level !== 'Hidden');
   const later = rows.filter((r) => r.tag === 'Later').length;
@@ -65,6 +73,25 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
     } catch (e) {
       setSaid(say(e));
     }
+  };
+  // The tools of this page, in order, become a workflow: Upload, one Restoration step for each tool, then Review.
+  const saveFlow = async (): Promise<void> => {
+    setWfBusy(true);
+    setWfSaid('');
+    try {
+      await call(studio2.addWorkflow, {
+        name: wfName.trim(),
+        steps: [
+          newStep('upload'),
+          ...rows.filter((r) => r.tag !== 'Later').map((r) => ({ ...newStep('restore'), id: newStepId(), note: r.name.slice(0, 120) })),
+          newStep('review'),
+        ],
+      });
+      navigate('/studio/workflows');
+    } catch (e) {
+      setWfSaid(say(e));
+    }
+    setWfBusy(false);
   };
   const columns: Column<(typeof rows)[number]>[] = [
     { id: 'no', header: 'No.', sortValue: (r) => r.no, cell: (r) => <span className={styles.no}>{r.no}</span> },
@@ -116,7 +143,18 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
         </div>
         <div className={styles.headEnd}>
           {sample ? <Chip tone="amber">All numbers are samples</Chip> : null}
-          <Button variant="ghost" size="sm" icon="flow" disabled title="Saving a set of steps as a workflow is not built yet.">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon="flow"
+            disabled={!mayFlow || rows.length === 0}
+            title={mayFlow ? undefined : 'Only an Admin can save a workflow.'}
+            onClick={() => {
+              setWfName(`Restoration for ${file.name}`.slice(0, 80));
+              setWfSaid('');
+              setNaming(true);
+            }}
+          >
             Save as workflow
           </Button>
         </div>
@@ -272,6 +310,32 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
           ? 'Pictures are public-domain samples; the second picture is made on screen to show the idea.'
           : 'The original is never changed. Numbers appear here when a restoring engine has run.'}
       </p>
+      <Dialog
+        open={naming}
+        onClose={() => setNaming(false)}
+        title="Save these steps as a workflow"
+        note="It starts with Upload, has one Restoration step for each tool above that is built, and ends with Review. You can change it on the Workflows page."
+        buttons={
+          <>
+            <Button variant="ghost" onClick={() => setNaming(false)}>
+              Cancel
+            </Button>
+            <Button state={wfBusy ? 'loading' : 'idle'} disabled={!wfName.trim()} onClick={() => void saveFlow()}>
+              Save workflow
+            </Button>
+          </>
+        }
+      >
+        <label className={kit.mutInline} htmlFor="wf-save-name">
+          Name of the workflow
+        </label>
+        <input id="wf-save-name" className={kit.select} value={wfName} maxLength={80} onChange={(e) => setWfName(e.target.value)} />
+        {wfSaid ? (
+          <p className={kit.problemText} role="alert">
+            {wfSaid}
+          </p>
+        ) : null}
+      </Dialog>
     </>
   );
 }

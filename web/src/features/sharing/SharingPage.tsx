@@ -12,8 +12,8 @@ import { Chip } from '../../ui/Chip.tsx';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon, type IconName } from '../../ui/Icon.tsx';
-import { NotConnected } from '../../ui/NotConnected.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
+import { GuestPassCard } from './GuestPassCard.tsx';
 import styles from './Sharing.module.css';
 
 type ShareOut = z.infer<typeof people.shares.out>['shares'][number];
@@ -340,9 +340,7 @@ export function SharingPage(): ReactNode {
               <p>Nothing yet. Making or stopping a link shows here.</p>
             )}
           </section>
-          <NotConnected title="Guest pass: not connected">
-            A pass for a visitor at an event or a library desk is not built yet. Family links and public pages work now.
-          </NotConnected>
+          <GuestPassCard />
         </aside>
       </div>
     </div>
