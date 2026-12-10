@@ -12,6 +12,9 @@ interface StudioValue {
   ready: boolean;
   crumb: string;
   setCrumb: (c: string) => void;
+  /** The editing screens (restoring, audio, film) are drawn dark; the shell follows. */
+  dark: boolean;
+  setDark: (d: boolean) => void;
 }
 const Ctx = createContext<StudioValue | null>(null);
 
@@ -19,10 +22,11 @@ export function StudioProvider({ children }: { children: ReactNode }): ReactNode
   const me = useMe();
   const list = useResource(() => call(features.list, {}), `studio-levels-${me.id}-${me.spaceId ?? ''}`);
   const [crumb, setCrumb] = useState('');
+  const [dark, setDark] = useState(false);
   const value = useMemo<StudioValue>(() => {
     const byNo = new Map(list.data?.features.map((f) => [f.no, f.level]) ?? []);
-    return { level: (n) => byNo.get(n) ?? 'Hidden', ready: list.status === 'ready', crumb, setCrumb };
-  }, [list.data, list.status, crumb]);
+    return { level: (n) => byNo.get(n) ?? 'Hidden', ready: list.status === 'ready', crumb, setCrumb, dark, setDark };
+  }, [list.data, list.status, crumb, dark]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -38,4 +42,12 @@ export function useCrumb(text: string): void {
     setCrumb(text);
     return () => setCrumb('');
   }, [text, setCrumb]);
+}
+/** An editing screen asks for the dark frame (top bar and rail too) while it is open. */
+export function useDarkShell(): void {
+  const { setDark } = useStudio();
+  useEffect(() => {
+    setDark(true);
+    return () => setDark(false);
+  }, [setDark]);
 }

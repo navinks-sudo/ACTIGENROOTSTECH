@@ -125,6 +125,33 @@ async function enginesFlow(b: Browser, role: StudioRole, report: Report): Promis
   await b.until("document.querySelector('input[role=switch]')", 'the settings again');
 }
 
+/** The page editor: the three views are one screen, nothing is faked while no engine is connected, and a re-run is recorded as a request. */
+async function editorFlow(b: Browser, role: StudioRole, report: Report, view: number): Promise<void> {
+  const text = await b.text();
+  if (/not open to you/.test(text)) return;
+  const names = await b.eval<string[]>("[...document.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim())");
+  report('has Slider, Side by side and History', names.join(',') === 'Slider,Side by side,History', names.join(','));
+  report('is drawn in the dark frame', await b.eval<boolean>("document.querySelector('main').closest('.dark') !== null"));
+  report('says the enhanced copy is not connected', /not connected/i.test(text) || /Sample/.test(text));
+  if (view === 0) {
+    const zoom = await b.eval<boolean>("[...document.querySelectorAll('[role=group][aria-label=Zoom] button')].length === 3");
+    report('has Fit, 100% and 200%', zoom);
+    report(
+      'Accept and Reject are off while there is nothing to accept',
+      await b.eval<boolean>(
+        "[...document.querySelectorAll('button')].filter((x) => ['Accept', 'Reject'].includes(x.textContent.trim())).every((x) => x.disabled)",
+      ),
+    );
+  }
+  if (view === 2 && role === 'Admin') {
+    const before = await b.eval<number>("document.querySelectorAll('ol li').length");
+    await b.click('Re-run with new settings');
+    await b.until("document.querySelector('[role=status]')?.textContent.includes('request') ?? false", 'the request to be saved');
+    await b.until(`document.querySelectorAll('ol li').length > ${before}`, 'the request to appear in the versions');
+    report('a re-run is saved as a request and listed in the versions', true);
+  }
+}
+
 export const STUDIO_CASES: StudioCase[] = [
   {
     board: 'S5-01',
@@ -251,6 +278,87 @@ export const STUDIO_CASES: StudioCase[] = [
     roles: ALL,
     feature: 156,
     check: (b, role, report) => viewsFlow(b, role, report, 'S5-32', 'studio-intake', 'Ways files come in'),
+  },
+  ...(['S5-04', 'S5-05', 'S5-06'] as const).map((board, i): StudioCase => ({
+    board,
+    path: `/studio/files/{file}/edit${['', '/side-by-side', '/history'][i] ?? ''}`,
+    roles: ALL,
+    feature: 14,
+    check: (b, role, report) => editorFlow(b, role, report, i),
+  })),
+  {
+    board: 'S5-34',
+    path: '/studio/claims',
+    roles: ALL,
+    feature: 156,
+    check: async (b, role, report) => {
+      await viewsFlow(b, role, report, 'S5-34', 'studio-claims', 'Claims by feature');
+      report(
+        'says no claim exists without an engine, or labels the samples',
+        /(Claims: not connected|All numbers are samples)/.test(await b.text()),
+      );
+    },
+  },
+  {
+    board: 'S5-35',
+    path: '/studio/rules',
+    roles: ['Admin', 'Operator'],
+    deniedFor: ['Operator'],
+    check: async (b, role, report) => {
+      if (role !== 'Admin') return;
+      const sw = await b.eval<number>("document.querySelectorAll('button[role=switch]').length");
+      report('has the switches', sw >= 10, String(sw));
+      report(
+        'locked rows cannot be moved',
+        await b.eval<boolean>("[...document.querySelectorAll('button[role=switch]')].some((x) => x.disabled)"),
+      );
+      await b.eval("[...document.querySelectorAll('button[role=switch]:not(:disabled)')][0].click()");
+      await b.until(
+        "[...document.querySelectorAll('button')].some((x) => x.textContent.startsWith('Save rules (1)') && !x.disabled)",
+        'the Save rules button to count one change',
+      );
+      await b.eval("[...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Save rules (1)')).click()");
+      await b.until(
+        "[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Save rules' && x.disabled)",
+        'the rule to be saved',
+      );
+      report('a changed switch is saved', true);
+    },
+  },
+  {
+    board: 'S5-30',
+    path: '/studio/files/{file}/restoration',
+    roles: ALL,
+    feature: 14,
+    check: async (b, role, report) => {
+      const text = await b.text();
+      if (/not open to you/.test(text)) return;
+      report('says plainly what is sample or not connected', /(All numbers are samples|Auto-tune: not connected)/.test(text));
+      report(
+        'lists the restoration tools with their state',
+        /Stain and yellowing removal/.test(text) && /(Ready|Preview|Later)/.test(text),
+      );
+      if (role === 'Admin') {
+        const on = await b.eval<boolean>(
+          "[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Run' && !x.disabled)",
+        );
+        report('a tool that is built has a Run button', on);
+      }
+    },
+  },
+  {
+    board: 'S5-31',
+    path: '/studio/files/{tape}/measurements',
+    roles: ALL,
+    feature: 21,
+    check: async (b, _role, report) => {
+      const text = await b.text();
+      if (/not open to you/.test(text)) return;
+      report(
+        'shows the four repair tools',
+        /Speed & pitch fix/.test(text) && /Damage map/.test(text) && /Crackle & dropout repair/.test(text) && /Sharper film/.test(text),
+      );
+    },
   },
   // every "-studio" page (S12), then each role view (S13) walked by the Admin and by the role it shows
   ...Object.keys(S12).map((n): StudioCase => ({

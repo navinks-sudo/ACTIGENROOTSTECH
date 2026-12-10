@@ -373,6 +373,7 @@ export async function seedSample(app: App, assets: string, password: string, gue
   await mk(org, 'Checker', 'Priya Nair', 'priya.nair@harbourlane.example.test');
   await mk(org, 'Viewer', 'Tom Whitfield', 'tom.whitfield@harbourlane.example.test');
   const cols = new Map<string, string>();
+  const archiveFiles = new Map<string, string>();
   for (const a of ARCHIVE) {
     if (!cols.has(a.col)) {
       const cid = newId();
@@ -381,16 +382,59 @@ export async function seedSample(app: App, assets: string, password: string, gue
     }
     const src = join(assets, a.file);
     if (existsSync(src))
-      addSampleFile(app, {
-        spaceId: org,
-        userId: helen,
-        src,
-        name: a.as,
-        collectionId: cols.get(a.col) ?? null,
-        living: 'no',
-        note: 'Sample',
-      });
+      archiveFiles.set(
+        a.file,
+        addSampleFile(app, {
+          spaceId: org,
+          userId: helen,
+          src,
+          name: a.as,
+          collectionId: cols.get(a.col) ?? null,
+          living: 'no',
+          note: 'Sample',
+        }),
+      );
   }
+  // A few made-up people (the Marlow family; nobody real) so the People screen has rows from the first sign-in. They are tree entries,
+  // not sign-ins, so there is no password for them. One birth year is given twice on purpose, so the evidence screens have a conflict to show.
+  const marlow = (name: string, born: string, died: string): string => {
+    const id = newId();
+    app.db.run(
+      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,sample,created) VALUES(?,?,?,?,?,?,0,1,?)',
+      id,
+      org,
+      name,
+      born,
+      died,
+      died ? 1 : 0,
+      now(),
+    );
+    return id;
+  };
+  const edith = marlow('Edith Marlow', '1881', '1949');
+  const arthur = marlow('Arthur Marlow', '1879', '1951');
+  const ruth = marlow('Ruth Marlow', '1920', '');
+  const tie = (from: string, to: string, kind: 'parent' | 'partner'): void =>
+    void app.db.run("INSERT INTO links(id,space_id,from_id,to_id,kind,state) VALUES(?,?,?,?,?,'confirmed')", newId(), org, from, to, kind);
+  tie(arthur, edith, 'partner');
+  tie(arthur, ruth, 'parent');
+  tie(edith, ruth, 'parent');
+  const fact = (person: string, year: number, title: string, place: string, file: string | undefined): void =>
+    void app.db.run(
+      'INSERT INTO events(id,space_id,person_id,year,title,place,file_id) VALUES(?,?,?,?,?,?,?)',
+      newId(),
+      org,
+      person,
+      year,
+      title,
+      place,
+      file ? (archiveFiles.get(file) ?? null) : null,
+    );
+  fact(edith, 1881, 'Born', 'Boston', 'census.webp');
+  fact(edith, 1882, 'Born', 'Boston', 'postcard.webp');
+  fact(edith, 1905, 'Married', 'Boston', undefined);
+  fact(arthur, 1905, 'Married', 'Boston', undefined);
+  app.db.run('INSERT INTO spellings(person_id,space_id,variant) VALUES(?,?,?)', edith, org, 'Edyth Marlowe');
 
   // A family (the "individual" style).
   const fam = createSpace(app, { name: 'Walsh family (Sample)', accountType: 'individual', sample: true, credits: 186 });

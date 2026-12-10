@@ -116,16 +116,21 @@ export function ReviewPage(): ReactNode {
                 title="Review queue"
                 sub={`${sorted.length} ${sorted.length === 1 ? 'thing waits' : 'things wait'} for a person. The one waiting longest is first.`}
                 actions={
-                  <Tabs
-                    label="Show"
-                    idBase="review"
-                    value={tab}
-                    onChange={setTab}
-                    items={[
-                      { id: 'all', label: `All (${sorted.length})` },
-                      { id: 'mine', label: `Asked of me (${mine.length})` },
-                    ]}
-                  />
+                  <>
+                    <Link to="/studio/claims" className={kit.link}>
+                      What the AI claims
+                    </Link>
+                    <Tabs
+                      label="Show"
+                      idBase="review"
+                      value={tab}
+                      onChange={setTab}
+                      items={[
+                        { id: 'all', label: `All (${sorted.length})` },
+                        { id: 'mine', label: `Asked of me (${mine.length})` },
+                      ]}
+                    />
+                  </>
                 }
               />
               <Panel title="Waiting for a person">

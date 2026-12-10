@@ -28,6 +28,12 @@ const connections = lazy(() => import('./connections/ConnectionsPage.tsx').then(
 const intake = lazy(() => import('./intake/IntakePage.tsx').then((m) => ({ default: m.IntakePage })));
 const batch = lazy(() => import('./batches/BatchPage.tsx').then((m) => ({ default: m.BatchPage })));
 const checks = lazy(() => import('./checks/ChecksPage.tsx').then((m) => ({ default: m.ChecksPage })));
+const editor = (name: 'PageSlider' | 'PageSide' | 'PageHistory' | 'StoneSlider' | 'StoneSide' | 'StoneHistory') =>
+  lazy(() => import('./editor/pages.tsx').then((m) => ({ default: m[name] })));
+const claims = lazy(() => import('./catalogue/ClaimsPage.tsx').then((m) => ({ default: m.ClaimsPage })));
+const rules = lazy(() => import('./catalogue/RulesPage.tsx').then((m) => ({ default: m.RulesPage })));
+const score = lazy(() => import('./measure/ScorePage.tsx').then((m) => ({ default: m.ScorePage })));
+const measure = lazy(() => import('./measure/MeasurementsPage.tsx').then((m) => ({ default: m.MeasurementsPage })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -46,6 +52,16 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/workflows', board: 'S5-11', Page: workflows },
   { pattern: '/studio/files/:id/checks', board: 'S5-33', Page: checks },
   { pattern: '/studio/files/:id/read', board: 'S5-08', Page: reading },
+  { pattern: '/studio/files/:id/edit', board: 'S5-04', Page: editor('PageSlider') },
+  { pattern: '/studio/files/:id/edit/side-by-side', board: 'S5-05', Page: editor('PageSide') },
+  { pattern: '/studio/files/:id/edit/history', board: 'S5-06', Page: editor('PageHistory') },
+  { pattern: '/studio/stones/:id/edit', board: 'S5-19', Page: editor('StoneSlider') },
+  { pattern: '/studio/stones/:id/edit/side-by-side', board: 'S5-19', Page: editor('StoneSide') },
+  { pattern: '/studio/stones/:id/edit/history', board: 'S5-19', Page: editor('StoneHistory') },
+  { pattern: '/studio/files/:id/restoration', board: 'S5-30', Page: score },
+  { pattern: '/studio/files/:id/measurements', board: 'S5-31', Page: measure },
+  { pattern: '/studio/claims', board: 'S5-34', Page: claims },
+  { pattern: '/studio/rules', board: 'S5-35', Page: rules },
   { pattern: '/studio/tools/:n', board: 'S12', Page: tool },
   { pattern: '/studio/tools/:n/as/:role', board: 'S13', Page: toolAs },
 ];

@@ -3,7 +3,8 @@
 // everything, nothing wider than the window, enough contrast, no errors in the console, no refused calls) and saves a picture at 1440 and 390.
 // Run:  node --env-file=.local/env e2e/studio.ts [part of a board id or address]      (the app must be built first: npm run build)
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -109,8 +110,42 @@ function hiddenCells(): Set<string> {
   return out;
 }
 
+/** The newest file of one kind in the sample organisation. */
+function kindOf(db: DatabaseSync, kind: string): string {
+  const row = db
+    .prepare(
+      "SELECT f.id AS id FROM files f JOIN spaces s ON s.id=f.space_id WHERE s.account_type='enterprise' AND f.status='active' AND f.kind=? ORDER BY f.created DESC LIMIT 1",
+    )
+    .get(kind);
+  return typeof row?.id === 'string' ? row.id : '';
+}
+
+/** A short tape that really plays (a soft tone in bursts, 8 kHz, 16 bit), so the audio screen has a recording to show. */
+function toneBytes(seconds: number): Buffer {
+  const rate = 8000;
+  const n = rate * seconds;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0, 'ascii');
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write('WAVEfmt ', 8, 'ascii');
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36, 'ascii');
+  b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const burst = 0.25 + 0.75 * Math.abs(Math.sin((i / rate) * 2.1));
+    b.writeInt16LE(Math.round(Math.sin((i / rate) * 2 * Math.PI * 220) * 9000 * burst), 44 + i * 2);
+  }
+  return b;
+}
+
 /** The first project and file of the sample workspace, for addresses that need an id. */
-function firstIds(): { project: string; file: string } {
+function firstIds(): { project: string; file: string; tape: string; film: string; stone: string } {
   const db = new DatabaseSync(join(dataDir, 'actigen.db'));
   const text = (v: unknown): string => (typeof v === 'string' ? v : '');
   const out = {
@@ -126,6 +161,9 @@ function firstIds(): { project: string; file: string } {
         )
         .get()?.id,
     ),
+    tape: kindOf(db, 'tape'),
+    film: kindOf(db, 'film'),
+    stone: kindOf(db, 'photo'),
   };
   db.close();
   return out;
@@ -153,13 +191,52 @@ function addTestRows(): void {
   files.forEach((f, i) =>
     page.run(f, 1, space, 'Sample page text written for this test run.', i % 2 === 0 ? 'checked' : 'draft', helen, at),
   );
-  // three made-up people so the People page has rows to show (the sample organisation has none of its own)
-  const person = db.prepare(
-    'INSERT INTO people(id,space_id,name,born,died,deceased,minor,notes,sample,created) VALUES(?,?,?,?,?,?,?,?,1,?)',
+  // a tape and a film (a still frame stands in for it), both labelled sample, in their own project
+  const col = '00000000-0000-4000-8000-0000000000c1';
+  db.prepare('INSERT INTO collections(id,space_id,name,created) VALUES(?,?,?,?)').run(col, space, 'Oral history tapes', at);
+  const media = db.prepare(
+    'INSERT INTO files(id,space_id,collection_id,name,ext,mime,kind,size,sha256,uploaded_by,created,living,scan,pages,note,sample,status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)',
   );
-  person.run('00000000-0000-4000-8000-0000000000b1', space, 'Edith Marlow', '1881', '1949', 1, 0, '', at);
-  person.run('00000000-0000-4000-8000-0000000000b2', space, 'Arthur Marlow', '1879', '1951', 1, 0, '', at);
-  person.run('00000000-0000-4000-8000-0000000000b3', space, 'Ruth Marlow', '1920', '', 0, 0, '', at);
+  mkdirSync(join(dataDir, 'files', space), { recursive: true });
+  const put = (id: string, name: string, ext: string, mime: string, kind: string, bytes: Buffer, note: string): void => {
+    writeFileSync(join(dataDir, 'files', space, id), bytes);
+    media.run(
+      id,
+      space,
+      col,
+      name,
+      ext,
+      mime,
+      kind,
+      bytes.length,
+      createHash('sha256').update(bytes).digest('hex'),
+      helen,
+      at,
+      'no',
+      'not_scanned',
+      1,
+      note,
+      'active',
+    );
+  };
+  put(
+    '00000000-0000-4000-8000-0000000000d1',
+    'grandad_tape.wav',
+    'wav',
+    'audio/wav',
+    'tape',
+    toneBytes(6),
+    'Sample tape: a short tone stands in for the recording.',
+  );
+  put(
+    '00000000-0000-4000-8000-0000000000d2',
+    'reel_1946_a.webp',
+    'webp',
+    'image/webp',
+    'film',
+    readFileSync(join(assets, 'film_k0.webp')),
+    'Sample film: a still frame stands in for the film.',
+  );
   db.close();
 }
 
@@ -236,7 +313,13 @@ try {
     const landed = await b.eval<string>('location.pathname');
     check(`${role} lands in the Studio`, landed === '/studio/projects', landed);
     for (const c of cases.filter((x) => x.roles.includes(role))) {
-      const path = c.path.replace('{project}', ids.project).replace('{file}', ids.file).replace('{batch}', BATCH);
+      const path = c.path
+        .replace('{project}', ids.project)
+        .replace('{file}', ids.file)
+        .replace('{tape}', ids.tape)
+        .replace('{film}', ids.film)
+        .replace('{stone}', ids.stone)
+        .replace('{batch}', BATCH);
       const label = `${c.board} ${c.path} as ${role}`;
       const says = c.deniedFor?.includes(role) === true || (c.feature !== undefined && hidden.has(`${c.feature}:${role}`));
       b.seen.console.length = 0;

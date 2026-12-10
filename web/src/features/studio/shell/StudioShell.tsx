@@ -21,7 +21,7 @@ interface RailItem {
 export function StudioShell({ children }: { children: ReactNode }): ReactNode {
   const me = useMe();
   const { signOut } = useSession();
-  const { level, crumb } = useStudio();
+  const { level, crumb, dark } = useStudio();
   const { path } = useRoute();
   const [q, setQ] = useState('');
   const [menu, setMenu] = useState(false);
@@ -33,7 +33,7 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       label: 'Projects',
       icon: 'grid',
       to: '/studio/projects',
-      at: ['/studio/projects', '/studio/batches', '/studio/collections'],
+      at: ['/studio/projects', '/studio/batches', '/studio/collections', '/studio/stones'],
       show: open(level(156)),
     },
     // Add and capture: the way-in list, which has the button for the upload page that already works.
@@ -46,7 +46,14 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       at: ['/studio/files', '/studio/tools', '/studio/audio', '/studio/video'],
       show: open(level(16)),
     },
-    { id: 'review', label: 'Review queue', icon: 'flag', to: '/studio/review', at: ['/studio/review'], show: open(level(153)) },
+    {
+      id: 'review',
+      label: 'Review queue',
+      icon: 'flag',
+      to: '/studio/review',
+      at: ['/studio/review', '/studio/claims'],
+      show: open(level(153)),
+    },
     { id: 'reports', label: 'Reports', icon: 'bars', to: '/studio/reports', at: ['/studio/reports'], show: open(level(156)) },
     { id: 'people', label: 'People and faces', icon: 'face', to: '/studio/people', at: ['/studio/people'], show: open(level(76)) },
     {
@@ -70,7 +77,7 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       label: 'Admin',
       icon: 'cog',
       to: '/admin/roles',
-      at: ['/admin'],
+      at: ['/admin', '/studio/rules'],
       show: me.platform['roles.manage'] !== undefined && open(me.platform['roles.manage']),
     },
   ];
@@ -106,13 +113,13 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
     if (q.trim().length >= 2) navigate(`/app/search?q=${encodeURIComponent(q.trim())}`);
   };
   return (
-    <div className={styles.shell}>
+    <div className={cx(styles.shell, dark && 'dark')}>
       <a className={styles.skip} href="#studio-main">
         Skip to the page
       </a>
       <header className={styles.top}>
         <Link to="/studio/projects" className={styles.logo} aria-label="ACTIGEN Studio home">
-          <img src="/brand/actigen-logo.png" alt="ACTIGEN" />
+          <img src={dark ? '/brand/actigen-logo-reversed.png' : '/brand/actigen-logo.png'} alt="ACTIGEN" />
         </Link>
         <span className={styles.studio}>Studio</span>
         <span className={styles.ws}>

@@ -20,6 +20,10 @@
 .skip:focus {
   top: 8px;
 }
+/* in the dark frame the teal is light, so the words on it are dark */
+:global(.dark) .skip {
+  color: #0c1011;
+}
 .top {
   grid-column: 1 / 3;
   position: sticky;

@@ -138,7 +138,15 @@ export function ConnectionsPage(): ReactNode {
   );
   return (
     <div className={kit.page}>
-      <PageHeader title="Connections and brand" sub="Admin only. What this workspace is connected to, and what is not." />
+      <PageHeader
+        title="Connections and brand"
+        sub="Admin only. What this workspace is connected to, and what is not."
+        actions={
+          <Link to="/studio/rules" className={kit.link}>
+            Safety, privacy and sharing rules
+          </Link>
+        }
+      />
       <div className={layout.two}>
         <Panel title="Connect your systems">
           <ul className={layout.rows} aria-label="Systems">
