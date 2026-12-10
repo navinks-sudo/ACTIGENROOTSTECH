@@ -32,7 +32,7 @@ export interface Run {
 
 /** Runs `steps` against a private copy of the app, signed in as `email` (a sample person), and exits 0 only when every check passed. */
 export async function scenario(opts: { name: string; port: number; email: string }, steps: (run: Run) => Promise<void>): Promise<never> {
-  const shots = resolve(root, '..', 'evidence', 'screens', 'individual');
+  const shots = process.env.ACTIGEN_SHOTS ?? resolve(root, '..', 'evidence', 'screens', 'individual');
   const port = Number(process.env.E2E_PORT) || opts.port;
   const base = `http://127.0.0.1:${port}`;
   const dir = mkdtempSync(join(tmpdir(), `actigen-${opts.name}-`));

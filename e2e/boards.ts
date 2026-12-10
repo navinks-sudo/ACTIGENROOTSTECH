@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { BOARD_ROUTES } from '../web/src/boardRoutes.ts';
 
 const SAM = 'sam.okafor@walsh.example.test';
-const png = process.env.CANVAS_PNG ?? resolve(import.meta.dirname, '..', '..', '..', 'actigen-screens', 'png');
+const png = process.env.CANVAS_PNG ?? process.env.ACTIGEN_PNG ?? resolve(import.meta.dirname, '..', '..', '..', 'actigen-screens', 'png');
 
 export interface Board {
   id: string;

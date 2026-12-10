@@ -9,7 +9,7 @@ import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
 import { BOARD_ROUTES } from './boardRoutes.ts';
 import { TOOL_BOARDS } from './features/toolboards/boards.ts';
 import { navigate, match, useRoute } from './router.tsx';
-import { SessionLoading, SessionProvider, useSession } from './session.tsx';
+import { SessionLoading, SessionProvider, useMe, useSession } from './session.tsx';
 import { RouteFrame } from './features/RouteFrame.tsx';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
@@ -28,6 +28,7 @@ const WhoCanLookPage = lazy(() => import('./features/space/WhoCanLookPage.tsx').
 const RequestAccessPage = lazy(() => import('./features/space/RequestAccessPage.tsx').then((m) => ({ default: m.RequestAccessPage })));
 const CreditsPage = lazy(() => import('./features/credits/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
 const SettingsRoute = lazy(() => import('./features/settings/SettingsPage.tsx').then((m) => ({ default: m.SettingsRoute })));
+const ToolPage = lazy(() => import('./features/tools/ToolPage.tsx').then((m) => ({ default: m.ToolPage })));
 const HomePage = lazy(() => import('./features/home/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
@@ -72,8 +73,7 @@ function Routes(): ReactNode {
   if (path === '/app/settings') return <SettingsRoute />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
   if (path === '/app/features') return <AllFeatures />;
-  if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? ''))
-    return <FeatureBoard n={Number(m.n)} fallback={<FeaturePage n={Number(m.n)} />} />;
+  if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? '')) return <FeaturePageFor n={Number(m.n)} />;
   if ((m = at('/app/files/:id'))) return <FileBoardPage id={m.id ?? ''} />;
   if (path === '/admin/credits-by-role') return <A.credits />;
   if (path === '/admin/roles') return <A.roles />;
@@ -95,6 +95,12 @@ function Routes(): ReactNode {
   }
   if ((m = at('/boards/:id')) && /^S\d{1,2}-\d{2}$/.test(m.id ?? '')) return <BoardPage id={m.id ?? ''} />;
   return <NotFound />;
+}
+/** A feature's own page. A family account gets the typed page; any other account type still gets the board it had. */
+function FeaturePageFor({ n }: { n: number }): ReactNode {
+  const me = useMe();
+  const fallback = <FeaturePage n={n} />;
+  return me.accountType === 'individual' ? <ToolPage n={n} fallback={fallback} /> : <FeatureBoard n={n} fallback={fallback} />;
 }
 const Redirect = ({ to }: { to: string }): ReactNode => {
   useEffect(() => navigate(to, true), [to]);
