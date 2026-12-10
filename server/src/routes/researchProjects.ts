@@ -1,8 +1,8 @@
-import { research, type Project, type ProjectBrief } from '../../../shared/contract/research.ts';
+import { research, type Group, type Project, type ProjectBrief } from '../../../shared/contract/research.ts';
 import { newId, now } from '../db.ts';
 import { HttpError } from '../http.ts';
 import type { Ctx, Routes } from '../router.ts';
-import { countsOf, groupsFor, isMasked, loadPerson, mayDo, needFull, note, rulesOf, userName, type PerRow } from '../researchCore.ts';
+import { groupsFor, isMasked, loadPerson, mayDo, needFull, note, rulesOf, userName, type PerRow } from '../researchCore.ts';
 import { outPerson } from './people.ts';
 import { sendReport } from './research.ts';
 import type { Block } from '../reportExport.ts';
@@ -10,6 +10,8 @@ import type { Block } from '../reportExport.ts';
 const PERSON =
   'SELECT p.id,p.name,p.born,p.died,p.deceased,p.minor,p.opened,p.face_permission,p.notes,p.sample,p.created,p.merged_into FROM research_people rp JOIN people p ON p.id=rp.person_id WHERE rp.project_id=? AND p.merged_into IS NULL ORDER BY p.name';
 const CAP = 500;
+/** A name written two ways is a spelling to settle, not a conflict that blocks the research, so the project does not count it as open. */
+const isOpen = (g: Group): boolean => g.status === 'conflict' && g.field !== 'Name';
 
 function load(c: Ctx, id: string): { id: string; name: string; question: string; created: string } {
   const p = c.app.db.one<{ id: string; name: string; question: string; created: string }>(
@@ -29,7 +31,7 @@ const members = (c: Ctx, id: string): PerRow[] =>
 
 function brief(c: Ctx, p: { id: string; name: string; question: string; created: string }): ProjectBrief {
   const rules = rulesOf(c.app, c.spaceId);
-  const open = members(c, p.id).reduce((n, m) => n + countsOf(groupsFor(c, m.id, rules)).open, 0);
+  const open = members(c, p.id).reduce((n, m) => n + groupsFor(c, m.id, rules).filter(isOpen).length, 0);
   const n = (sql: string): number => c.app.db.one<{ n: number }>(sql, p.id)?.n ?? 0;
   return {
     id: p.id,
@@ -112,7 +114,7 @@ function projectOut(c: Ctx, id: string, gapYears: number): Project {
       if (distinct.size < 2) continue;
       const [a, b] = [g.rows[0], g.rows.find((r) => r.value.toLowerCase().trim() !== g.rows[0]?.value.toLowerCase().trim())];
       if (!a || !b) continue;
-      if (g.status === 'conflict') open++;
+      if (isOpen(g)) open++;
       conflicts.push({
         personId: m.id,
         personName: name,

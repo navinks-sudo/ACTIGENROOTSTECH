@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { research, type Evidence, type Project } from '../../shared/contract/research.ts';
 import { verifyChain } from '../src/audit.ts';
 import { newId, now } from '../src/db.ts';
-import { call, newSpace, person, start, type Harness, type Person } from './harness.ts';
+import { seedSample } from '../src/seed/sample.ts';
+import { call, login, newSpace, person, start, type Harness, type Person } from './harness.ts';
 
 describe('the research desk: facts, proof reports, merging and projects', () => {
   let h: Harness;
@@ -474,5 +476,31 @@ describe('the research desk: facts, proof reports, merging and projects', () => 
       h.app.db.one<{ n: number }>("SELECT COUNT(*) AS n FROM audit WHERE space_id=? AND action='workspace.renamed'", space)?.n,
       1,
     );
+  });
+
+  it('gives the Enterprise sample space files, people and a research project, all marked Sample, and never suggests a married couple as one person', async () => {
+    const pw = 'Sample-Pass-2026-xyz!';
+    await seedSample(h.app, resolve(import.meta.dirname, 'no-such-folder'), pw, null);
+    const helen = await login(h, 'helen.ashford@harbourlane.example.test', pw);
+    assert.ok(helen.p, JSON.stringify(helen.body));
+    const files = h.app.db.one<{ n: number; s: number }>(
+      "SELECT COUNT(*) AS n, SUM(sample) AS s FROM files WHERE space_id=(SELECT id FROM spaces WHERE name='Harbour Lane Archive (Sample)') AND status='active'",
+    );
+    assert.ok((files?.n ?? 0) >= 15, 'the workspace has files to show');
+    assert.equal(files?.n, files?.s, 'every file is a sample');
+    assert.ok(
+      h.app.db.one("SELECT 1 AS x FROM files WHERE living='unsure' AND name LIKE 'Girls%'"),
+      'one picture waits for a living decision',
+    );
+    assert.ok(
+      h.app.db.one("SELECT 1 AS x FROM jobs WHERE status='not_connected' AND message LIKE 'Sample run%'"),
+      'one run says no engine is connected',
+    );
+    const list = research.projects.out.parse((await call(h, helen.p, 'GET', '/api/research/projects')).body);
+    assert.equal(list.projects[0]?.name, 'Marlow family origins');
+    assert.equal(list.projects[0]?.openConflicts, 3);
+    const pairs = research.pairs.out.parse((await call(h, helen.p, 'GET', '/api/research/duplicates')).body);
+    const names = pairs.pairs.map((x) => [x.a.name, x.b.name].sort().join(' + '));
+    assert.deepEqual(names, ['A. Marlow + Arthur Marlow']);
   });
 });

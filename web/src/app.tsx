@@ -45,6 +45,9 @@ const CollectionsPage = lazy(() => import('./features/archives/CollectionsPage.t
 const ReadingRoomPage = lazy(() => import('./features/archives/ReadingRoomPage.tsx').then((m) => ({ default: m.ReadingRoomPage })));
 const AccessRulesPage = lazy(() => import('./features/archives/AccessRulesPage.tsx').then((m) => ({ default: m.AccessRulesPage })));
 const FirstRunArchives = lazy(() => import('./features/archives/FirstRunArchives.tsx').then((m) => ({ default: m.FirstRunArchives })));
+const FirstRunEnterprise = lazy(() =>
+  import('./features/studio/firstrun/FirstRunEnterprise.tsx').then((m) => ({ default: m.FirstRunEnterprise })),
+);
 const RolesPage = lazy(() => import('./features/archives/admin/RolesPage.tsx').then((m) => ({ default: m.RolesPage })));
 const CustomRolePage = lazy(() => import('./features/archives/admin/CustomRolePage.tsx').then((m) => ({ default: m.CustomRolePage })));
 const AdminPeoplePage = lazy(() => import('./features/archives/admin/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
@@ -225,6 +228,10 @@ function Gate(): ReactNode {
     return me.accountType === 'archives' ? (
       <RouteFrame name="the first steps" resetKey={path}>
         <FirstRunArchives />
+      </RouteFrame>
+    ) : me.accountType === 'enterprise' ? (
+      <RouteFrame name="the first steps" resetKey={path}>
+        <FirstRunEnterprise />
       </RouteFrame>
     ) : (
       <FirstRun />

@@ -38,6 +38,11 @@ const audio = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.A
 const video = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.VideoPage })));
 const stones = lazy(() => import('./stones/StonesPage.tsx').then((m) => ({ default: m.StonesPage })));
 const transcription = lazy(() => import('./stones/TranscriptionPage.tsx').then((m) => ({ default: m.TranscriptionPage })));
+const evidence = lazy(() => import('./research/EvidencePage.tsx').then((m) => ({ default: m.EvidencePage })));
+const merge = lazy(() => import('./research/MergePage.tsx').then((m) => ({ default: m.MergePage })));
+const proof = lazy(() => import('./research/ProofPage.tsx').then((m) => ({ default: m.ProofPage })));
+const researchList = lazy(() => import('./research/ResearchListPage.tsx').then((m) => ({ default: m.ResearchListPage })));
+const researchProject = lazy(() => import('./research/ProjectPage.tsx').then((m) => ({ default: m.ProjectPage })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -48,6 +53,11 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/projects/:id/stones', board: 'S5-18', Page: stones },
   { pattern: '/studio/projects/:id/:tab', board: 'S5-02', Page: project },
   { pattern: '/studio/people', board: 'S5-13', Page: people },
+  { pattern: '/studio/people/merge', board: 'S5-22', Page: merge },
+  { pattern: '/studio/people/:id/evidence', board: 'S5-21', Page: evidence },
+  { pattern: '/studio/people/:id/proof', board: 'S5-23', Page: proof },
+  { pattern: '/studio/research', board: 'S5-25', Page: researchList },
+  { pattern: '/studio/research/:id', board: 'S5-25', Page: researchProject },
   { pattern: '/studio/reports', board: 'S5-14', Page: reports },
   { pattern: '/studio/batches/:id', board: 'S5-03', Page: batch },
   { pattern: '/studio/batches/:id/files', board: 'S5-07', Page: batchFiles },

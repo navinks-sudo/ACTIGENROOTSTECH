@@ -231,9 +231,15 @@ function reasonsFor(c: Ctx, a: PerRow, b: PerRow): string[] {
   const ga = norm(given(a.name)).replace(/ /g, '');
   const gb = norm(given(b.name)).replace(/ /g, '');
   if (ga && gb && ga !== gb && (ga.length === 1 || gb.length === 1) && ga[0] === gb[0]) out.push('One given name is only an initial');
-  if (lev1(norm(a.name), norm(b.name)) && a.name !== b.name) out.push('Almost the same spelling');
+  if (norm(a.name) === norm(b.name)) out.push('Same name');
+  else if (lev1(norm(a.name), norm(b.name))) out.push('Almost the same spelling');
   return out;
 }
+const givenAlike = (a: string, b: string): boolean => {
+  const x = norm(given(a)).replace(/ /g, '');
+  const y = norm(given(b)).replace(/ /g, '');
+  return x === y || ((x.length === 1 || y.length === 1) && x[0] === y[0]) || lev1(x, y);
+};
 const pairKey = (x: string, y: string): [string, string] => (x < y ? [x, y] : [y, x]);
 
 function side(c: Ctx, p: PerRow): Side {
@@ -541,7 +547,8 @@ export function researchRoutes(r: Routes): void {
           const b = list[y];
           if (!a || !b || skip.has(pairKey(a.id, b.id).join('|'))) continue;
           const why = reasonsFor(c, a, b);
-          const likely = why.includes('Almost the same spelling') || (why.includes('Same surname') && why.length >= 2);
+          // A shared surname and a shared place are not enough (a husband and wife have both): the given names must look alike too.
+          const likely = why.includes('Same surname') && givenAlike(a.name, b.name) && why.length >= 2;
           if (likely) out.push({ a: side(c, a), b: side(c, b), reasons: why });
         }
     return { pairs: out, dismissed: skip.size };

@@ -10,6 +10,7 @@ import { seedCanvas } from './canvas.ts';
 import { newId, now } from '../db.ts';
 import { filePath } from '../files.ts';
 import { detect, isUtf8 } from '../sniff.ts';
+import { seedEnterpriseExtras } from './enterpriseSample.ts';
 
 // Everything here is made up and marked "Sample". The photographs are the public-domain pictures that came with the design files.
 const PEOPLE: { key: string; name: string; born: string; died: string; deceased?: boolean; minor?: boolean }[] = [
@@ -161,7 +162,7 @@ export function addSampleFile(
 }
 
 /** A small tape that really plays: a soft tone in bursts, 8 kHz, 16 bit. It is sample content and says so in its note. */
-function tapeBytes(seconds: number, seed: number, levels: number[]): Buffer {
+export function tapeBytes(seconds: number, seed: number, levels: number[]): Buffer {
   const rate = 8000;
   const n = rate * seconds;
   const b = Buffer.alloc(44 + n * 2);
@@ -435,6 +436,7 @@ export async function seedSample(app: App, assets: string, password: string, gue
   fact(edith, 1905, 'Married', 'Boston', undefined);
   fact(arthur, 1905, 'Married', 'Boston', undefined);
   app.db.run('INSERT INTO spellings(person_id,space_id,variant) VALUES(?,?,?)', edith, org, 'Edyth Marlowe');
+  seedEnterpriseExtras(app, { org, owner: helen, edith, arthur, ruth, archiveFiles, cols });
 
   // A family (the "individual" style).
   const fam = createSpace(app, { name: 'Walsh family (Sample)', accountType: 'individual', sample: true, credits: 186 });

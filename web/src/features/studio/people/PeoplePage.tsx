@@ -56,6 +56,17 @@ export function PeoplePage(): ReactNode {
       sortValue: (p) => String(p.facePermission),
       cell: (p) => <Chip tone={p.facePermission ? 'ok' : 'neutral'}>{p.facePermission ? 'Allowed' : 'Not allowed'}</Chip>,
     },
+    {
+      id: 'research',
+      header: 'Research',
+      cell: (p) =>
+        p.masked || level(88) === 'Hidden' ? null : (
+          <Link className={kit.link} to={`/studio/people/${p.id}/evidence`}>
+            Evidence
+            <span className={kit.cap}>: {p.name}</span>
+          </Link>
+        ),
+    },
     { id: 'do', header: 'Do', cell: toggle },
   ];
   return (
@@ -69,11 +80,23 @@ export function PeoplePage(): ReactNode {
                 title="People and faces"
                 sub={`${d.total} ${d.total === 1 ? 'person' : 'people'} in this workspace. Face grouping is allowed for ${allowed}.`}
                 actions={
-                  level(136) !== 'Hidden' ? (
-                    <Link className={kit.link} to="/studio/tools/136">
-                      Face settings
-                    </Link>
-                  ) : null
+                  <>
+                    {level(88) !== 'Hidden' ? (
+                      <Link className={kit.link} to="/studio/research">
+                        Research projects
+                      </Link>
+                    ) : null}
+                    {level(85) !== 'Hidden' ? (
+                      <Link className={kit.link} to="/studio/people/merge">
+                        Find duplicate profiles
+                      </Link>
+                    ) : null}
+                    {level(136) !== 'Hidden' ? (
+                      <Link className={kit.link} to="/studio/tools/136">
+                        Face settings
+                      </Link>
+                    ) : null}
+                  </>
                 }
               />
               <div className={layout.banner} role="note">
