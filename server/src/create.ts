@@ -18,7 +18,6 @@ import { peopleRoutes } from './routes/people.ts';
 import { planRoutes } from './routes/plan.ts';
 import { enginesRoutes } from './routes/engines.ts';
 import { socialRoutes } from './routes/social.ts';
-import { enginesRoutes } from './routes/engines.ts';
 import { studioRoutes } from './routes/studio.ts';
 
 export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {

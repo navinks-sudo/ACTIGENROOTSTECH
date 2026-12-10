@@ -118,7 +118,7 @@ function Transcription({ file, pages, ids, reload }: { file: File; pages: Pages;
                   <div key={i}>
                     <h3>{`LINE ${i + 1}`}</h3>
                     <div className={styles.tiles}>
-                      {[...l].map((ch, k) =>
+                      {Array.from(l).map((ch, k) =>
                         ch === ' ' ? (
                           <span key={k} className={styles.gap} aria-hidden="true" />
                         ) : (
