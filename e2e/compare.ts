@@ -12,11 +12,11 @@ import { BOARDS } from './boards.ts';
 import { compare, decode, encode, TOLERANCE } from './png.ts';
 
 const root = resolve(import.meta.dirname, '..');
-const evidence = resolve(root, '..', 'evidence');
-const pngDir = resolve(root, '..', '..', 'actigen-screens', 'png');
+const evidence = process.env.ACTIGEN_EVIDENCE ?? resolve(root, '..', 'evidence');
+const pngDir = process.env.ACTIGEN_PNG ?? resolve(root, '..', '..', 'actigen-screens', 'png');
 const outDir = join(evidence, 'compare');
 mkdirSync(outDir, { recursive: true });
-const PORT = 8092;
+const PORT = Number(process.env.COMPARE_PORT ?? 8092);
 const base = `http://127.0.0.1:${PORT}`;
 const password = process.env.SEED_PASSWORD ?? '';
 const THRESHOLD = 97;
