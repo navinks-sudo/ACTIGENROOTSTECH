@@ -525,3 +525,8 @@
   outline: 2px solid var(--teal);
   outline-offset: 2px;
 }
+
+.weigh li > :last-child {
+  flex: none;
+  white-space: nowrap;
+}

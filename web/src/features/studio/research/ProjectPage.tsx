@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { research, type Project } from '../../../../../shared/contract/research.ts';
+import { KIND_WORDS, research, type Project } from '../../../../../shared/contract/research.ts';
 import { call } from '../../../api.ts';
 import { Link, navigate } from '../../../router.tsx';
 import { useMe } from '../../../session.tsx';
@@ -169,8 +169,8 @@ function Conflicts({ p }: { p: Project }): ReactNode {
           columns={[
             { id: 'person', head: 'Person', cell: (c) => <b>{c.personName}</b> },
             { id: 'fact', head: 'Fact', cell: (c) => c.field },
-            { id: 'a', head: 'Source A', cell: (c) => `${c.a.value} (${c.a.kind})` },
-            { id: 'b', head: 'Source B', cell: (c) => `${c.b.value} (${c.b.kind})` },
+            { id: 'a', head: 'Source A', cell: (c) => `${c.a.value} (${KIND_WORDS[c.a.kind].toLowerCase()})` },
+            { id: 'b', head: 'Source B', cell: (c) => `${c.b.value} (${KIND_WORDS[c.b.kind].toLowerCase()})` },
             {
               id: 'state',
               head: 'State',
