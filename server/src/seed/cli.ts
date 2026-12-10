@@ -1,10 +1,11 @@
-// Fills a new database: the reference data (always) and, with --sample, two sample workspaces.
+// Fills a new database: the reference data (always) and, with --sample, three sample workspaces (--archives adds only the archive).
 // SEED_PASSWORD (at least 12 characters) is read from the environment and is never printed or stored.
 import { join, resolve } from 'node:path';
 import { loadConfig } from '../config.ts';
 import { createApp } from '../create.ts';
 import { seedCanvas } from './canvas.ts';
 import { seedReference } from './reference.ts';
+import { seedArchivesSample } from './archives.ts';
 import { seedSample } from './sample.ts';
 
 const root = resolve(import.meta.dirname, '..', '..', '..');
@@ -13,14 +14,19 @@ const app = createApp(cfg);
 const ref = seedReference(app.db, join(root, 'seed'));
 console.log(`Reference data loaded: ${ref.features} features, ${ref.cells} role cells.`);
 seedCanvas(app, /^S[123]-/);
-if (process.argv.includes('--sample')) {
+const wantArchives = process.argv.includes('--archives');
+if (process.argv.includes('--sample') || wantArchives) {
   const pw = process.env.SEED_PASSWORD ?? '';
   if (pw.length < 12) {
     console.error('Set SEED_PASSWORD (12 characters or more) to create the sample people.'); // scan-ok: the message names the setting, it does not print a value
     process.exit(1);
   }
   const assets = process.env.SAMPLE_ASSETS ?? resolve(root, '..', '..', 'actigen-screens', 'assets');
-  const made = await seedSample(app, assets, pw, process.env.SEED_GUEST_CODE ?? null);
+  // --archives adds only the sample archive to a database that already has the other two samples.
+  const made = [
+    ...(wantArchives ? [] : await seedSample(app, assets, pw, process.env.SEED_GUEST_CODE ?? null)),
+    ...(await seedArchivesSample(app, assets, pw)),
+  ];
   console.log(`Sample workspaces created. Sign-in names:\n  ${made.join('\n  ')}`);
 }
 app.db.close();

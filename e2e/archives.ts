@@ -1,0 +1,283 @@
+// Browser run for the Archives and Admin screens, on my own port (8093) against my own data folder. It signs in as each role, opens the screens,
+// runs the page checks (headings, names, overflow, contrast), takes pictures at 1440 and 390 px, and walks the main actions of the collection screen.
+// Run:  node --env-file=.local/env e2e/archives.ts [shots]     (the app must be running on 8093 with the sample archive: see docs/routes-archives.md)
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { Browser } from './cdp.ts';
+
+const base = process.env.E2E_BASE ?? 'http://127.0.0.1:8093';
+const password = process.env.SEED_PASSWORD ?? '';
+const out = resolve(import.meta.dirname, '..', '..', '..', 'evidence', 'screens', 'archives');
+mkdirSync(out, { recursive: true });
+const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+const results: { name: string; ok: boolean; detail: string }[] = [];
+const record = (name: string, ok: boolean, detail = ''): void => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${ok || !detail ? '' : `  -- ${detail}`}`);
+};
+
+const PAGE_CHECK = `(() => {
+  const out = [];
+  const vis = (e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed';
+  if (document.querySelector('.state[role=alert]')) out.push('shows an error state: ' + document.querySelector('.state[role=alert]').innerText.slice(0, 80));
+  const h1 = [...document.querySelectorAll('h1')].filter(vis);
+  if (h1.length !== 1) out.push('has ' + h1.length + ' main headings');
+  for (const i of document.querySelectorAll('img')) if (!i.hasAttribute('alt')) out.push('picture without alt text');
+  for (const b of document.querySelectorAll('button,a[href],[role=button]')) {
+    if (!vis(b)) continue;
+    const name = (b.getAttribute('aria-label') || b.innerText || b.getAttribute('title') || '').trim();
+    if (!name) out.push('control without a name: ' + b.outerHTML.slice(0, 80));
+  }
+  for (const i of document.querySelectorAll('input:not([type=hidden]):not([type=file]),select,textarea')) {
+    if (!vis(i)) continue;
+    const named = i.getAttribute('aria-label') || i.getAttribute('aria-labelledby') || (i.id && document.querySelector('label[for="' + CSS.escape(i.id) + '"]')) || i.closest('label');
+    if (!named) out.push('field without a label: ' + i.outerHTML.slice(0, 80));
+  }
+  if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push('page is wider than the screen (' + document.documentElement.scrollWidth + ' > ' + window.innerWidth + ')');
+  return out;
+})()`;
+
+const CONTRAST = `(() => {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  const rgba = (css) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = css; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+  const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const over = (top, bottom) => top[3] >= 1 ? top : [top[0] * top[3] + bottom[0] * (1 - top[3]), top[1] * top[3] + bottom[1] * (1 - top[3]), top[2] * top[3] + bottom[2] * (1 - top[3]), 1];
+  const backdrop = (el) => { const stack = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) { stack.push(c); if (c[3] >= 1) break; } } let bg = [255, 255, 255, 1]; for (const c of stack.reverse()) bg = over(c, bg); return bg; };
+  const bad = []; let checked = 0;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const seen = new Set();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const el = n.parentElement;
+    if (!el || seen.has(el) || !n.textContent.trim() || el.closest('[disabled],[aria-disabled=true],.sr-only,script,style')) continue;
+    seen.add(el);
+    const st = getComputedStyle(el);
+    if (st.visibility === 'hidden' || st.display === 'none' || el.offsetParent === null && st.position !== 'fixed') continue;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+    const bg = backdrop(el); const fg = over(rgba(st.color), bg);
+    const a = lum(fg) + 0.05, b = lum(bg) + 0.05; const ratio = Math.max(a, b) / Math.min(a, b);
+    const px = parseFloat(st.fontSize); const large = px >= 24 || (px >= 18.66 && parseInt(st.fontWeight, 10) >= 700);
+    checked++;
+    if (ratio < (large ? 3 : 4.5)) bad.push(ratio.toFixed(2) + ' "' + n.textContent.trim().slice(0, 30) + '"');
+  }
+  return { checked, bad };
+})()`;
+
+class Session {
+  readonly b: Browser;
+  constructor(b: Browser) {
+    this.b = b;
+  }
+  /** Moves inside the app without a full page load, the way a person clicking a link does. */
+  async go(path: string): Promise<void> {
+    await this.b.eval(`(history.pushState(null, '', ${JSON.stringify(path)}), window.dispatchEvent(new Event('popstate')), true)`);
+    await this.settle();
+  }
+  async settle(): Promise<void> {
+    await wait(60);
+    try {
+      await this.b.until(
+        "!document.querySelector('[role=status][aria-label=Loading]') && document.querySelector('h1')",
+        'the page to finish loading',
+        12000,
+      );
+    } catch {
+      throw new Error(
+        `page did not finish loading: ${await this.b.eval<string>('location.pathname + " :: " + (document.querySelector("main, .main")?.innerText ?? "").slice(0, 300)')}`,
+      );
+    }
+  }
+  async signIn(email: string): Promise<void> {
+    await this.b.clearSite();
+    await this.b.goto(`${base}/signin`);
+    await this.b.until("document.querySelector('input[type=password]')", 'sign-in form');
+    await this.b.fill('Email', email);
+    await this.b.fill('Password', password);
+    await this.b.eval("document.querySelector('button[type=submit]').click()");
+    await this.b.until("location.pathname !== '/signin' && document.querySelector('h1')", 'a page after sign in', 15000);
+    await wait(300);
+  }
+  text(): Promise<string> {
+    return this.b.eval<string>('document.querySelector("main, .main")?.innerText ?? ""');
+  }
+}
+
+const RUTH = 'ruth.calder@larkfield.example.test';
+const DANIEL = 'daniel.okoro@larkfield.example.test';
+const MEI = 'mei.lin@larkfield.example.test';
+const GRACE = 'grace.whitlock@larkfield.example.test';
+
+interface Screen {
+  id: string;
+  as: string;
+  /** Gets to the screen from the signed-in app. */
+  open: (s: Session) => Promise<void>;
+}
+const viaMenu =
+  (path: string) =>
+  async (s: Session): Promise<void> =>
+    s.go(path);
+const SCREENS: Screen[] = [
+  { id: 'S5-26-collections', as: RUTH, open: viaMenu('/studio/collections') },
+  {
+    id: 'S5-26',
+    as: RUTH,
+    open: async (s) => {
+      await s.go('/studio/collections');
+      await s.b.click('Walsh and Adams papers');
+      await s.settle();
+      await s.b.until('document.querySelectorAll(\'ul[aria-label^="Items in"] button\').length > 20', 'the wall');
+    },
+  },
+  { id: 'reading-room', as: GRACE, open: viaMenu('/studio/reading-room') },
+  { id: 'access-rules', as: RUTH, open: viaMenu('/admin/access-rules') },
+];
+
+/** The actions of the collection screen, as three different people. It uses up two drafts: make a fresh sample database to run it again. */
+async function walk(s: Session): Promise<void> {
+  const b = s.b;
+  const tiles = (): Promise<number> => b.eval<number>('document.querySelectorAll(\'ul[aria-label^="Items in"] button\').length');
+  const openCollection = async (): Promise<void> => {
+    await s.go('/studio/collections');
+    await b.click('Walsh and Adams papers');
+    await s.settle();
+    await b.until(`document.querySelectorAll('ul[aria-label^="Items in"] button').length > 20`, 'the wall');
+    await wait(600);
+  };
+  const pick = (i: number): Promise<unknown> => b.eval(`document.querySelectorAll('ul[aria-label^="Items in"] button')[${i}].click()`);
+  const settled = (word: string): Promise<void> =>
+    b.until(`document.querySelector('main, .main').innerText.includes(${JSON.stringify(word)})`, word);
+  // Each number is drawn twice (the running one and a hidden one for screen readers): read the hidden one, which is always the final value.
+  const numbers = (): Promise<string[]> =>
+    b.eval<string[]>(
+      `[...[...document.querySelectorAll('section')].find((x) => x.querySelector('h2')?.textContent === 'Bulk processing').querySelectorAll('dd')].map((d) => d.lastElementChild.textContent)`,
+    );
+  await b.viewport(1440, 900);
+
+  // Ruth is the Admin (collection manager).
+  await s.signIn(RUTH);
+  await openCollection();
+  record('wall shows 32 items, as a button each', (await tiles()) === 32);
+  await settled('Draft by Daniel Okoro');
+  const before = await numbers();
+  record('totals are counted from the records (queued, done, need checking)', before.join(',') === '4,20,8', before.join(','));
+  await pick(2);
+  await settled('Accepted by Ruth Calder');
+  record('clicking an accepted item swaps in its record', true);
+  await pick(1);
+  await settled('Draft by Daniel Okoro');
+  await b.click('Accept all');
+  await settled('Accepted by Ruth Calder');
+  await wait(1500);
+  const after = await numbers();
+  record('Accept all makes the record accepted and the totals tick', after.join(',') === '4,21,7', after.join(','));
+  await b.click('Edit fields');
+  await b.fill('Creator', 'Edited in the run (sample)');
+  await b.click('Save as draft');
+  await settled('Draft by Ruth Calder');
+  const own = await b.eval<boolean>(
+    `[...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Accept all')?.disabled === true`,
+  );
+  record('the person who edited cannot accept their own edit', own);
+  await b.eval(
+    `window.__saved = ''; const o = URL.createObjectURL.bind(URL); URL.createObjectURL = (blob) => { blob.text().then((t) => { window.__saved = t; }); return o(blob); }; true`,
+  );
+  await b.click('Export catalogue');
+  await b.until('window.__saved', 'the exported file');
+  const csv = await b.eval<string>('window.__saved');
+  record(
+    'Export catalogue saves a CSV of accepted records',
+    csv.startsWith('"Title","Date"') && csv.trim().split('\r\n').length === 22,
+    `${csv.trim().split('\r\n').length} lines`,
+  );
+  await b.click('Bulk process');
+  await settled('Not connected');
+  record('Bulk process says Not connected, with a plain reason', true);
+
+  // Daniel is staff: he writes records but does not accept them or export.
+  await s.signIn(DANIEL);
+  await openCollection();
+  const names = await b.eval<string[]>(`[...document.querySelectorAll('main button, .main button')].map(x => x.textContent.trim())`);
+  record(
+    'staff see no Accept all and no Export catalogue',
+    !names.includes('Accept all') && !names.includes('Export catalogue'),
+    names.filter(Boolean).slice(0, 8).join(' | '),
+  );
+  record('staff do see Edit fields and Bulk process', names.includes('Edit fields') && names.includes('Bulk process'));
+
+  // Mei is a volunteer checker: she accepts, but may not start bulk work.
+  await s.signIn(MEI);
+  await openCollection();
+  const mine = await b.eval<string[]>(`[...document.querySelectorAll('main button, .main button')].map(x => x.textContent.trim())`);
+  record(
+    'a volunteer sees Accept all but not Bulk process or Export',
+    mine.includes('Accept all') && !mine.includes('Bulk process') && !mine.includes('Export catalogue'),
+    mine.filter(Boolean).slice(0, 8).join(' | '),
+  );
+
+  // Grace is a public viewer: the working catalogue is not hers. Typing the address gives a plain refusal, not a blank page.
+  await s.signIn(GRACE);
+  const id = await b.eval<string>(
+    '(async () => { const r = await fetch("/api/collections"); const j = await r.json(); return j.collections?.[0]?.id ?? ""; })()',
+  );
+  await s.go(`/studio/collections/${id || 'none'}`);
+  const t = await s.text();
+  record('a public viewer who types the address is refused in plain words', /not part of your role|Your role/i.test(t), t.slice(0, 120));
+  // The refusal above is a 403 by design: it is the only failure allowed, so clear it before the final check.
+  const refused = b.seen.console.length > 0 && b.seen.console.every((m) => m.includes('403'));
+  record(
+    "the only failed requests are the public viewer's refusals (403)",
+    refused && b.seen.failed.length === 0,
+    JSON.stringify(b.seen.console.slice(0, 3)),
+  );
+  b.seen.console.length = 0;
+}
+
+const only = process.argv.slice(2).filter((a) => a !== 'shots');
+let b: Browser | null = null;
+try {
+  if (password.length < 12) throw new Error('Run with the local settings file: node --env-file=.local/env e2e/archives.ts');
+  b = await Browser.launch();
+  const s = new Session(b);
+  let who = '';
+  for (const sc of SCREENS.filter((x) => (only.length === 0 || only.some((o) => x.id.startsWith(o))) && !only.includes('walk'))) {
+    if (who !== sc.as) {
+      await s.signIn(sc.as);
+      who = sc.as;
+    }
+    for (const [w, h] of [
+      [1440, 900],
+      [390, 844],
+    ] as const) {
+      try {
+        await b.viewport(w, h);
+        await b.goto(`${base}/app/home`);
+        await s.settle();
+        await sc.open(s);
+        await wait(1200); // let the entrance finish
+        const problems = await b.eval<string[]>(PAGE_CHECK);
+        const contrast = await b.eval<{ checked: number; bad: string[] }>(CONTRAST);
+        await b.shot(join(out, `${sc.id}-${w}.png`));
+        record(`${sc.id} at ${w}px: page checks`, problems.length === 0, problems.join('; '));
+        record(
+          `${sc.id} at ${w}px: text contrast (${contrast.checked} pieces)`,
+          contrast.bad.length === 0,
+          contrast.bad.slice(0, 4).join('; '),
+        );
+      } catch (e) {
+        record(`${sc.id} at ${w}px: opens`, false, e instanceof Error ? e.message.slice(0, 300) : String(e));
+      }
+    }
+  }
+  if (only.length === 0 || only.includes('walk')) await walk(s);
+  record(
+    'no failed requests or console errors',
+    b.seen.console.length === 0 && b.seen.failed.length === 0,
+    JSON.stringify({ c: b.seen.console.slice(0, 3), f: b.seen.failed.slice(0, 3) }),
+  );
+} finally {
+  await b?.close();
+}
+const failed = results.filter((r) => !r.ok);
+console.log(`\n${results.length - failed.length} of ${results.length} checks passed`);
+process.exit(failed.length ? 1 : 0);

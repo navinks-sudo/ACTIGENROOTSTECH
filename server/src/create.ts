@@ -8,6 +8,7 @@ import { makeScanner, type Scanner } from './scanner.ts';
 import { authRoutes } from './routes/auth.ts';
 import { featureRoutes } from './routes/features.ts';
 import { adminRoutes } from './routes/admin.ts';
+import { archiveRoutes } from './routes/archive.ts';
 import { governanceRoutes } from './routes/governance.ts';
 import { boardRoutes } from './routes/boards.ts';
 import { homeRoutes } from './routes/home.ts';
@@ -31,6 +32,7 @@ export function buildRoutes(): Routes {
   authRoutes(r);
   featureRoutes(r);
   libraryRoutes(r);
+  archiveRoutes(r);
   adminRoutes(r);
   governanceRoutes(r);
   peopleRoutes(r);

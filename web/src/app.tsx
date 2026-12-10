@@ -15,6 +15,10 @@ import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
+const CollectionPage = lazy(() => import('./features/archives/CollectionPage.tsx').then((m) => ({ default: m.CollectionPage })));
+const CollectionsPage = lazy(() => import('./features/archives/CollectionsPage.tsx').then((m) => ({ default: m.CollectionsPage })));
+const ReadingRoomPage = lazy(() => import('./features/archives/ReadingRoomPage.tsx').then((m) => ({ default: m.ReadingRoomPage })));
+const AccessRulesPage = lazy(() => import('./features/archives/AccessRulesPage.tsx').then((m) => ({ default: m.AccessRulesPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -46,6 +50,10 @@ function Routes(): ReactNode {
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? ''))
     return <FeatureBoard n={Number(m.n)} fallback={<FeaturePage n={Number(m.n)} />} />;
   if ((m = at('/app/files/:id'))) return <FileBoardPage id={m.id ?? ''} />;
+  if (path === '/studio/collections') return <CollectionsPage />;
+  if (path === '/studio/reading-room') return <ReadingRoomPage />;
+  if (path === '/admin/access-rules') return <AccessRulesPage />;
+  if ((m = at('/studio/collections/:id'))) return <CollectionPage id={m.id ?? ''} />;
   if (path === '/admin/credits-by-role') return <A.credits />;
   if (path === '/admin/roles') return <A.roles />;
   if (path === '/admin/users/invite') return <A.members />;

@@ -78,6 +78,11 @@ export function navFor(app: App, a: Actor): NavItem[] {
   if (acct === 'individual' && a.kind === 'customer') return individualMenu(app, a, perArea);
   if (hasSpace) {
     out.push({ key: 'nav.home', to: '/app/home', group: 'main' });
+    // An archive works in collections: staff open the catalogue, and everyone with a view of collections gets the reading room.
+    if (acct === 'archives') {
+      if (visible(featureLevel(app, a, 159).level)) out.push({ key: 'nav.collections', to: '/studio/collections', group: 'main' });
+      if (visible(featureLevel(app, a, 156).level)) out.push({ key: 'nav.readingroom', to: '/studio/reading-room', group: 'main' });
+    }
     for (const area of AREAS)
       if ((perArea.get(area) ?? 0) > 0)
         out.push({ key: `nav.${area}`, to: `/app/area/${area}`, group: 'main', count: perArea.get(area) ?? 0 });
@@ -87,6 +92,8 @@ export function navFor(app: App, a: Actor): NavItem[] {
     if (visible(platformLevel(app, a, 'billing.manage').level)) out.push({ key: 'nav.credits', to: '/app/credits', group: 'yours' });
     out.push({ key: 'nav.settings', to: '/app/settings', group: 'yours' });
     for (const p of ADMIN_PAGES) if (visible(platformLevel(app, a, p.platform).level)) out.push({ key: p.key, to: p.to, group: 'admin' });
+    if (acct === 'archives' && visible(platformLevel(app, a, 'privacy.rules').level))
+      out.push({ key: 'admin.access', to: '/admin/access-rules', group: 'admin' });
     out.push({ key: 'nav.features', to: '/app/features', group: 'yours' });
   }
   return out;
