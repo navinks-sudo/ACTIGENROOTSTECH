@@ -59,12 +59,13 @@ export const yearOf = (date: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 export function statusOf(
-  o: { accepted: boolean; date: string; restricted: boolean },
+  o: { accepted: boolean; date: string; restricted: boolean; living: string },
   rules: Pick<Rules, 'closureYears'>,
   thisYear: number,
 ): PublicStatus {
   if (!o.accepted) return 'not_accepted';
-  if (o.restricted) return 'restricted';
+  // A file that might show someone alive is held back like a restricted collection, whoever is asking.
+  if (o.restricted || (o.living !== 'no' && o.living !== 'opened')) return 'restricted';
   const y = yearOf(o.date);
   // No date means no way to tell how old it is, so it is held back.
   if (y === null) return 'no_date';
@@ -130,7 +131,7 @@ function load(
       const cur = row.cur_body ? fieldsOf(row.cur_body) : null;
       const acc = row.acc_body ? fieldsOf(row.acc_body) : null;
       const restricted = !!row.collection_id && lists.has(row.collection_id);
-      const status = statusOf({ accepted: !!acc, date: acc?.date ?? '', restricted }, rules, year);
+      const status = statusOf({ accepted: !!acc, date: acc?.date ?? '', restricted, living: row.living }, rules, year);
       const kind = z.enum(['paper', 'photo', 'tape', 'film', 'text']).catch('paper').parse(row.kind);
       return {
         row,
@@ -256,7 +257,7 @@ export function archiveRoutes(r: Routes): void {
     };
   });
 
-  r.add(archive.saveCollection, { guard: { feature: 1, action: 'run' } }, async (c, i) => {
+  r.add(archive.saveCollection, { guard: { feature: CATALOGUE_FEATURE, action: 'correct' } }, async (c, i) => {
     collectionInfo(c.app, c.spaceId, c.params.id ?? '');
     c.app.db.run(
       'INSERT INTO space_settings(space_id,key,value) VALUES(?,?,?) ON CONFLICT(space_id,key) DO UPDATE SET value=excluded.value',

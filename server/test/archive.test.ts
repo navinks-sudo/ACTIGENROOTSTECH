@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { archive, RecordFields } from '../../shared/contract/archive.ts';
 import { verifyChain } from '../src/audit.ts';
 import { token, sha256 } from '../src/crypto.ts';
+import { statusOf } from '../src/routes/archive.ts';
 import { ARCHIVE_NAME, seedArchivesSample } from '../src/seed/archives.ts';
 import { call, pngOf, start, STRONG, type Harness, type Person } from './harness.ts';
 
@@ -196,6 +197,19 @@ describe('the sample archive (fictional, labelled sample)', () => {
     const after = await get(h, ruth, archive.item, `/api/archive/items/${draft.id}`);
     assert.equal(after.data?.record?.state, 'accepted');
     assert.equal(after.data?.record?.fields.creator, 'Edited by hand (sample)');
+  });
+  it('a file that might show someone alive is never open, however old and accepted', () => {
+    const base = { accepted: true, date: '1850', restricted: false };
+    assert.equal(statusOf({ ...base, living: 'no' }, { closureYears: 75 }, 2026), 'open');
+    assert.equal(statusOf({ ...base, living: 'opened' }, { closureYears: 75 }, 2026), 'open');
+    assert.equal(statusOf({ ...base, living: 'yes' }, { closureYears: 75 }, 2026), 'restricted');
+    assert.equal(statusOf({ ...base, living: 'unsure' }, { closureYears: 75 }, 2026), 'restricted');
+  });
+  it('collection details need the catalogue right to correct, not the upload right', async () => {
+    const put = (p: Person): Promise<{ status: number }> =>
+      call(h, p, 'PUT', `/api/archive/collections/${collection}`, { reference: 'LA/XX', depositor: 'Test', from: '1900', to: '1950' });
+    assert.equal((await put(grace)).status, 403, 'a public viewer cannot change them');
+    assert.equal((await put(ruth)).status, 200, 'the Admin can');
   });
   it('the catalogue export is for the Admin only, and it lists accepted records', async () => {
     assert.equal((await call(h, daniel, 'GET', `/api/archive/export?collection=${collection}`)).status, 403);

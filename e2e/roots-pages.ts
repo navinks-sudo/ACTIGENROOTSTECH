@@ -1,7 +1,7 @@
 // The Roots pages (Profiles, Time Lens, Story studio, Memory Fun, Research desk, Phone capture, Connect and share, and the checks of People, Ask, Library
 // and Family tree) in a real browser: each opens, has one heading, names every control, fits at 1440 and 390, says "Sample" where it shows a prepared
 // result, names no model or provider, and does what it says. Pictures go to evidence/screens/roots-pages.
-// It starts its own copy of the app on port 8099 with a fresh sample database (signed in as the sample owner).
+// It starts its own copy of the app on port 8103 with a fresh sample database (signed in as the sample owner).
 // Run:  node --env-file=.local/env e2e/roots-pages.ts        (the app must be built first: npm run build)
 import { join, resolve } from 'node:path';
 import { picture } from './fixtures.ts';
@@ -56,7 +56,7 @@ const rows = (t: Run, label: string): Promise<number> =>
   );
 const count = (t: Run, sel: string): Promise<number> => t.page.eval<number>(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
 
-await scenario({ name: 'roots-pages', port: 8099, email: 'sam.okafor@walsh.example.test' }, async (t) => {
+await scenario({ name: 'roots-pages', port: 8103, email: 'sam.okafor@walsh.example.test' }, async (t) => {
   const { page, check } = t;
   await page.eval('localStorage.clear()');
 

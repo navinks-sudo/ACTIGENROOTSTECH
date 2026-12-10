@@ -1,6 +1,6 @@
 // The Individual screens built in the second pass (search, ask, sharing, all tools, notifications and the screens that follow), in a real browser:
 // each opens, has one heading, names every control, fits at 1440 and 390, and does what it says. Pictures go to evidence/screens/individual.
-// It starts its own copy of the app on port 8095 with a fresh sample database (signed in as the sample owner, who has notifications).
+// It starts its own copy of the app on port 8104 with a fresh sample database (signed in as the sample owner, who has notifications).
 // Run:  node --env-file=.local/env e2e/individual2.ts        (the app must be built first: npm run build)
 import { join, resolve } from 'node:path';
 import { BOARD_ROUTES } from '../web/src/boardRoutes.ts';
@@ -52,7 +52,7 @@ async function as(t: Run, email: string): Promise<void> {
 }
 const here = (t: Run): Promise<string> => t.page.eval<string>('location.pathname + location.search');
 
-await scenario({ name: 'individual2', port: 8095, email: 'sam.okafor@walsh.example.test' }, async (t) => {
+await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.example.test' }, async (t) => {
   const { page, check } = t;
   await page.eval('localStorage.clear()');
 
@@ -166,11 +166,7 @@ await scenario({ name: 'individual2', port: 8095, email: 'sam.okafor@walsh.examp
 
   // ---- the screens made of tools
   const NOTE = 'No reading engine is switched on';
-  await look(t, 'S4-30', '/app/stories', 'Make a story', "document.querySelector('#main table')");
-  check(
-    'S4-30: the story tools are listed with their state, and the engine is said to be off',
-    (await rows(t)) >= 6 && (await t.text('#main')).includes(NOTE),
-  );
+  // S4-30 (/app/stories) and S4-29 (/app/research) are the Roots pages now; e2e/roots-pages.ts checks them.
   await t.open('/app/shoebox', 1440, 900, "document.querySelector('#main table')");
   check(
     'S4-38: it says reading is not connected and lists the sorter',
@@ -204,17 +200,6 @@ await scenario({ name: 'individual2', port: 8095, email: 'sam.okafor@walsh.examp
   );
   await look(t, 'S4-28', '/app/places', 'Places', "document.querySelectorAll('#main table').length === 2");
   check('S4-28: places come from the dated events', (await t.text('#main')).includes('Places in your records'));
-  await t.open('/app/research', 1440, 900, "document.querySelector('#diary-title')");
-  await page.click('Add a note');
-  await type(t, 'form[aria-label="Add a note"] input', 'Check the 1901 census for Mary');
-  await page.click('Save the note');
-  await page.until("[...document.querySelectorAll('#main tbody tr')].some((r) => r.innerText.includes('1901 census'))", 'the note', 5000);
-  check('S4-29: a research note is saved and listed', true);
-  await page.click('Mark done');
-  await page.until("[...document.querySelectorAll('#main tbody tr')].some((r) => r.innerText.includes('Done'))", 'done', 4000);
-  check('S4-29: a note can be marked done', true);
-  await look(t, 'S4-29', '/app/research', 'Research board', "document.querySelector('#diary-title')");
-
   // ---- S4-13 credits and plan
   await look(t, 'S4-13', '/app/credits', 'Credits & plan', "document.querySelector('#have-title')");
   check(

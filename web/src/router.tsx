@@ -39,8 +39,13 @@ export function match(pattern: string, path: string): Record<string, string> | n
   for (let i = 0; i < a.length; i++) {
     const p = a[i] ?? '';
     const v = b[i] ?? '';
-    if (p.startsWith(':')) out[p.slice(1)] = decodeURIComponent(v);
-    else if (p !== v) return null;
+    if (p.startsWith(':')) {
+      try {
+        out[p.slice(1)] = decodeURIComponent(v);
+      } catch {
+        return null; // a broken % escape is a path that matches nothing, not an error
+      }
+    } else if (p !== v) return null;
   }
   return out;
 }

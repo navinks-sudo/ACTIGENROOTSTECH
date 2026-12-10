@@ -1,6 +1,6 @@
 // The Roots look for the Individual shell and the Features and Plan pages, in a real browser: each opens, has one heading, names every control, fits at 1440 and 390
 // and does what it says. Pictures go to evidence/screens/roots-shell.
-// It starts its own copy of the app on port 8098 with a fresh sample database (signed in as the sample owner).
+// It starts its own copy of the app on port 8102 with a fresh sample database (signed in as the sample owner).
 // Run:  node --env-file=.local/env e2e/rootsshell.ts        (the app must be built first: npm run build)
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -80,7 +80,7 @@ const faint = (t: Run): Promise<string[]> =>
 const here = (t: Run): Promise<string> => t.page.eval<string>('location.pathname + location.search');
 const bodyHas = async (t: Run, sel: string, text: string): Promise<boolean> => (await t.text(sel)).includes(text);
 
-await scenario({ name: 'rootsshell', port: 8098, email: 'sam.okafor@walsh.example.test' }, async (t) => {
+await scenario({ name: 'rootsshell', port: 8102, email: 'sam.okafor@walsh.example.test' }, async (t) => {
   const { page, check } = t;
   await page.eval('localStorage.clear()');
   // The device is set to light for this run, so "light" below means light; one check at the end turns it dark to see the shell follow it.
