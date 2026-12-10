@@ -269,6 +269,87 @@ await scenario({ name: 'roots-pages', port: 8099, email: 'sam.okafor@walsh.examp
   await wait(800);
   check('research: the diary is real and holds the note that was just added', (await t.text('#main')).includes('Search: '));
 
+  // ---- Phone capture
+  await look(
+    t,
+    'phone-capture',
+    '/app/phone-capture',
+    'Phone capture',
+    'document.querySelectorAll(\'#main ul[aria-label="The phone app"] > li\').length === 4',
+  );
+  await t.open('/app/phone-capture', 1440, 900, READY);
+  await wait(500);
+  const phone = await t.text('#main');
+  check(
+    'phone-capture: four phone screens, tagged as prepared pictures, app is Not connected',
+    (await count(t, '#main ul[aria-label="The phone app"] > li')) === 4 &&
+      phone.includes('prepared pictures') &&
+      phone.includes('The phone app: not connected'),
+  );
+  check('phone-capture: the tools are listed three ways', (await rows(t, 'Phone tools')) === 4);
+  await page.eval('document.querySelector("#main a[href=\\"/app/tools/2\\"]").click()');
+  await page.until("location.pathname === '/app/tools/2' && document.querySelector('#page-title')", 'the real tool screen', 5000);
+  check('phone-capture: each tool opens its real screen, no dead end', (await here(t)) === '/app/tools/2');
+
+  // ---- Connect and share
+  await look(t, 'connect', '/app/connect', 'Connect and share', "document.querySelector('#main table')");
+  await t.open('/app/connect', 1440, 900, READY);
+  await wait(800);
+  check(
+    'connect: eight formats, tree file is the real one, the rest say Not connected',
+    (await rows(t, 'Export formats')) === 8 && (await t.text('#main')).includes('Not connected · Not built yet'),
+  );
+  await page.click('Download the tree file');
+  await page.until(
+    "[...document.querySelectorAll('#main [role=status]')].some((s) => s.innerText.includes('people saved'))",
+    'the tree file',
+    6000,
+  );
+  check(
+    'connect: the tree file leaves out people who may be alive and says how many',
+    (await t.text('#main')).includes('left out because they may be alive'),
+  );
+  check(
+    'connect: the privacy check shows the real count of hidden people',
+    (await t.text('#main')).includes('Privacy check, before anything leaves') &&
+      /\d+ (person|people) who may be alive/.test(await t.text('#main')),
+  );
+  await look(t, 'connect-ai', '/app/connect', 'Connect and share', READY, 800, 'Connect your AI');
+  await t.open('/app/connect', 1440, 900, READY);
+  await page.click('Connect your AI');
+  await page.until("[...document.querySelectorAll('#main h2')].some((h) => h.innerText.includes('Use your archive'))", 'the AI tab', 3000);
+  check(
+    'connect: connecting an assistant and a own key are Not connected, and no key is asked for',
+    (await t.text('#main')).includes('Connecting an assistant: not connected') && (await count(t, '#main input[type=password]')) === 0,
+  );
+
+  // ---- Checks of Family tree, People, Ask and Library
+  await look(t, 'tree', '/app/tree', 'Family tree', READY, 1200, 'Tree diagram');
+  await t.open('/app/tree', 1440, 900, READY);
+  await page.click('Tree diagram');
+  await page.until('document.querySelectorAll(\'#main [aria-label="Family tree diagram"] a\').length > 5', 'the drawn tree', 5000);
+  const drawn = await count(t, '#main [aria-label="Family tree diagram"] a');
+  check('tree: the diagram draws every person as a link to their page', drawn > 5, String(drawn));
+  const treeText = await t.text('#main');
+  check(
+    'tree: the diagram explains dashed lines and says Voice to tree is Not connected',
+    treeText.includes('Dashed lines') && treeText.includes('Voice to tree: not connected'),
+  );
+  check(
+    'tree: the list is still the first tab',
+    await page.eval<boolean>("document.querySelector('#main [role=tab][aria-selected=true]')?.textContent.includes('List')"),
+  );
+  const person = await page.eval<string>("document.querySelector('#main [aria-label=\"Family tree diagram\"] a').getAttribute('href')");
+  await page.eval('document.querySelector("#main [aria-label=\\"Family tree diagram\\"] a").click()');
+  await page.until(`location.pathname === ${JSON.stringify(person)}`, 'the person page', 5000);
+  await wait(1500);
+  await page.shot(join(SHOTS, 'person-1440.png'));
+  await t.open('/app/ask', 1440, 900, READY);
+  await wait(500);
+  await page.shot(join(SHOTS, 'ask-1440.png'));
+  await t.open('/app/library', 1440, 900, READY);
+  await wait(1200);
+  await page.shot(join(SHOTS, 'library-1440.png'));
+
   check('no errors in the console and no refused calls', t.noise().length === 0, JSON.stringify(t.noise()).slice(0, 400));
-  void here;
 });

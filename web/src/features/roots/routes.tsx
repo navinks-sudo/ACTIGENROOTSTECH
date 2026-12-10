@@ -4,6 +4,8 @@ const lazyPage = <K extends string>(load: () => Promise<Record<K, () => ReactNod
   lazy(() => load().then((m) => ({ default: m[name] })));
 
 const ProfilesPage = lazyPage(() => import('../profiles/ProfilesPage.tsx'), 'ProfilesPage');
+const ConnectPage = lazyPage(() => import('../connect/ConnectPage.tsx'), 'ConnectPage');
+const PhoneCapturePage = lazyPage(() => import('../phonecapture/PhoneCapturePage.tsx'), 'PhoneCapturePage');
 const ResearchPage = lazyPage(() => import('../research/ResearchPage.tsx'), 'ResearchPage');
 const MemoryFunPage = lazyPage(() => import('../memoryfun/MemoryFunPage.tsx'), 'MemoryFunPage');
 const StoryStudioPage = lazyPage(() => import('../stories/StoryStudioPage.tsx'), 'StoryStudioPage');
@@ -22,6 +24,10 @@ export function rootsRoute(path: string): ReactNode {
       return <MemoryFunPage />;
     case '/app/research':
       return <ResearchPage />;
+    case '/app/phone-capture':
+      return <PhoneCapturePage />;
+    case '/app/connect':
+      return <ConnectPage />;
     default:
       return null;
   }
