@@ -1,14 +1,18 @@
 import { rm } from 'node:fs/promises';
 import { z } from 'zod';
 import { FileOut, library } from '../../../shared/contract/library.ts';
+import { sourceNote } from '../../../shared/recordText.ts';
 import { audit } from '../audit.ts';
 import type { App } from '../context.ts';
 import { newId, now } from '../db.ts';
 import { filePath, sendFile, storeUpload, type FileRow } from '../files.ts';
-import { HttpError } from '../http.ts';
+import { HttpError, securityHeaders } from '../http.ts';
 import { limitFor } from '../limits.ts';
-import type { Routes } from '../router.ts';
+import type { Ctx, Routes } from '../router.ts';
+import { token } from '../crypto.ts';
+import { csv, docx, gedWithNote, MIME, pdf, plainText, type RecordDoc } from '../recordExport.ts';
 import { fileVisible } from './features.ts';
+import { gedcomFor } from './people.ts';
 
 const toOut = (f: FileRow): FileOut => ({
   id: f.id,
@@ -205,6 +209,97 @@ export function libraryRoutes(r: Routes): void {
       parsePage(c.params.page, f.pages),
     );
     return { versions: rows.map((x) => ({ text: x.text, by: who(c.app, x.by), at: x.at })) };
+  });
+
+  // One record taken out as a spreadsheet, a Word file, a PDF or the tree file (feature 151, the export class). The guard applies the role, the
+  // Owner's approval for a Member and the space's export gate; the handler adds the living-people rule, so a hidden button is never the only guard.
+  const recordDoc = (c: Ctx, f: FileRow, notes: boolean): RecordDoc => {
+    const space = c.app.db.one<{ name: string }>('SELECT name FROM spaces WHERE id=?', c.spaceId)?.name ?? 'your space';
+    const kind = z.enum(['paper', 'photo', 'tape', 'film', 'text']).catch('paper').parse(f.kind);
+    const pages = c.app.db.all<{ page: number; text: string; state: string }>(
+      'SELECT page,text,state FROM transcripts WHERE file_id=? ORDER BY page',
+      f.id,
+    );
+    return {
+      name: f.name,
+      kind: { paper: 'Paper', text: 'Text file', photo: 'Photo', tape: 'Recording', film: 'Film' }[kind],
+      added: f.created,
+      space,
+      pages: pages.map((p) => ({ page: p.page, text: p.text, state: p.state === 'checked' ? 'checked' : 'draft' })),
+      source: notes ? sourceNote({ name: f.name, kind, created: f.created, note: f.note }, space) : null,
+    };
+  };
+  const exportable = (c: Ctx, id: string, format: string, living: boolean): FileRow => {
+    const f = loadFile(c.app, c.spaceId, id);
+    if (!fileVisible(c.app, c.actor, f)) throw new HttpError(404, 'That file is not here.', 'not_found');
+    // The tree file never holds anyone who might be alive; the typed words of a file that might show someone alive need an Owner.
+    if (format !== 'ged' && f.living !== 'no' && f.living !== 'opened' && !(living && c.actor.baseRole === 'Admin'))
+      throw new HttpError(
+        403,
+        'This file might show someone who is alive, so only an Owner can take it out. An Owner can open it first.',
+        'living',
+      );
+    return f;
+  };
+  const baseName = (f: FileRow): string => f.name.replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[^A-Za-z0-9._ -]/g, '_') || 'record';
+
+  r.add(library.exportPreview, { guard: { feature: 151, action: 'view' } }, async (c, i) => {
+    const f = exportable(c, c.params.id ?? '', i.format, i.living === '1');
+    const d = recordDoc(c, f, i.notes === '1');
+    let text: string;
+    let people: number | null = null;
+    let leftOut: number | null = null;
+    if (i.format === 'ged') {
+      const g = gedcomFor(c.app, c.spaceId, false);
+      text = gedWithNote(g.text, d.source);
+      people = g.people;
+      leftOut = g.leftOut;
+    } else text = i.format === 'csv' ? csv(d).replace('\uFEFF', '').replace(/\r\n/g, '\n') : plainText(d);
+    const cap = 200_000;
+    return {
+      format: i.format,
+      filename: `${baseName(f)}.${i.format}`,
+      text: text.slice(0, cap),
+      truncated: text.length > cap,
+      pages: d.pages.length,
+      people,
+      leftOut,
+    };
+  });
+
+  r.add(library.exportRecord, { guard: { feature: 151, action: 'export' }, raw: true }, async (c, i) => {
+    const { app } = c;
+    const f = exportable(c, c.params.id ?? '', i.format, i.living === '1');
+    const d = recordDoc(c, f, i.notes === '1');
+    let bytes: Buffer;
+    let people: number | null = null;
+    let leftOut: number | null = null;
+    if (i.format === 'csv') bytes = Buffer.from(csv(d), 'utf8');
+    else if (i.format === 'docx') bytes = await docx(d);
+    else if (i.format === 'pdf') bytes = pdf(d);
+    else {
+      const g = gedcomFor(app, c.spaceId, false);
+      bytes = Buffer.from(gedWithNote(g.text, d.source), 'utf8');
+      people = g.people;
+      leftOut = g.leftOut;
+    }
+    audit(app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: 'export.record',
+      target: f.id,
+      detail: { format: i.format, pages: d.pages.length, notes: i.notes === '1', people, leftOut },
+      rid: c.rid,
+    });
+    c.res.writeHead(200, {
+      ...securityHeaders(token(9), app.cfg),
+      'Content-Type': MIME[i.format],
+      'Content-Disposition': `attachment; filename="${baseName(f)}.${i.format}"`,
+      'Content-Length': String(bytes.length),
+      'Cache-Control': 'no-store',
+    });
+    c.res.end(bytes);
   });
 
   r.add(library.edit, { guard: { feature: 1, action: 'correct' } }, async (c, i) => {
