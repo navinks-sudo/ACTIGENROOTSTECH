@@ -143,11 +143,13 @@ export function varsOf(vars: Vars): { style: CSSProperties | undefined; data: st
   return { style: cssVars(out), data: names.join(' ') };
 }
 
-/** A grid with a side panel of 150px or more (or one that sizes itself to its content) beside the content, or two unequal parts: on a phone it stacks. Equal columns and small fixed ones stay as drawn. */
+/** A grid with a side panel of 150px or more (or one that sizes itself to its content) beside the content, or two unequal parts: on a phone it stacks. Equal minmax(0,1fr) columns and small fixed ones stay as drawn. */
 export function stacksOnPhone(template: string | undefined): boolean {
   if (!template) return false;
   const tracks = template.trim().split(/\s+(?![^(]*\))/);
   if (tracks.some((t) => t === 'auto' || (/^\d+(\.\d+)?px$/.test(t) && parseFloat(t) >= 150))) return true;
+  // plain 1fr columns grow with what they hold (a picture pair, a title and a long badge): they stack. minmax(0,1fr) columns are made to shrink, so they stay.
+  if (tracks.length >= 2 && tracks.every((t) => t === '1fr')) return true;
   const parts = tracks.map((t) => /^(\d+(?:\.\d+)?)fr$/.exec(t)?.[1]);
   return parts.length >= 2 && parts.every((p) => p !== undefined) && new Set(parts).size > 1;
 }

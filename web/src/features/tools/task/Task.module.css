@@ -802,6 +802,13 @@ h3.el {
   .el[data-stack] {
     grid-template-columns: minmax(0, 1fr);
   }
+  .el[data-wrap] {
+    flex-wrap: wrap;
+  }
+  .el[data-column] {
+    flex-direction: column;
+    align-items: stretch;
+  }
   .el[data-v~='width'] {
     max-width: 100%;
   }

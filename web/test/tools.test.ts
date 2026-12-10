@@ -4,8 +4,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import { readTask, wordsOf, type TaskNode } from '../src/features/tools/task/parse.ts';
+import { readTask, wordsOf, type Elem, type TaskNode } from '../src/features/tools/task/parse.ts';
 import { readStyle, stacksOnPhone } from '../src/features/tools/task/style.ts';
+import { columnOnPhone, stacksOnPhoneGrid, wrapsOnPhone } from '../src/features/tools/task/phone.ts';
 
 interface Raw {
   t: string;
@@ -114,9 +115,28 @@ describe('which grids stack on a phone', () => {
     assert.equal(stacksOnPhone('304px 304px'), true);
     assert.equal(stacksOnPhone('1.15fr 1fr'), true);
     assert.equal(stacksOnPhone('auto 1fr'), true);
-    assert.equal(stacksOnPhone('1fr 1fr'), false);
+    assert.equal(stacksOnPhone('1fr 1fr'), true);
+    assert.equal(stacksOnPhone('repeat(2,minmax(0,1fr))'), false);
     assert.equal(stacksOnPhone('repeat(3,minmax(0,1fr))'), false);
     assert.equal(stacksOnPhone('88px minmax(0,1fr) minmax(0,1fr) 74px'), false);
     assert.equal(stacksOnPhone(undefined), false);
+  });
+});
+
+describe('which parts change layout on a phone', () => {
+  const tally = (nodes: readonly TaskNode[], rule: (e: Elem) => boolean): number =>
+    nodes.reduce<number>((s, n) => (typeof n === 'string' || !('kids' in n) ? s : s + (rule(n) ? 1 : 0) + tally(n.kids, rule)), 0);
+  const count = (id: string, rule: (e: Elem) => boolean): number => tally(readTask(boardMain(id)).nodes, rule);
+  it('wraps the two 290px pictures of S11-028 side by side, and puts the details of S11-159 under its picture', () => {
+    assert.ok(count('S11-028', wrapsOnPhone) >= 1);
+    assert.ok(count('S11-159', columnOnPhone) >= 1);
+    assert.ok(count('S11-035', stacksOnPhoneGrid) >= 1);
+  });
+  it('changes only some rows and grids overall, so ordinary ones keep their line', () => {
+    for (const rule of [wrapsOnPhone, columnOnPhone, stacksOnPhoneGrid]) {
+      const total = ids.reduce((s, id) => s + count(id, rule), 0);
+      assert.ok(total >= 1 && total < 400, `${total}`);
+    }
+    assert.equal(count('S11-005', wrapsOnPhone), 0);
   });
 });

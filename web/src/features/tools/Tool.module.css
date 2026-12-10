@@ -209,7 +209,7 @@
 .keyItem {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
 }
 .key {
   display: flex;

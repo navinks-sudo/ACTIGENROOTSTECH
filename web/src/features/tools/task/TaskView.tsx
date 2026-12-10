@@ -4,7 +4,8 @@ import { createElement, type CSSProperties, type ReactNode } from 'react';
 import { ICONS, type IconName } from '../../../canvasIcons.ts';
 import { cx } from '../../../ui/cx.ts';
 import { assetUrl, type Drawing, type Elem, type Glyph, type Picture, type Shape, type TaskNode, type Word } from './parse.ts';
-import { stacksOnPhone, varsOf, type Vars } from './style.ts';
+import { varsOf, type Vars } from './style.ts';
+import { columnOnPhone, stacksOnPhoneGrid, wrapsOnPhone } from './phone.ts';
 import styles from './Task.module.css';
 
 const CLASSES = (words: readonly Word[]): (string | undefined)[] => words.map((w) => styles[w]);
@@ -15,6 +16,8 @@ interface Look {
   className: string;
   'data-v'?: string;
   'data-stack'?: string;
+  'data-wrap'?: string;
+  'data-column'?: string;
   tabIndex?: number;
   style?: CSSProperties;
   'aria-current'?: boolean;
@@ -26,7 +29,6 @@ function look(words: readonly Word[], vars: Vars): Look {
   return {
     className: cx(styles.el, ...CLASSES(words)),
     'data-v': data,
-    'data-stack': stacksOnPhone(vars['grid-template-columns']) ? '' : undefined,
     style,
   };
 }
@@ -64,7 +66,12 @@ function Plain({ el }: { el: Elem }): ReactNode {
   const extra = el.tag === 'label' ? [styles.lbl] : [];
   // A table can be wider than a phone: it scrolls sideways, so it must be reachable by keyboard.
   const scrolls: Partial<Look> = el.tag === 'table' ? { tabIndex: 0 } : {};
-  const p: Look = { ...look(el.words, el.vars), ...chosen, ...scrolls, ...(el.colSpan ? { colSpan: el.colSpan } : {}) };
+  const phone: Partial<Look> = {
+    ...(wrapsOnPhone(el) ? { 'data-wrap': '' } : {}),
+    ...(columnOnPhone(el) ? { 'data-column': '' } : {}),
+    ...(stacksOnPhoneGrid(el) ? { 'data-stack': '' } : {}),
+  };
+  const p: Look = { ...look(el.words, el.vars), ...chosen, ...scrolls, ...phone, ...(el.colSpan ? { colSpan: el.colSpan } : {}) };
   const props: Look = { ...p, className: cx(p.className, ...extra) };
   if (VOID.has(tag)) return createElement(tag, props);
   return createElement(tag, props, ...el.kids.map((k, i) => <Part key={i} node={k} />));
@@ -141,7 +148,13 @@ function ShapePart({ s }: { s: Shape }): ReactNode {
 /** A graphic the design draws that is not an icon: a waveform, a frame. Hidden from screen readers; the words round it say what it shows. */
 function DrawingPart({ d }: { d: Drawing }): ReactNode {
   return (
-    <svg {...look(d.words, d.vars)} viewBox={d.viewBox} width={d.width ?? undefined} height={d.height ?? undefined} aria-hidden="true">
+    <svg
+      {...look(d.words, d.vars)}
+      viewBox={d.viewBox || undefined}
+      width={d.width ?? undefined}
+      height={d.height ?? undefined}
+      aria-hidden="true"
+    >
       {d.shapes.map((s, i) => (
         <ShapePart key={i} s={s} />
       ))}
