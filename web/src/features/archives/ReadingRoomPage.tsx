@@ -1,14 +1,23 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { archive } from '../../../../shared/contract/archive.ts';
-import { Reveal } from '../../motion/Reveal.tsx';
+import type { z } from 'zod';
+import { archive, type PublicRow } from '../../../../shared/contract/archive.ts';
+import { Collection, type Column } from '../../ui/Collection.tsx';
+import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Card } from '../../ui/Card.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { ToggleButton } from '../../ui/Button.tsx';
 import { Loaded, Page } from './components/Page.tsx';
-import { call, useData, useLevel } from './data.ts';
+import { call, contentUrl, useData, useLevel } from './data.ts';
 import styles from './ReadingRoomPage.module.css';
 
 const PAGE = 100;
+type Row = z.output<typeof PublicRow>;
+const COLUMNS: readonly Column<Row>[] = [
+  { id: 'reference', header: 'Reference', cell: (r) => r.reference, sortValue: (r) => r.reference, sortWords: ['A to Z', 'Z to A'] },
+  { id: 'title', header: 'Title', cell: (r) => <b>{r.title}</b>, sortValue: (r) => r.title, sortWords: ['A to Z', 'Z to A'] },
+  { id: 'date', header: 'Date', cell: (r) => r.date || 'No date', sortValue: (r) => r.date, sortWords: ['oldest first', 'newest first'] },
+  { id: 'extent', header: 'Extent', cell: (r) => r.extent, phoneHidden: true },
+];
 
 /** The published catalogue, as a visitor sees it: only accepted, dated, old-enough records. Staff can preview it while it is switched off. */
 export function ReadingRoomPage(): ReactNode {
@@ -72,20 +81,23 @@ export function ReadingRoomPage(): ReactNode {
                   {d.previewing && !d.open ? '. This is a preview: the public sees nothing yet.' : ''}
                   {d.previewing && d.withheld ? ` ${d.withheld.toLocaleString('en')} items are held back.` : ''}
                 </p>
-                {d.items.length === 0 ? (
-                  <p className={styles.hint}>Nothing matches. Try fewer words.</p>
-                ) : (
-                  <ul className={styles.list} aria-label="Open records">
-                    {d.items.map((r, i) => (
-                      <Reveal as="li" key={r.id} delay={Math.min(i, 12) * 30} className={styles.row}>
-                        <span className={styles.ref}>{r.reference}</span>
-                        <span className={styles.title}>{r.title}</span>
-                        <span className={styles.meta}>{r.date || 'No date'}</span>
-                        <span className={styles.meta}>{r.extent}</span>
-                      </Reveal>
-                    ))}
-                  </ul>
-                )}
+                <Collection<Row>
+                  id="archive-reading-room"
+                  label="Open records"
+                  items={d.items}
+                  getKey={(r) => r.id}
+                  getLabel={(r) => r.title}
+                  columns={COLUMNS}
+                  renderCard={(r) => (
+                    <CollectionCard
+                      picture={contentUrl(r.id)}
+                      title={r.title}
+                      facts={[r.reference, r.date || 'No date', r.extent].filter(Boolean)}
+                    />
+                  )}
+                  renderThumb={(r) => <CollectionThumb picture={contentUrl(r.id)} caption={`${r.reference}, ${r.title}`} />}
+                  empty={<p>Nothing matches. Try fewer words.</p>}
+                />
                 {d.total > d.items.length ? (
                   <p className={styles.hint}>
                     Showing the first {d.items.length} of {d.total.toLocaleString('en')}. Search to narrow it down.

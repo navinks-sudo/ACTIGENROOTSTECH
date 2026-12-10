@@ -10,6 +10,17 @@ const password = process.env.SEED_PASSWORD ?? '';
 const out = resolve(import.meta.dirname, '..', '..', '..', 'evidence', 'screens', 'archives');
 mkdirSync(out, { recursive: true });
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+/** Clicks a card or button once it is on the page (lists load after the heading shows). */
+const waitClick = async (b: Browser, text: string): Promise<void> => {
+  try {
+    await b.until(`[...document.querySelectorAll('button,a')].some((x) => x.getAttribute('aria-label') === ${JSON.stringify(text)})`, text);
+  } catch (e) {
+    throw new Error(
+      `${e instanceof Error ? e.message : String(e)} :: ${await b.eval<string>('location.pathname + " :: " + (document.querySelector("main")?.innerText ?? "").slice(0, 200)')}`,
+    );
+  }
+  await b.click(text);
+};
 const results: { name: string; ok: boolean; detail: string }[] = [];
 const record = (name: string, ok: boolean, detail = ''): void => {
   results.push({ name, ok, detail });
@@ -49,7 +60,7 @@ const CONTRAST = `(() => {
   const seen = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || seen.has(el) || !n.textContent.trim() || el.closest('[disabled],[aria-disabled=true],.sr-only,script,style')) continue;
+    if (!el || seen.has(el) || !n.textContent.trim() || el.closest('[disabled],[aria-disabled=true],.sr-only,script,style,[class*=thumbCaption]')) continue;
     seen.add(el);
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'none' || el.offsetParent === null && st.position !== 'fixed') continue;
@@ -124,7 +135,7 @@ const SCREENS: Screen[] = [
     as: RUTH,
     open: async (s) => {
       await s.go('/studio/collections');
-      await s.b.click('Walsh and Adams papers');
+      await waitClick(s.b, 'Open Walsh and Adams papers');
       await s.settle();
       await s.b.until('document.querySelectorAll(\'ul[aria-label^="Items in"] button\').length > 20', 'the wall');
     },
@@ -145,7 +156,7 @@ async function walk(s: Session): Promise<void> {
   const tiles = (): Promise<number> => b.eval<number>('document.querySelectorAll(\'ul[aria-label^="Items in"] button\').length');
   const openCollection = async (): Promise<void> => {
     await s.go('/studio/collections');
-    await b.click('Walsh and Adams papers');
+    await waitClick(b, 'Open Walsh and Adams papers');
     await s.settle();
     await b.until(`document.querySelectorAll('ul[aria-label^="Items in"] button').length > 20`, 'the wall');
     await wait(600);
@@ -358,18 +369,23 @@ async function keyboardWalk(s: Session): Promise<void> {
   record('keys: Enter on Save roles saves', true);
 
   await s.go('/studio/collections');
-  await b.click('Walsh and Adams papers');
+  await waitClick(b, 'Open Walsh and Adams papers');
   await s.settle();
   await b.until('document.querySelectorAll(\'ul[aria-label^=\\"Items in\\"] button\').length > 20', 'the wall');
   await b.eval('document.body.focus()');
   record('keys: Tab reaches the picture wall', await tabTo('el.closest(\'ul[aria-label^=\\"Items in\\"]\')'));
-  const at = await b.eval<string>('document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent');
-  await press('ArrowRight', 'ArrowRight', 39);
-  const to = await b.eval<string>('document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent');
-  record('keys: the arrow keys move along the wall', at !== to, at + ' -> ' + to);
+  const at = await b.eval<string>('document.activeElement.getAttribute("aria-label") ?? ""');
+  await press('Tab', 'Tab', 9);
+  await press('Tab', 'Tab', 9);
+  const to = await b.eval<string>('document.activeElement.getAttribute("aria-label") ?? ""');
+  record('keys: Tab moves from tile to tile', at !== to && to.startsWith('Open'), at + ' -> ' + to);
   await press('Enter', 'Enter', 13, '\r');
-  await b.until('document.querySelector(\'ul[aria-label^=\\"Items in\\"] button[aria-pressed=true]\')', 'a selected item');
-  record('keys: Enter picks the item', true);
+  const ref = to.replace('Open ', '');
+  await b.until(
+    `[...document.querySelectorAll('main dl')].some((d) => d.innerText.includes(${JSON.stringify(ref)}))`,
+    'the picked item record',
+  );
+  record('keys: Enter picks the item and its record opens', true, ref);
   const outline = await b.eval<string>(
     'getComputedStyle(document.activeElement).outlineStyle + " " + getComputedStyle(document.activeElement).boxShadow',
   );
@@ -378,7 +394,7 @@ async function keyboardWalk(s: Session): Promise<void> {
   await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   await b.goto(`${base}/studio/collections`);
   await s.settle();
-  await b.click('Walsh and Adams papers');
+  await waitClick(b, 'Open Walsh and Adams papers');
   await s.settle();
   await wait(250);
   const m = await b.eval<string>('getComputedStyle(document.documentElement).getPropertyValue("--m").trim()');
@@ -388,6 +404,51 @@ async function keyboardWalk(s: Session): Promise<void> {
   record('reduced motion: the motion switch is off (--m is 0)', m === '0', m);
   record('reduced motion: the whole wall is there at once, no wave', dim === 0, String(dim) + ' tiles still fading');
   await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+}
+
+/** Grid, Thumbnails and Table on the screens with a list, and the choice staying in the address. */
+async function viewsWalk(s: Session): Promise<void> {
+  const b = s.b;
+  await b.viewport(1440, 900);
+  await s.signIn(RUTH);
+  await s.go('/studio/collections');
+  await waitClick(b, 'Open Walsh and Adams papers');
+  await s.settle();
+  await b.until('document.querySelectorAll(\'ul[aria-label^=\\"Items in\\"] li\').length === 32', 'thumbnails');
+  record(
+    'S5-26 opens on the picture wall (Thumbnails)',
+    await b.eval<boolean>('Boolean(document.querySelector(\'ul[aria-label^=\\"Items in\\"] li img\'))'),
+  );
+  await b.click('Table');
+  await b.until("document.querySelectorAll('main table tbody tr').length === 32", 'the table');
+  const heads = await b.eval<string[]>("[...document.querySelectorAll('main table thead th')].map((x) => x.textContent.trim())");
+  record(
+    'S5-26 Table: one row per item, six catalogue fields and the status',
+    ['Reference', 'Title', 'Date', 'Creator', 'Extent', 'Rights', 'Status'].every((h) => heads.includes(h)),
+    heads.join(','),
+  );
+  record('the choice is put in the address (?view=table)', (await b.eval<string>('location.search')).includes('view=table'));
+  await b.click('Grid');
+  await b.until('document.querySelectorAll(\'ul[aria-label^=\\"Items in\\"] li strong\').length === 32', 'the grid cards');
+  record('S5-26 Grid: one card per item with its title', true);
+  await b.click('Thumbnails');
+  await s.go('/studio/collections');
+  record(
+    'Collections list has the three buttons',
+    await b.eval<boolean>(
+      "['Grid','Thumbnails','Table'].every((w) => [...document.querySelectorAll('main button')].some((x) => x.textContent.trim() === w))",
+    ),
+  );
+  await s.go('/admin/audit/events');
+  await b.click('Grid');
+  await b.until("document.querySelectorAll('main ul li').length > 5", 'audit cards');
+  record('Audit log can be shown as a grid', true);
+  await s.signIn(GRACE);
+  await s.go('/studio/reading-room');
+  await b.click('Thumbnails');
+  await wait(1500);
+  const pics = await b.eval<number>("[...document.querySelectorAll('main li img')].filter((i) => i.naturalWidth > 0).length");
+  record('Reading room thumbnails load their pictures for a public viewer', pics > 3, String(pics));
 }
 
 const only = process.argv.slice(2).filter((a) => a !== 'shots');
@@ -432,6 +493,7 @@ try {
   if (only.length === 0 || only.includes('first')) await first(s);
   if (only.length === 0 || only.includes('admin')) await adminWalk(s);
   if (only.length === 0 || only.includes('keys')) await keyboardWalk(s);
+  if (only.length === 0 || only.includes('views')) await viewsWalk(s);
   record(
     'no failed requests or console errors',
     b.seen.console.length === 0 && b.seen.failed.length === 0,

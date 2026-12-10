@@ -142,6 +142,7 @@ function load(
           kind,
           reference: cur?.reference || null,
           title: cur?.title || null,
+          fields: cur,
           state: row.cur_state ?? 'none',
           status,
         },

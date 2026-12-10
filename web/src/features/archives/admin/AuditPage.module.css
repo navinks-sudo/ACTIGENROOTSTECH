@@ -26,22 +26,6 @@
 .mono {
   font: 400 13px var(--mono);
 }
-.row[data-on='true'] {
-  background: var(--tealbg);
-}
-.open {
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-.open:focus-visible {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
-}
 .dl {
   display: grid;
   grid-template-columns: max-content 1fr;

@@ -36,6 +36,8 @@ export const WallItem = z.object({
   kind: z.enum(['paper', 'photo', 'tape', 'film', 'text']),
   reference: z.string().nullable(),
   title: z.string().nullable(),
+  /** The current record's six fields, for the Table view. Null when there is no record yet. */
+  fields: RecordFields.nullable(),
   state: RecordState,
   status: PublicStatus,
 });

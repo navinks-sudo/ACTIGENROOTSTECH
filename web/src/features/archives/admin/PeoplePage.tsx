@@ -6,6 +6,8 @@ import { Button } from '../../../ui/Button.tsx';
 import { Card } from '../../../ui/Card.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
+import { Collection, type Column } from '../../../ui/Collection.tsx';
+import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
@@ -15,6 +17,13 @@ import { RoleChip } from './parts.tsx';
 import styles from './admin.module.css';
 import mine from './PeoplePage.module.css';
 
+const initials = (name: string): string =>
+  name
+    .split(' ')
+    .map((w) => w.slice(0, 1))
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 const ENDS = [
   { v: '', label: 'Never' },
   { v: '30', label: 'After 30 days' },
@@ -90,6 +99,8 @@ export function PeoplePage(): ReactNode {
 
 type Members = Awaited<ReturnType<typeof admin.members.out.parseAsync>>;
 
+type Person = Members['members'][number];
+
 function People({ d, reload, roles }: { d: Members; reload: () => void; roles: { key: string; label: string }[] }): ReactNode {
   const me = useMe();
   const toast = useToast();
@@ -104,6 +115,91 @@ function People({ d, reload, roles }: { d: Members; reload: () => void; roles: {
       toast(msg(e));
     }
   };
+  const buttons = (m: Person): ReactNode => (
+    <span className={styles.tools}>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!can}
+        onClick={() =>
+          void act(() => call(admin.editMember, { status: m.status === 'active' ? 'disabled' : 'active' }, { id: m.id }), 'Saved.')
+        }
+      >
+        {m.status === 'active' ? 'Turn off' : 'Turn on'}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!can}
+        onClick={() =>
+          void call(admin.resetMember, {}, { id: m.id }).then(
+            (r) => {
+              setTemp({ name: m.name, pw: r.temporaryPassword });
+              reload();
+            },
+            (e: unknown) => toast(msg(e)),
+          )
+        }
+      >
+        Reset password
+      </Button>
+    </span>
+  );
+  const columns: readonly Column<Person>[] = [
+    {
+      id: 'person',
+      header: 'Person',
+      sortValue: (m) => m.name,
+      sortWords: ['A to Z', 'Z to A'],
+      cell: (m) => (
+        <span className={mine.who}>
+          <i aria-hidden="true">{initials(m.name)}</i>
+          <span>
+            <b>{m.name}</b>
+            <span className={styles.sub}>{m.email}</span>
+          </span>
+        </span>
+      ),
+    },
+    {
+      id: 'role',
+      header: 'Role',
+      sortValue: (m) => m.roleLabel,
+      cell: (m) =>
+        can && roles.length ? (
+          <select
+            className={styles.pillSelect}
+            aria-label={`Role for ${m.name}`}
+            value={m.role}
+            onChange={(e) => void act(() => call(admin.editMember, { role: e.target.value }, { id: m.id }), 'Role saved.')}
+          >
+            {roles.some((r) => r.key === m.role) ? null : <option value={m.role}>{m.roleLabel}</option>}
+            {roles.map((r) => (
+              <option key={r.key} value={r.key}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <RoleChip name={m.roleLabel} />
+        ),
+    },
+    {
+      id: 'seen',
+      header: 'Last active',
+      cell: (m) => when(m.lastSeen),
+      sortValue: (m) => m.lastSeen ?? '',
+      sortWords: ['longest ago first', 'most recent first'],
+      phoneHidden: true,
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      cell: (m) => <Chip tone={m.status === 'active' ? 'ok' : 'neutral'}>{m.status === 'active' ? 'Active' : 'Turned off'}</Chip>,
+      sortValue: (m) => m.status,
+    },
+    { id: 'actions', header: 'Actions', cell: buttons },
+  ];
   return (
     <Card as="section" className={styles.card}>
       {temp ? (
@@ -114,101 +210,25 @@ function People({ d, reload, roles }: { d: Members; reload: () => void; roles: {
           </span>
         </p>
       ) : null}
-      <div className={styles.scroll} role="region" aria-label="Table, scrolls sideways" tabIndex={0}>
-        <table className={styles.tbl}>
-          <thead>
-            <tr>
-              <th scope="col">Person</th>
-              <th scope="col">Role</th>
-              <th scope="col">Last active</th>
-              <th scope="col">Status</th>
-              <th scope="col">
-                <span className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)' }}>
-                  Actions
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.members.map((m) => (
-              <tr key={m.id}>
-                <td>
-                  <span className={mine.who}>
-                    <i aria-hidden="true">
-                      {m.name
-                        .split(' ')
-                        .map((w) => w.slice(0, 1))
-                        .join('')
-                        .slice(0, 2)
-                        .toUpperCase()}
-                    </i>
-                    <span>
-                      <b>{m.name}</b>
-                      <span className={styles.sub}>{m.email}</span>
-                    </span>
-                  </span>
-                </td>
-                <td>
-                  {can && roles.length ? (
-                    <select
-                      className={styles.pillSelect}
-                      aria-label={`Role for ${m.name}`}
-                      value={m.role}
-                      onChange={(e) => void act(() => call(admin.editMember, { role: e.target.value }, { id: m.id }), 'Role saved.')}
-                    >
-                      {roles.some((r) => r.key === m.role) ? null : <option value={m.role}>{m.roleLabel}</option>}
-                      {roles.map((r) => (
-                        <option key={r.key} value={r.key}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <RoleChip name={m.roleLabel} />
-                  )}
-                </td>
-                <td>{when(m.lastSeen)}</td>
-                <td>
-                  <Chip tone={m.status === 'active' ? 'ok' : 'neutral'}>{m.status === 'active' ? 'Active' : 'Turned off'}</Chip>
-                </td>
-                <td>
-                  <span className={styles.tools}>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={!can}
-                      onClick={() =>
-                        void act(
-                          () => call(admin.editMember, { status: m.status === 'active' ? 'disabled' : 'active' }, { id: m.id }),
-                          'Saved.',
-                        )
-                      }
-                    >
-                      {m.status === 'active' ? 'Turn off' : 'Turn on'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={!can}
-                      onClick={() =>
-                        void call(admin.resetMember, {}, { id: m.id }).then(
-                          (r) => {
-                            setTemp({ name: m.name, pw: r.temporaryPassword });
-                            reload();
-                          },
-                          (e: unknown) => toast(msg(e)),
-                        )
-                      }
-                    >
-                      Reset password
-                    </Button>
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Collection<Person>
+        id="archive-people"
+        label="People"
+        items={d.members}
+        getKey={(m) => m.id}
+        getLabel={(m) => m.name}
+        columns={columns}
+        defaultView="table"
+        renderCard={(m) => (
+          <CollectionCard
+            icon="user"
+            title={m.name}
+            facts={[m.roleLabel, m.email]}
+            badge={m.status === 'active' ? undefined : 'Turned off'}
+            actions={buttons(m)}
+          />
+        )}
+        renderThumb={(m) => <CollectionThumb icon="user" caption={`${m.name}, ${m.roleLabel}`} />}
+      />
     </Card>
   );
 }

@@ -5,6 +5,8 @@ import { Reveal } from '../../../motion/Reveal.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Card } from '../../../ui/Card.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
+import { Collection, type Column } from '../../../ui/Collection.tsx';
+import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
@@ -14,6 +16,19 @@ import styles from './admin.module.css';
 import mine from './RequestsPage.module.css';
 
 type Row = z.output<typeof RequestRow>;
+const COLUMNS: readonly Column<Row>[] = [
+  {
+    id: 'who',
+    header: 'From',
+    cell: (r) => <b>{r.mine ? 'You' : r.requester}</b>,
+    sortValue: (r) => r.requester,
+    sortWords: ['A to Z', 'Z to A'],
+  },
+  { id: 'what', header: 'Wants', cell: (r) => r.featureName, sortValue: (r) => r.featureName },
+  { id: 'level', header: 'Level', cell: (r) => <LevelPill level={toLevel(r.wants)} />, phoneHidden: true },
+  { id: 'days', header: 'Days', cell: (r) => String(r.days), sortValue: (r) => r.days, align: 'end', phoneHidden: true },
+  { id: 'when', header: 'Asked', cell: (r) => when(r.created), sortValue: (r) => r.created, sortWords: ['oldest first', 'newest first'] },
+];
 const DAYS = [1, 7, 14, 30, 90] as const;
 
 /** S10-07: people ask here when something is not open to them. Every request gets an answer, and the person is told either way. */
@@ -82,26 +97,26 @@ function Inbox({ rows, mineTab, reload }: { rows: Row[]; mineTab: boolean; reloa
     <div className={styles.split} style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
       <Card as="section" className={styles.card}>
         <h2 className={styles.h2}>Inbox</h2>
-        <ul className={styles.list}>
-          {rows.map((r, i) => (
-            <Reveal as="li" key={r.id} delay={Math.min(i, 8) * 40}>
-              <button
-                type="button"
-                className={cx(styles.pick, mine.item)}
-                aria-pressed={r.id === row?.id}
-                onClick={() => (setPick(r.id), setDays(null), setProblem(null))}
-              >
-                <span>
-                  <b>{r.mine ? 'You' : r.requester}</b> <span className={styles.hint}>{r.mine ? '' : `now ${r.requesterRole}`}</span>
-                  <span className={styles.sub}>
-                    wants {r.featureName} · {r.wants} · for {r.days} {r.days === 1 ? 'day' : 'days'}
-                  </span>
-                </span>
-                <span className={styles.hint}>{when(r.created)}</span>
-              </button>
-            </Reveal>
-          ))}
-        </ul>
+        <Collection<Row>
+          id="archive-requests"
+          label="Access requests"
+          items={rows}
+          getKey={(r) => r.id}
+          getLabel={(r) => `${r.mine ? 'Your request' : r.requester} for ${r.featureName}`}
+          columns={COLUMNS}
+          defaultView="table"
+          onOpen={(r) => (setPick(r.id), setDays(null), setProblem(null))}
+          renderCard={(r) => (
+            <CollectionCard
+              icon="key"
+              title={r.featureName}
+              facts={[r.mine ? 'You' : r.requester, `${r.wants} for ${r.days} ${r.days === 1 ? 'day' : 'days'}`, when(r.created)]}
+              badge={r.id === row?.id ? 'Showing' : undefined}
+            />
+          )}
+          renderThumb={(r) => <CollectionThumb icon="key" caption={`${r.mine ? 'You' : r.requester}: ${r.featureName}`} />}
+          empty={<p>There is nothing here.</p>}
+        />
       </Card>
       {row ? (
         <Reveal as="div" key={row.id}>

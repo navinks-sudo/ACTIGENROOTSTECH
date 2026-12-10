@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { archive, CATALOGUE_FEATURE, type RecordFields } from '../../../../shared/contract/archive.ts';
+import { archive, CATALOGUE_FEATURE, type RecordFields, type WallItem } from '../../../../shared/contract/archive.ts';
 import { features } from '../../../../shared/contract/features.ts';
-import { ItemWall, type WallTile } from '../../motion/ItemWall.tsx';
 import { Button } from '../../ui/Button.tsx';
+import { Collection, type Column } from '../../ui/Collection.tsx';
+import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { BulkPanel } from './components/BulkPanel.tsx';
 import { CataloguePanel } from './components/CataloguePanel.tsx';
 import { Loaded, Page } from './components/Page.tsx';
@@ -11,6 +12,32 @@ import { call, contentUrl, msg, useData, useLevel, useMe } from './data.ts';
 import styles from './CollectionPage.module.css';
 
 const WALL_SIZE = 96;
+const STATE_WORD: Record<WallItem['state'], string> = { none: 'No record', draft: 'Draft', accepted: 'Accepted' };
+const field =
+  (pick: (f: RecordFields) => string) =>
+  (x: WallItem): string =>
+    x.fields ? pick(x.fields) : '';
+const COLUMNS: readonly Column<WallItem>[] = [
+  {
+    id: 'reference',
+    header: 'Reference',
+    cell: (x) => x.reference ?? '',
+    sortValue: (x) => x.reference ?? '',
+    sortWords: ['A to Z', 'Z to A'],
+  },
+  {
+    id: 'title',
+    header: 'Title',
+    cell: (x) => <b>{x.title ?? x.name}</b>,
+    sortValue: (x) => x.title ?? x.name,
+    sortWords: ['A to Z', 'Z to A'],
+  },
+  { id: 'date', header: 'Date', cell: field((f) => f.date), sortValue: field((f) => f.date), sortWords: ['oldest first', 'newest first'] },
+  { id: 'creator', header: 'Creator', cell: field((f) => f.creator), sortValue: field((f) => f.creator), phoneHidden: true },
+  { id: 'extent', header: 'Extent', cell: field((f) => f.extent), sortValue: field((f) => f.extent), phoneHidden: true },
+  { id: 'rights', header: 'Rights', cell: field((f) => f.rights), sortValue: field((f) => f.rights), phoneHidden: true },
+  { id: 'state', header: 'Status', cell: (x) => STATE_WORD[x.state], sortValue: (x) => STATE_WORD[x.state] },
+];
 const REFRESH_MS = 30_000;
 
 /** S5-26. A collection as a wall of its items; the chosen item's catalogue record beside it; and the running totals of the catalogue. */
@@ -40,14 +67,6 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
   }, [reloadWall]);
 
   const can = abilities.data?.can;
-  const tiles: WallTile[] = items.map((x) => ({
-    id: x.id,
-    label: x.title ?? x.name,
-    src: contentUrl(x.id),
-    caption: x.reference ?? 'No record yet',
-    ...(x.state === 'accepted' ? {} : { mark: x.state === 'draft' ? ('draft' as const) : ('none' as const) }),
-  }));
-
   const save = async (fields: RecordFields): Promise<void> => {
     if (!current) return;
     setProblem(null);
@@ -115,14 +134,33 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
         >
           <div className={styles.layout}>
             <div>
-              <ItemWall
-                tiles={tiles}
+              <Collection<WallItem>
+                id="archive-collection"
                 label={`Items in ${w.collection.name}`}
-                selectedId={current}
-                onSelect={(x) => {
-                  setPicked(x);
+                items={items}
+                getKey={(x) => x.id}
+                getLabel={(x) => x.reference ?? x.title ?? x.name}
+                defaultView="thumbs"
+                columns={COLUMNS}
+                onOpen={(x) => {
+                  setPicked(x.id);
                   setProblem(null);
                 }}
+                renderCard={(x) => (
+                  <CollectionCard
+                    picture={contentUrl(x.id)}
+                    title={x.title ?? x.name}
+                    facts={[x.reference ?? 'No record yet', x.fields?.date ?? '', x.fields?.extent ?? ''].filter(Boolean)}
+                    badge={x.id === current ? 'Showing' : STATE_WORD[x.state]}
+                  />
+                )}
+                renderThumb={(x) => (
+                  <CollectionThumb
+                    picture={contentUrl(x.id)}
+                    caption={x.reference ?? 'No record yet'}
+                    {...(x.id === current ? { badge: 'Showing' } : x.state === 'accepted' ? {} : { badge: STATE_WORD[x.state] })}
+                  />
+                )}
               />
               {w.total > items.length ? (
                 <p className={styles.more}>

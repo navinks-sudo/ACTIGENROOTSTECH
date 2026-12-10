@@ -1,5 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { admin } from '../../../../../shared/contract/admin.ts';
+import type { z } from 'zod';
+import { admin, type AuditRow } from '../../../../../shared/contract/admin.ts';
+import { Collection, type Column } from '../../../ui/Collection.tsx';
+import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx';
 import { Reveal } from '../../../motion/Reveal.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Card } from '../../../ui/Card.tsx';
@@ -43,6 +46,20 @@ const WORDS: Record<string, string> = {
   'member.password_reset': 'Reset a password',
   'catalogue.saved': 'Saved a catalogue record',
 };
+type Row = z.output<typeof AuditRow>;
+const COLUMNS: readonly Column<Row>[] = [
+  {
+    id: 'at',
+    header: 'When',
+    cell: (r) => <span className={mine.mono}>{when(r.at)}</span>,
+    sortValue: (r) => r.at,
+    sortWords: ['oldest first', 'newest first'],
+  },
+  { id: 'actor', header: 'Who', cell: (r) => r.actor || 'The system', sortValue: (r) => r.actor, sortWords: ['A to Z', 'Z to A'] },
+  { id: 'role', header: 'Role then', cell: (r) => (r.role ? <RoleChip name={r.role} /> : null), sortValue: (r) => r.role },
+  { id: 'what', header: 'What', cell: (r) => words(r.action), sortValue: (r) => words(r.action), sortWords: ['A to Z', 'Z to A'] },
+  { id: 'item', header: 'Item', cell: (r) => <span className={styles.hint}>{r.target}</span>, phoneHidden: true },
+];
 const words = (action: string): string => WORDS[action] ?? action;
 
 /** S10-08: who did what, when, in which role. Nobody can edit the log or switch it off; it can be checked for gaps. */
@@ -111,38 +128,25 @@ export function AuditPage(): ReactNode {
           return (
             <div className={styles.split}>
               <Card as="section" className={styles.card}>
-                {d.rows.length === 0 ? (
-                  <p className={styles.empty}>Nothing matches.</p>
-                ) : (
-                  <div className={styles.scroll} role="region" aria-label="Table, scrolls sideways" tabIndex={0}>
-                    <table className={styles.tbl}>
-                      <thead>
-                        <tr>
-                          <th scope="col">When</th>
-                          <th scope="col">Who</th>
-                          <th scope="col">Role then</th>
-                          <th scope="col">What</th>
-                          <th scope="col">Item</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {d.rows.map((r) => (
-                          <tr key={r.seq} className={mine.row} data-on={r.seq === row?.seq}>
-                            <td className={mine.mono}>
-                              <button type="button" className={mine.open} aria-pressed={r.seq === row?.seq} onClick={() => setOpen(r.seq)}>
-                                {when(r.at)}
-                              </button>
-                            </td>
-                            <td>{r.actor || 'The system'}</td>
-                            <td>{r.role ? <RoleChip name={r.role} /> : null}</td>
-                            <td>{words(r.action)}</td>
-                            <td className={styles.hint}>{r.target}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                <Collection<Row>
+                  id="audit-log"
+                  label="Audit events"
+                  items={d.rows}
+                  getKey={(r) => String(r.seq)}
+                  getLabel={(r) => `${words(r.action)} by ${r.actor || 'the system'}`}
+                  columns={COLUMNS}
+                  defaultView="table"
+                  onOpen={(r) => setOpen(r.seq)}
+                  renderCard={(r) => (
+                    <CollectionCard
+                      icon="history"
+                      title={words(r.action)}
+                      facts={[r.actor || 'The system', when(r.at), r.role].filter(Boolean)}
+                    />
+                  )}
+                  renderThumb={(r) => <CollectionThumb icon="history" caption={`${words(r.action)}, ${r.actor || 'the system'}`} />}
+                  empty={<p>Nothing matches.</p>}
+                />
                 <div className={styles.actions}>
                   <Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
                     Newer
