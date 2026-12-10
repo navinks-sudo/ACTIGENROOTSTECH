@@ -14,6 +14,7 @@ const runs = [
   'add.ts',
   'files.ts',
   'archives.ts',
+  'research.ts',
   'studio.ts',
   'individual2.ts',
   'tools.ts',

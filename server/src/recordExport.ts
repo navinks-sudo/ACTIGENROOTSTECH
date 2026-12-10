@@ -56,7 +56,7 @@ const xml = (s: string): string =>
     .replace(/"/g, '&quot;');
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-const para = (text: string, style?: string): string =>
+export const para = (text: string, style?: string): string =>
   `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ''}<w:r><w:t xml:space="preserve">${xml(text)}</w:t></w:r></w:p>`;
 const STYLES = `${HEAD}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style><w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="240"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/></w:rPr></w:style></w:styles>`;
 const TYPES = `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
@@ -71,6 +71,10 @@ export async function docx(d: RecordDoc): Promise<Buffer> {
     for (const l of splitLines(p.text)) body.push(para(l.text));
   }
   if (d.source) body.push(para(`Source: ${d.source}`));
+  return docxFromParagraphs(body);
+}
+/** Packs paragraphs (made with `para`) into a Word file. */
+export async function docxFromParagraphs(body: readonly string[]): Promise<Buffer> {
   const document = `${HEAD}<w:document ${W}><w:body>${body.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const chunks: Buffer[] = [];
   const sink = new Writable({
@@ -157,20 +161,21 @@ const pdfString = (s: string): Buffer => {
   return Buffer.from(bytes);
 };
 
-interface Row {
+export interface Row {
   text: string;
   size: number;
   bold: boolean;
   before: number;
 }
+const PAGE_W = 595;
+const PAGE_H = 842;
+const M = 56;
+/** One paragraph as lines that fit the page width. `before` is the space above the first line. */
+export const wrapRows = (text: string, size: number, bold: boolean, before: number): Row[] =>
+  wrap(text, size, bold, PAGE_W - 2 * M).map((t, i) => ({ text: t, size, bold, before: i === 0 ? before : 0 }));
 export function pdf(d: RecordDoc): Buffer {
-  const PAGE_W = 595;
-  const PAGE_H = 842;
-  const M = 56;
   const rows: Row[] = [];
-  const add = (text: string, size: number, bold: boolean, before: number): void => {
-    wrap(text, size, bold, PAGE_W - 2 * M).forEach((t, i) => rows.push({ text: t, size, bold, before: i === 0 ? before : 0 }));
-  };
+  const add = (text: string, size: number, bold: boolean, before: number): void => void rows.push(...wrapRows(text, size, bold, before));
   add(d.name, 18, true, 0);
   add(`${d.kind} added ${longDate(d.added)} to ${d.space}`, 10, false, 4);
   if (d.pages.length === 0) add('There are no typed words for this record yet.', 11, false, 14);
@@ -179,7 +184,10 @@ export function pdf(d: RecordDoc): Buffer {
     for (const l of splitLines(p.text)) add(`${l.n}. ${l.text}`, 11, false, 6);
   }
   if (d.source) add(`Source: ${d.source}`, 10, false, 18);
-
+  return pdfFromRows(rows);
+}
+/** Lays rows of text onto A4 pages and writes the PDF. */
+export function pdfFromRows(rows: readonly Row[]): Buffer {
   // Lay the rows onto pages: the first baseline is one line below the top margin.
   const pages: { y: number; row: Row }[][] = [[]];
   let y = PAGE_H - M;

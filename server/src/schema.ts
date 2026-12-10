@@ -114,4 +114,21 @@ ALTER TABLE users ADD COLUMN password_usable INTEGER NOT NULL DEFAULT 1;
   `
 CREATE TABLE sample_addons(space_id TEXT NOT NULL REFERENCES spaces(id), feature_no INTEGER NOT NULL REFERENCES features(no), by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(space_id, feature_no));
 `,
+  // Research: facts with the sources that give them, merges that can be undone, proof reports, and research projects with their notes and tasks.
+  `
+CREATE TABLE evidence(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, field TEXT NOT NULL, value TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('original','derived','caption','told')), file_id TEXT REFERENCES files(id) ON DELETE SET NULL, cite TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX evidence_person ON evidence(person_id, field);
+CREATE TABLE evidence_choice(person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, field TEXT NOT NULL, space_id TEXT NOT NULL, evidence_id TEXT REFERENCES evidence(id) ON DELETE CASCADE, by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(person_id, field));
+CREATE TABLE merges(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), keep_id TEXT NOT NULL, gone_id TEXT NOT NULL, snapshot TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, undone_at TEXT, undone_by TEXT);
+CREATE INDEX merges_space ON merges(space_id, at);
+CREATE TABLE not_same(space_id TEXT NOT NULL REFERENCES spaces(id), a_id TEXT NOT NULL, b_id TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(a_id, b_id));
+CREATE TABLE proof_reports(person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, field TEXT NOT NULL, space_id TEXT NOT NULL, question TEXT, analysis TEXT, conclusion TEXT, edited_by TEXT, edited_at TEXT, checked_by TEXT, checked_at TEXT, PRIMARY KEY(person_id, field));
+CREATE TABLE research_projects(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), name TEXT NOT NULL, question TEXT NOT NULL DEFAULT '', created_by TEXT NOT NULL, created TEXT NOT NULL, UNIQUE(space_id, name));
+CREATE TABLE research_people(project_id TEXT NOT NULL REFERENCES research_projects(id) ON DELETE CASCADE, person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, PRIMARY KEY(project_id, person_id));
+CREATE TABLE research_notes(id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES research_projects(id) ON DELETE CASCADE, space_id TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('note','task')), body TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0, person_id TEXT REFERENCES people(id) ON DELETE SET NULL, by TEXT NOT NULL, at TEXT NOT NULL, done_by TEXT, done_at TEXT);
+CREATE INDEX research_notes_project ON research_notes(project_id, at);
+CREATE TABLE research_places(project_id TEXT NOT NULL REFERENCES research_projects(id) ON DELETE CASCADE, old_name TEXT NOT NULL, current_name TEXT NOT NULL, PRIMARY KEY(project_id, old_name));
+`,
 ];

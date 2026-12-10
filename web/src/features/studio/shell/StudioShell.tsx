@@ -56,6 +56,7 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
     },
     { id: 'reports', label: 'Reports', icon: 'bars', to: '/studio/reports', at: ['/studio/reports'], show: open(level(156)) },
     { id: 'people', label: 'People and faces', icon: 'face', to: '/studio/people', at: ['/studio/people'], show: open(level(76)) },
+    { id: 'research', label: 'Research', icon: 'book', to: '/studio/research', at: ['/studio/research'], show: open(level(88)) },
     {
       id: 'workflows',
       label: 'Workflows',
