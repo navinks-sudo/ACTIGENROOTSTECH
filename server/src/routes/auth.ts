@@ -7,6 +7,7 @@ import { dummyHash, hashPassword, open, seal, sha256, token, verifyPassword } fr
 import { newId, now } from '../db.ts';
 import { HttpError, setCookie } from '../http.ts';
 import { limitFor } from '../limits.ts';
+import { createSpace, createUser } from '../accounts.ts';
 import { buildMe } from '../nav.ts';
 import { passwordProblem } from '../passwords.ts';
 import type { Routes } from '../router.ts';
@@ -262,6 +263,27 @@ export function authRoutes(r: Routes): void {
       audit(app.db, { space: inv.space_id, actor: id, role: inv.role, action: 'invite.accepted', rid: c.rid });
     });
     return { ok: true as const };
+  });
+
+  // Local mode only: there is no e-mail here to confirm an address, so a new person gets their account and workspace at once. Refused elsewhere.
+  r.pub(auth.signupLocal, async (c, i) => {
+    const { app } = c;
+    if (app.cfg.env !== 'local') throw new HttpError(404, 'Creating an account needs e-mail, which is not connected.', 'not_connected');
+    if (!app.limiter.hit(`signup:${c.ip}`, 10, app.cfg.loginWindowMs))
+      throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
+    const org = i.orgName?.trim() ?? '';
+    if (i.accountType !== 'individual' && !org) throw new HttpError(400, 'Please give your organisation a name.', 'org_name');
+    const bad = passwordProblem(i.password, { email: i.email, name: i.name });
+    if (bad) throw new HttpError(400, bad, 'weak_password');
+    const email = i.email.trim().toLowerCase();
+    if (app.db.one('SELECT 1 AS x FROM users WHERE email=?', email))
+      throw new HttpError(409, 'There is already an account for this e-mail address. Sign in instead.', 'exists');
+    const space = createSpace(app, { name: i.accountType === 'individual' ? i.name.trim() : org, accountType: i.accountType });
+    const id = await createUser(app, { email, name: i.name, spaceId: space, role: 'Admin', password: i.password });
+    audit(app.db, { space, actor: id, role: 'Admin', action: 'signup.local', detail: { accountType: i.accountType }, rid: c.rid });
+    const s = startSession(app, id, 'full', c.req);
+    c.headers['Set-Cookie'] = setCookie(app.cfg, s.token, s.maxAge);
+    return { stage: 'full' as const };
   });
 
   r.pub(auth.guestJoin, async (c, i) => {

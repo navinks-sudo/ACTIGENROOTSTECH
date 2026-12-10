@@ -60,5 +60,12 @@ export const auth = {
     z.object({ token: z.string().min(20).max(100) }),
     z.object({ email: z.string(), spaceName: z.string(), roleLabel: z.string() }),
   ),
+  /** Local mode only: makes an account and its workspace straight away, because there is no e-mail to confirm the address. */
+  signupLocal: ep(
+    'POST',
+    '/api/auth/signup-local',
+    z.object({ name: Name, email: Email, password: Password, accountType: AccountType, orgName: Text(120).optional() }),
+    z.object({ stage: z.enum(['mfa', 'full']) }),
+  ),
   guestJoin: ep('POST', '/api/auth/guest', z.object({ code: Text(40).min(4) }), Ok),
 };

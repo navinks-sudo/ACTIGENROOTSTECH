@@ -13,6 +13,7 @@ const PUBLIC = [
   'GET /api/session/state',
   'POST /api/auth/forgot',
   'POST /api/auth/reset',
+  'POST /api/auth/signup-local',
   'GET /api/auth/invite',
   'POST /api/auth/invite/accept',
   'POST /api/auth/guest',

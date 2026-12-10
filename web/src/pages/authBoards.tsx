@@ -237,11 +237,12 @@ export const deep = (el: El, pred: (e: El) => boolean): El | undefined => {
 };
 export const styleOf = (el: El): CSSProperties => parseStyle(el.a?.style ?? '');
 
-/** S2-03 (one person) and S2-04 (an organisation): real fields; the account cannot be made without e-mail, so the button says so. */
+/** S2-03 (one person) and S2-04 (an organisation): real fields. On this computer (local mode) the account is made at once; elsewhere the server says e-mail is not connected. */
 export function SignUp({ org }: { org: boolean }): ReactNode {
-  const nc = useNotConnected();
   const acts = useSocialActs();
   const { query } = useRoute();
+  const { refresh } = useSession();
+  const r = useRun();
   const kind = org ? (query.get('type') === 'archives' ? 'Archives' : 'Enterprise') : 'Individual';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -332,9 +333,9 @@ export function SignUp({ org }: { org: boolean }): ReactNode {
         'Your name': { value: name, set: setName, auto: 'name', focus: true },
         Email: { value: email, set: setEmail, type: 'email', auto: 'email' },
         'Organisation name': { value: company, set: setCompany, auto: 'organization' },
-        Password: { value: pw, set: setPw, type: 'password', auto: 'new-password' },
+        Password: { value: pw, set: setPw, type: 'password', auto: 'new-password', error: r.error, shake: r.fails },
       },
-      act: { 'Sign in': { to: '/signin' }, 'Create account': { submit: true }, ...acts },
+      act: { 'Sign in': { to: '/signin' }, 'Create account': { submit: true, disabled: r.busy || !terms }, ...acts },
     },
     extra,
   );
@@ -342,10 +343,18 @@ export function SignUp({ org }: { org: boolean }): ReactNode {
     <>
       <form
         id="signup"
-        onSubmit={(e) => {
-          e.preventDefault();
-          nc('creating an account, which needs e-mail')();
-        }}
+        onSubmit={r.run(async () => {
+          // the server makes the account straight away only on this computer (local mode); elsewhere it says e-mail is not connected
+          await call(auth.signupLocal, {
+            name,
+            email,
+            password: pw,
+            accountType: kind === 'Individual' ? 'individual' : kind === 'Archives' ? 'archives' : 'enterprise',
+            orgName: org ? company : undefined,
+          });
+          await refresh();
+          navigate('/app/home', true);
+        })}
       />
       <OpenBoard id={org ? 'S2-04' : 'S2-03'} patch={patch} />
     </>
