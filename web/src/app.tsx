@@ -23,6 +23,7 @@ const AddPage = lazy(() => import('./features/add/AddPage.tsx').then((m) => ({ d
 const RecordPage = lazy(() => import('./features/record/index.ts').then((m) => ({ default: m.RecordPage })));
 const FilesPage = lazy(() => import('./features/files/FilesPage.tsx').then((m) => ({ default: m.FilesPage })));
 const PeoplePage = lazy(() => import('./features/people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
+const FamilyAddPage = lazy(() => import('./features/family/AddPage.tsx').then((m) => ({ default: m.AddPage })));
 const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx').then((m) => ({ default: m.TimelinesPage })));
 const SearchPage = lazy(() => import('./features/search/SearchPage.tsx').then((m) => ({ default: m.SearchPage })));
 const AskPage = lazy(() => import('./features/search/AskPage.tsx').then((m) => ({ default: m.AskPage })));
@@ -99,6 +100,7 @@ function Routes(): ReactNode {
   if (path === '/app/videos') return <FilesPage area="videos" />;
   if (path === '/app/audio') return <FilesPage area="audio" />;
   if (path === '/app/tree') return <PeoplePage />;
+  if (path === '/app/tree/add') return <FamilyAddPage />;
   if (path === '/app/history') return <TimelinesPage />;
   if (path === '/app/search') return <SearchPage />;
   if (path === '/app/ask') return <AskPage />;

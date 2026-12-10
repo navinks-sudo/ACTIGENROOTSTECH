@@ -190,6 +190,65 @@
     },
     {
       "nos": [
+        83
+      ],
+      "archetype": "people",
+      "component": "intake",
+      "ai": false,
+      "status": "built",
+      "note": "From a reading result in the record shape: the people, places, dates and links it states, each with the box on the page it came from. Typed entry and a CSV list work the same way. A person accepts, corrects or leaves out every suggestion before anything is saved; people who may already be in the tree are offered, never merged. Done by written rules, not an engine.",
+      "endpoints": [
+        "GET /api/family/jobs",
+        "POST /api/family/jobs",
+        "GET /api/family/jobs/:id",
+        "POST /api/family/jobs/:id/confirm",
+        "DELETE /api/family/jobs/:id"
+      ],
+      "tests": [
+        "server/test/family.test.ts",
+        "web/test/family.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        82
+      ],
+      "archetype": "people",
+      "component": "intake",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "Typed words (\"My mother was Ann Devlin\") are read by written rules into suggestions to confirm, with the words they came from; \"maybe\" links are kept only as suggestions, and anything not understood is shown back. Turning a recording into words needs a speech engine, which is not connected.",
+      "endpoints": [
+        "GET /api/family/jobs",
+        "POST /api/family/jobs",
+        "GET /api/family/jobs/:id",
+        "POST /api/family/jobs/:id/confirm",
+        "DELETE /api/family/jobs/:id",
+        "POST /api/family/jobs/:id/transcript"
+      ],
+      "tests": [
+        "server/test/family.test.ts",
+        "web/test/family.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        109
+      ],
+      "archetype": "people",
+      "component": "glance",
+      "ai": false,
+      "status": "built",
+      "note": "People, generations, places and the years covered, counted from the tree. People hidden as living are left out of every count.",
+      "endpoints": [
+        "GET /api/family/glance"
+      ],
+      "tests": [
+        "server/test/family.test.ts"
+      ]
+    },
+    {
+      "nos": [
         76
       ],
       "archetype": "people",
@@ -218,14 +277,16 @@
       "component": "spellings",
       "ai": false,
       "status": "built",
-      "note": "Other spellings of a name, found by search.",
+      "note": "Other spellings of a name, found by search. Names that sound alike (Walsh, Welsh, Walshe) are suggested as possible duplicates.",
       "endpoints": [
         "POST /api/people/:id/spellings",
         "DELETE /api/people/:id/spellings",
         "GET /api/people/:id"
       ],
       "tests": [
-        "server/test/people.test.ts"
+        "server/test/people.test.ts",
+        "server/test/family.test.ts",
+        "shared/test/names.test.ts"
       ]
     },
     {
@@ -236,14 +297,15 @@
       "component": "links",
       "ai": false,
       "status": "built",
-      "note": "Parent and partner links, with a check that no one becomes their own ancestor.",
+      "note": "Parent and partner links, with a check that no one becomes their own ancestor. A link saved from a record or from spoken words keeps it, and the person page says which.",
       "endpoints": [
         "POST /api/links",
         "DELETE /api/links/:id",
         "GET /api/people/:id"
       ],
       "tests": [
-        "server/test/people.test.ts"
+        "server/test/people.test.ts",
+        "server/test/family.test.ts"
       ]
     },
     {
