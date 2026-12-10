@@ -32,7 +32,7 @@ export function plainText(d: RecordDoc): string {
 
 // ---- spreadsheet ----
 /** A cell that starts with = + - or @ would run as a formula when the file is opened in a spreadsheet, so it gets a quote in front. */
-const cell = (v: string | number): string => {
+export const cell = (v: string | number): string => {
   let s = String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;

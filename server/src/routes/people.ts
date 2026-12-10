@@ -338,12 +338,17 @@ export function peopleRoutes(r: Routes): void {
       role: c.actor.baseRole,
       action: 'link.added',
       target: id,
-      detail: { kind: i.kind },
+      detail: { kind: i.kind, from: i.fromId, to: i.toId },
       rid: c.rid,
     });
     return { link: { id, fromId: i.fromId, toId: i.toId, kind: i.kind, state: 'confirmed' as const } };
   });
   r.add(people.unlink, { guard: { feature: 80, action: 'correct' } }, async (c) => {
+    const was = c.app.db.one<{ from_id: string; to_id: string }>(
+      'SELECT from_id,to_id FROM links WHERE id=? AND space_id=?',
+      c.params.id ?? '',
+      c.spaceId,
+    );
     if (c.app.db.run('DELETE FROM links WHERE id=? AND space_id=?', c.params.id ?? '', c.spaceId) === 0)
       throw new HttpError(404, 'Not found.', 'not_found');
     audit(c.app.db, {
@@ -352,6 +357,8 @@ export function peopleRoutes(r: Routes): void {
       role: c.actor.baseRole,
       action: 'link.removed',
       target: c.params.id ?? '',
+      // Who it joined, so the change history of either person can still show it after the link is gone.
+      detail: { from: was?.from_id ?? '', to: was?.to_id ?? '' },
       rid: c.rid,
     });
     return { ok: true as const };
@@ -374,12 +381,34 @@ export function peopleRoutes(r: Routes): void {
       i.place,
       i.fileId,
     );
-    audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'event.added', target: id, rid: c.rid });
+    audit(app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: 'event.added',
+      target: id,
+      detail: { person: p.id },
+      rid: c.rid,
+    });
     return { event: { id, personId: p.id, year: i.year, title: i.title, place: i.place, fileId: i.fileId } };
   });
   r.add(people.removeEvent, { guard: { feature: 99, action: 'correct' } }, async (c) => {
+    const was = c.app.db.one<{ person_id: string; year: number; title: string }>(
+      'SELECT person_id,year,title FROM events WHERE id=? AND space_id=?',
+      c.params.id ?? '',
+      c.spaceId,
+    );
     if (c.app.db.run('DELETE FROM events WHERE id=? AND space_id=?', c.params.id ?? '', c.spaceId) === 0)
       throw new HttpError(404, 'Not found.', 'not_found');
+    audit(c.app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: 'event.removed',
+      target: c.params.id ?? '',
+      detail: { person: was?.person_id ?? '', year: was?.year ?? 0, title: was?.title ?? '' },
+      rid: c.rid,
+    });
     return { ok: true as const };
   });
   const spellingsOf = (app: App, id: string): string[] =>

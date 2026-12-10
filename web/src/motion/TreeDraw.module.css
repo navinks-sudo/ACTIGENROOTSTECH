@@ -63,6 +63,11 @@
 .node[data-lit='true'] {
   border-color: var(--teal);
 }
+.node[data-current] {
+  border-color: var(--teal);
+  background: var(--tealbg);
+  color: var(--teal2);
+}
 .node:focus-visible {
   outline: 2px solid var(--teal);
   outline-offset: 2px;

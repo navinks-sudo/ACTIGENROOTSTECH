@@ -15,6 +15,7 @@ import { homeRoutes } from './routes/home.ts';
 import { libraryRoutes } from './routes/library.ts';
 import { miscRoutes } from './routes/misc.ts';
 import { peopleRoutes } from './routes/people.ts';
+import { personRoutes } from './routes/person.ts';
 import { planRoutes } from './routes/plan.ts';
 import { enginesRoutes } from './routes/engines.ts';
 import { socialRoutes } from './routes/social.ts';
@@ -39,6 +40,7 @@ export function buildRoutes(): Routes {
   adminRoutes(r);
   governanceRoutes(r);
   peopleRoutes(r);
+  personRoutes(r);
   miscRoutes(r);
   planRoutes(r);
   homeRoutes(r);
