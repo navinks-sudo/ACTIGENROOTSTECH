@@ -212,6 +212,6 @@ export function readRequest(q: string): RestoreAction | 'mf' | 'tear' | null {
   return null;
 }
 
-/** Where each of the demo's other pictures comes from, for the credit line under the Restore chooser. The owner still has to check rights before launch. */
+/** The credit line under the Restore chooser. The demonstration's own credit list does not cover these pictures, so the owner still has to check every one before launch. */
 export const RESTORE_CREDITS =
-  'Public-domain archive items. The faded note is from the Wellcome Collection (CC BY 4.0). The owner checks every credit line before launch.';
+  'These pictures come from the demonstration portal (the faded note is credited there to the Wellcome Collection). Their credit lines are still to be checked before launch.';

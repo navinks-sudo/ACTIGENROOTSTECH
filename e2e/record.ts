@@ -432,6 +432,35 @@ await scenario({ name: 'record', port: 8130, email: 'maeve.walsh@walsh.example.t
   }
   await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
 
+  // ---- The other kinds in the sample space: a tape, a film and a photo
+  const kinds: [string, string, string, string[], string][] = [
+    ['Aunt Peg', 'audio', 'Sound lab', ['Transcript', 'Sound lab', 'Insights', 'Share and keep'], 'tape'],
+    ['Home movie: the party', 'img', 'Understand', ['Notes', 'Restore', 'Understand', 'Living portraits'], 'film'],
+    ['Wedding day', 'img', 'Who’s here', ['Notes', 'Who’s here', 'Date and clues', 'Repair', 'People insights', 'Linked records'], 'photo'],
+  ];
+  for (const [name, el, tabName, want, kind] of kinds) {
+    const id = await fileId(t, name);
+    await t.open(`/app/files/${id}`, 1440, 900, READY);
+    const got = await page.eval<string[]>("[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim())");
+    check(`${kind}: the tabs of the demonstration screen`, JSON.stringify(got) === JSON.stringify(want), got.join(','));
+    check(`${kind}: the file itself is shown (${el}), one heading`, (await count(t, `#main ${el}`)) >= 1 && (await count(t, 'h1')) === 1);
+    await page.click(tabName);
+    await wait(700);
+    const text = await main(t);
+    check(
+      `${kind}: ${tabName} says Sample and that it is a prepared example`,
+      text.includes('Sample') && text.includes('prepared example'),
+    );
+    check(`${kind}: no model or provider name`, !BANNED.test(text), text.match(BANNED)?.[0]);
+    check(`${kind}: nothing runs off the side`, await t.fits());
+    const low = await faint(t);
+    check(`${kind}: no text under 4.5 to 1 in light`, low.length === 0, low.join('; '));
+    await shot(`R4-${kind}-1440.png`);
+    await t.open(`/app/files/${id}`, 390, 844, READY);
+    check(`${kind}: nothing runs off the side at 390`, (await t.fits()) && (await inside(t)));
+    await shot(`R4-${kind}-390.png`);
+  }
+
   // ---- A file the person added themselves: nothing was read, so nothing is made up
   await t.open(
     '/app/add',
