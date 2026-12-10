@@ -10,7 +10,12 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     assetsInlineLimit: 0,
-    // The kit page gets its own file name so the server can refuse it in production.
-    rollupOptions: { output: { manualChunks: (id) => (id.includes('/features/devkit/') ? 'devkit' : undefined) } },
+    // The kit page and the prepared-results review page get their own file names (devkit-*) so the server can refuse them in production.
+    rollupOptions: {
+      output: {
+        manualChunks: (id) =>
+          id.includes('/features/devkit/') ? 'devkit' : id.includes('/features/samples/review/') ? 'devkit-samples' : undefined,
+      },
+    },
   },
 });
