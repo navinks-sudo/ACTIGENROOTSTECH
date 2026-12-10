@@ -19,6 +19,9 @@ const PeoplePage = lazy(() => import('./features/people/PeoplePage.tsx').then((m
 const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx').then((m) => ({ default: m.TimelinesPage })));
 const HomePage = lazy(() => import('./features/home/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
+const SamplesReviewPage = lazy(() =>
+  import('./features/samples/review/SamplesReviewPage.tsx').then((m) => ({ default: m.SamplesReviewPage })),
+);
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -96,6 +99,12 @@ function Gate(): ReactNode {
     return (
       <RouteFrame name="the design kit" resetKey={path}>
         <DevKitPage />
+      </RouteFrame>
+    );
+  if (path === '/dev/samples')
+    return (
+      <RouteFrame name="the prepared results page" resetKey={path}>
+        <SamplesReviewPage />
       </RouteFrame>
     );
   if (publicShare)

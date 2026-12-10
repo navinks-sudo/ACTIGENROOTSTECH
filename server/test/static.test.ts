@@ -36,6 +36,7 @@ describe('the reviewers kit page', () => {
     mkdirSync(join(dir, 'assets'), { recursive: true });
     writeFileSync(join(dir, 'index.html'), '<!doctype html><title>x</title>');
     writeFileSync(join(dir, 'assets', 'devkit-abc.js'), 'export {}');
+    writeFileSync(join(dir, 'assets', 'devkit-samples-abc.js'), 'export {}');
     const local = await start({ ACTIGEN_WEB_DIR: dir });
     const prod = await start({
       ACTIGEN_WEB_DIR: dir,
@@ -44,7 +45,7 @@ describe('the reviewers kit page', () => {
       ACTIGEN_COOKIE_SECURE: '1',
     });
     try {
-      for (const p of ['/dev/kit', '/assets/devkit-abc.js']) {
+      for (const p of ['/dev/kit', '/dev/samples', '/assets/devkit-abc.js', '/assets/devkit-samples-abc.js']) {
         assert.equal((await fetch(`${local.base}${p}`)).status, 200, p);
         assert.equal((await fetch(`${prod.base}${p}`)).status, 404, p);
       }
