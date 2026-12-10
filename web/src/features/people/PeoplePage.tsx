@@ -10,7 +10,9 @@ import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
 import { SearchBox } from '../../ui/SearchBox.tsx';
+import { Tabs } from '../../ui/Tabs.tsx';
 import styles from '../files/Files.module.css';
+import { FamilyTree } from './FamilyTree.tsx';
 
 /** The years of a life in words: a person who may be alive shows no dates (the server has already hidden them). */
 const life = (p: PersonOut): string => (p.masked ? t('person.living') : [p.born, p.died].filter(Boolean).join(' \u2013 '));
@@ -45,6 +47,7 @@ const COLUMNS: readonly Column<PersonOut>[] = [
 export function PeoplePage(): ReactNode {
   const q = useData(() => call(people.list, { limit: 200, offset: 0 }), 'people-page');
   const [text, setText] = useState('');
+  const [view, setView] = useState('list');
   const shown = useMemo(() => {
     const word = text.trim().toLowerCase();
     return (q.data?.people ?? []).filter((p) => !word || p.name.toLowerCase().includes(word));
@@ -52,7 +55,21 @@ export function PeoplePage(): ReactNode {
   return (
     <div>
       <PageHeader title="Family tree" sub={q.data ? `${q.data.total} ${q.data.total === 1 ? 'person' : 'people'}` : undefined} />
-      {q.status === 'error' && q.error ? (
+      <Tabs
+        items={[
+          { id: 'list', label: 'List of people', icon: 'list' },
+          { id: 'tree', label: 'Tree diagram', icon: 'tree' },
+        ]}
+        value={view}
+        onChange={setView}
+        label="Family tree views"
+        idBase="people-view"
+      />
+      {view === 'tree' ? (
+        <div role="tabpanel" aria-labelledby="people-view-tab-tree">
+          <FamilyTree />
+        </div>
+      ) : q.status === 'error' && q.error ? (
         <ErrorState error={q.error} onRetry={q.reload} />
       ) : (
         <Collection<PersonOut>
