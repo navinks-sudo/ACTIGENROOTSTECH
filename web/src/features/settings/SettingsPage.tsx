@@ -17,7 +17,7 @@ import { Tabs } from '../../ui/Tabs.tsx';
 import styles from '../space/Space.module.css';
 
 type Tab = 'privacy' | 'signin' | 'data';
-type Session = { id: string; device: string; seen: string; current: boolean };
+type Session = { id: string; who: string; device: string; seen: string; current: boolean };
 
 /** /app/settings: an Individual account gets the typed screen; the other account types keep their own board. */
 export function SettingsRoute(): ReactNode {
@@ -102,7 +102,7 @@ function Privacy(): ReactNode {
 
 function SignIn(): ReactNode {
   const me = useMe();
-  const sessions = useData(async () => (await call(admin.sessions).catch(() => null))?.sessions ?? null, 'settings-sessions');
+  const sessions = useData(() => call(admin.sessions).catch(() => null), 'settings-sessions');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [busy, setBusy] = useState<'idle' | 'loading' | 'success'>('idle');
@@ -130,8 +130,16 @@ function SignIn(): ReactNode {
       setNote({ ok: false, text: msg(e) });
     }
   };
-  const rows: Session[] = (sessions.data ?? []).map((s) => ({ id: s.id, device: s.device, seen: s.seen, current: s.current }));
+  const everyone = sessions.data?.all === true;
+  const rows: Session[] = (sessions.data?.sessions ?? []).map((s) => ({
+    id: s.id,
+    who: s.user,
+    device: s.device,
+    seen: s.seen,
+    current: s.current,
+  }));
   const columns: readonly Column<Session>[] = [
+    ...(everyone ? [{ id: 'who', header: 'Who', cell: (s: Session) => s.who, sortValue: (s: Session) => s.who }] : []),
     { id: 'device', header: 'Where', cell: (s) => <b>{s.device || 'A browser'}</b>, sortValue: (s) => s.device },
     {
       id: 'seen',
@@ -196,11 +204,11 @@ function SignIn(): ReactNode {
       {rows.length > 0 ? (
         <section aria-labelledby="where-title">
           <h2 id="where-title" className={styles.h2}>
-            Where you are signed in
+            {everyone ? 'Where people are signed in' : 'Where you are signed in'}
           </h2>
           <Collection<Session>
             id="settings-sessions"
-            label="Where you are signed in"
+            label={everyone ? 'Where people are signed in' : 'Where you are signed in'}
             mirrorUrl={false}
             items={rows}
             defaultView="table"

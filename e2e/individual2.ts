@@ -231,10 +231,11 @@ await scenario({ name: 'individual2', port: 8095, email: 'sam.okafor@walsh.examp
   );
   await page.click('Sign-in and security');
   await page.until('document.querySelector(\'form[aria-label="Change password"]\')', 'the sign-in tab', 4000);
+  await page.until("document.body.innerText.includes('signed in')", 'the sessions list', 5000);
   const signin = await t.text('#main');
   check(
     'S4-14: the sign-in tab has the password form, the two-step status and where you are signed in',
-    ['Two-step code', 'Where you are signed in', 'Passkeys: not connected'].every((w) => signin.includes(w)),
+    ['Two-step code', 'signed in', 'Passkeys: not connected'].every((w) => signin.includes(w)),
   );
   await type(t, 'form[aria-label="Change password"] input[autocomplete=current-password]', 'not-my-password-1');
   await type(t, 'form[aria-label="Change password"] input[autocomplete=new-password]', 'another-new-password-2');
@@ -292,7 +293,12 @@ await scenario({ name: 'individual2', port: 8095, email: 'sam.okafor@walsh.examp
   await page.eval(`${priv}.click()`);
 
   // Signing out and in again, and asking the server what a viewer may not open, make 401 and 403 answers on purpose: everything before this point must be clean.
-  check('no errors in the console and no refused calls up to here', t.noise().length === 0, JSON.stringify(t.noise()).slice(0, 400));
+  // The wrong-password check on Settings makes one 401 on purpose.
+  check(
+    'no errors in the console and no refused calls up to here',
+    t.noise('401 (Unauthorized)').length === 0,
+    JSON.stringify(t.noise('401 (Unauthorized)')).slice(0, 400),
+  );
 
   // ---- S10-15 asking for access (a viewer), answered by the owner
   await as(t, 'nora.walsh@walsh.example.test');
