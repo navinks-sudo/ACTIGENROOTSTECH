@@ -11,10 +11,12 @@ import { BOARD_ROUTES } from './boardRoutes.ts';
 import { navigate, match, useRoute } from './router.tsx';
 import { SessionLoading, SessionProvider, useSession } from './session.tsx';
 import { RouteFrame } from './features/RouteFrame.tsx';
+import { isStudioPath } from './features/studio/index.ts';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
+const StudioApp = lazy(() => import('./features/studio/StudioApp.tsx').then((m) => ({ default: m.StudioApp })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -127,6 +129,15 @@ function Gate(): ReactNode {
   if (path === '/welcome') return <FirstRun />;
   const open = bareBoard(path);
   if (open) return <OpenPage id={open} />;
+  // An organisation's people work in the Studio: its first page is the project list, and its own pages have their own frame.
+  if (me.accountType === 'enterprise' && (path === '/' || path === '/app' || path === '/app/home'))
+    return <Redirect to="/studio/projects" />;
+  if (me.accountType === 'enterprise' && isStudioPath(path))
+    return (
+      <RouteFrame name="the Studio" resetKey={path}>
+        <StudioApp />
+      </RouteFrame>
+    );
   return (
     <Shell>
       <RouteFrame name="this page" resetKey={path}>

@@ -1,0 +1,89 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 20px;
+}
+.head h1 {
+  margin: 0;
+  font: 600 28px/1.2 var(--sans, system-ui);
+  letter-spacing: -0.02em;
+}
+.head h1:focus {
+  outline: 0;
+}
+.sub {
+  margin: 4px 0 0;
+  color: var(--mut);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+.panel {
+  padding: 20px 22px 14px;
+}
+.panelHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.panelHead h2 {
+  margin: 0;
+  font: 600 17px/1.3 var(--sans, system-ui);
+}
+.problem h1 {
+  margin: 0;
+  font: 600 18px/1.3 var(--sans, system-ui);
+}
+.problem h1:focus {
+  outline: 0;
+}
+.problem {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surf);
+}
+.problem p {
+  margin: 0;
+  color: var(--ink2);
+}
+.skeleton {
+  display: grid;
+  gap: 12px;
+}
+.skeleton span {
+  height: 18px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--paper2), var(--surf2), var(--paper2));
+  background-size: 200% 100%;
+  animation: shimmer calc(1400ms * var(--m)) linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.notConnected {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--amberbg);
+  color: var(--amber);
+}
+.notConnected p {
+  margin: 0;
+  color: var(--ink2);
+}
