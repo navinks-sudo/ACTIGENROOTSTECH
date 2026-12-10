@@ -91,6 +91,42 @@ const CONTRAST = `(() => {
 })()`;
 
 /** A few real rows so the live parts have something to show: a batch running, one waiting, one that could not start, pages waiting for a check. */
+/** Which features the server hides from which role, so the run knows when a page should say no. */
+function hiddenCells(): Set<string> {
+  const db = new DatabaseSync(join(dataDir, 'actigen.db'));
+  const out = new Set<string>();
+  for (const r of db
+    .prepare(
+      "SELECT p.feature_no AS n, p.role AS role FROM feature_permissions p JOIN level_actions l ON l.level=p.level AND l.action='view' WHERE l.outcome='deny'",
+    )
+    .all())
+    out.add(`${String(r.n)}:${String(r.role)}`);
+  db.close();
+  return out;
+}
+
+/** The first project and file of the sample workspace, for addresses that need an id. */
+function firstIds(): { project: string; file: string } {
+  const db = new DatabaseSync(join(dataDir, 'actigen.db'));
+  const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+  const out = {
+    project: text(
+      db
+        .prepare('SELECT c.id AS id FROM collections c JOIN spaces s ON s.id=c.space_id WHERE s.account_type=? ORDER BY c.name LIMIT 1')
+        .get('enterprise')?.id,
+    ),
+    file: text(
+      db
+        .prepare(
+          "SELECT f.id AS id FROM files f JOIN spaces s ON s.id=f.space_id WHERE s.account_type='enterprise' AND f.status='active' ORDER BY f.created LIMIT 1",
+        )
+        .get()?.id,
+    ),
+  };
+  db.close();
+  return out;
+}
+
 function addTestRows(): void {
   const db = new DatabaseSync(join(dataDir, 'actigen.db'));
   const text = (v: unknown): string => (typeof v === 'string' ? v : '');
@@ -135,7 +171,7 @@ class Walker {
     await this.b.eval(`(history.pushState(null, '', ${JSON.stringify(path)}), window.dispatchEvent(new Event('popstate')), true)`);
     await wait(80);
     await this.b.until(
-      "!document.querySelector('[role=status][aria-label=Loading]') && document.querySelector('h1')",
+      "!document.querySelector('[role=status][aria-label=Loading]') && document.querySelector('main h1')",
       `the page ${path} to finish loading`,
       15000,
     );
@@ -162,6 +198,8 @@ try {
   const seeded = spawnSync(process.execPath, ['server/src/seed/cli.ts', '--sample'], { cwd: root, env, encoding: 'utf8' });
   check('fresh sample database made', seeded.status === 0, seeded.stderr.slice(0, 200));
   addTestRows();
+  const hidden = hiddenCells();
+  const ids = firstIds();
   server = spawn(process.execPath, ['server/src/main.ts'], { cwd: root, env, stdio: ['ignore', 'ignore', 'pipe'] });
   server.stderr?.on('data', (d: Buffer) => {
     serverErrors += d.toString();
@@ -187,12 +225,14 @@ try {
     const landed = await b.eval<string>('location.pathname');
     check(`${role} lands in the Studio`, landed === '/studio/projects', landed);
     for (const c of cases.filter((x) => x.roles.includes(role))) {
+      const path = c.path.replace('{project}', ids.project).replace('{file}', ids.file);
       const label = `${c.board} ${c.path} as ${role}`;
+      const says = c.deniedFor?.includes(role) === true || (c.feature !== undefined && hidden.has(`${c.feature}:${role}`));
       b.seen.console.length = 0;
       b.seen.refused.length = 0;
       try {
-        await w.open(c.path);
-        if (process.env.STUDIO_EVAL && role === 'Admin') {
+        await w.open(path);
+        if (process.env.STUDIO_EVAL && role === (process.env.STUDIO_EVAL_ROLE ?? 'Admin')) {
           await b.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: false });
           await wait(300);
           console.log('EVAL', JSON.stringify(await b.eval(process.env.STUDIO_EVAL)));
@@ -202,18 +242,18 @@ try {
         check(`${label}: page check`, problems.length === 0, problems.slice(0, 3).join('; '));
         const contrast = await b.eval<{ checked: number; bad: string[] }>(CONTRAST);
         check(`${label}: contrast (${contrast.checked} texts)`, contrast.bad.length === 0, contrast.bad.slice(0, 4).join('; '));
-        const denied = await b.eval<boolean>("Boolean(document.querySelector('[role=alert] h1'))");
+        const denied = await b.eval<boolean>("Boolean(document.querySelector('[role=alert]'))");
         check(
-          `${label}: opens${c.deniedFor?.includes(role) ? ' (and says no)' : ''}`,
-          c.deniedFor?.includes(role) ? denied : !denied,
+          `${label}: opens${says ? ' (and says no)' : ''}`,
+          says ? denied : !denied,
           await b.eval<string>('document.body.innerText.slice(0,160)'),
         );
         check(
           `${label}: quiet console and no refused calls`,
-          b.seen.console.length === 0 && b.seen.refused.length === 0,
+          (says ? b.seen.console.filter((m) => !/403/.test(m)) : b.seen.console).length === 0 && (says || b.seen.refused.length === 0),
           JSON.stringify([...b.seen.console, ...b.seen.refused]).slice(0, 300),
         );
-        if (c.check) await c.check(b, role);
+        if (c.check) await c.check(b, role, (name, ok, detail) => check(`${label}: ${name}`, ok, detail ?? ''));
         if (role === 'Admin' && process.env.STUDIO_SHOTS !== '0') {
           await w.picture(join(shots, `${c.board}-1440.png`), 1440);
           await w.picture(join(shots, `${c.board}-390.png`), 390);

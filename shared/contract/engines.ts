@@ -38,7 +38,7 @@ export const CompareField = z.object({
   field: z.string(),
   outputs: z.record(z.string(), z.string()),
   agreed: z.boolean(),
-  /** A person has to look: any field the engines disagree on, and agreed ones too unless the owner lets them skip. */
+  /** A person has to look: each field the engines disagree on, and agreed ones too unless the owner lets them skip. */
   needsCheck: z.boolean(),
   chosen: z.object({ engine: z.string(), version: z.string(), value: z.string(), by: z.string(), at: Iso }).nullable(),
 });

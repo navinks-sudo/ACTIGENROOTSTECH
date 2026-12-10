@@ -36,7 +36,8 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       at: ['/studio/projects', '/studio/batches', '/studio/collections'],
       show: open(level(156)),
     },
-    { id: 'intake', label: 'Add files', icon: 'upload', to: '/studio/intake', at: ['/studio/intake'], show: open(level(1)) },
+    // Add files uses the upload page that already works; Reports and Faces and people join the rail when their pages are built.
+    { id: 'intake', label: 'Add files', icon: 'upload', to: '/app/tools/1', at: [], show: open(level(1)) },
     {
       id: 'files',
       label: 'Files and tools',
@@ -53,15 +54,6 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       to: '/studio/workflows',
       at: ['/studio/workflows'],
       show: me.platform['approvals.configure'] !== undefined && open(me.platform['approvals.configure']),
-    },
-    { id: 'reports', label: 'Reports', icon: 'bars', to: '/studio/reports', at: ['/studio/reports'], show: open(level(156)) },
-    {
-      id: 'people',
-      label: 'Faces and people',
-      icon: 'face',
-      to: '/studio/people',
-      at: ['/studio/people', '/studio/research', '/studio/cemeteries', '/studio/headstones'],
-      show: open(level(83)),
     },
     {
       id: 'admin',

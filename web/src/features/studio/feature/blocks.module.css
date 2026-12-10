@@ -1,0 +1,240 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.row[data-wrap] {
+  flex-wrap: wrap;
+}
+.row > :first-child:not(button, input, label, span) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.head {
+  margin: 0;
+  font: 600 15px/1.35 var(--sans, system-ui);
+}
+.text {
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.text[data-small] {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.text[data-strong] {
+  font-weight: 600;
+}
+.mono {
+  font: 12.5px/1.3 var(--mono, ui-monospace, monospace);
+  color: var(--ink2);
+}
+.kv {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 14px;
+}
+.kv > :first-child {
+  flex: 1 1 140px;
+}
+.note {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r2);
+  background: var(--tealbg);
+  font-size: 13.5px;
+}
+.note[data-tone='warn'] {
+  background: var(--amberbg);
+}
+.note[data-tone='ok'] {
+  background: var(--tealbg);
+}
+.note[data-tone='bad'] {
+  background: #fbe5e2;
+}
+.row > .pic {
+  flex: 1 1 120px;
+  width: auto;
+  min-width: 0;
+}
+.pic {
+  width: 100%;
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  object-position: var(--at);
+  border-radius: var(--r2);
+  border: 1px solid var(--line);
+}
+.toggle {
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.toggle[data-off] {
+  cursor: default;
+  opacity: 0.6;
+}
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+.knob {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--line2);
+  transition: background var(--dur-base) var(--ease-out);
+}
+.knob::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform var(--dur-base) var(--ease-spring);
+}
+.toggle input:checked + .knob {
+  background: var(--teal);
+}
+.toggle input:checked + .knob::after {
+  transform: translateX(14px);
+}
+.toggle input:focus-visible + .knob {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.slider[data-off] {
+  opacity: 0.6;
+}
+.slider .row label {
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 600;
+}
+.slider input[type='range'] {
+  width: 100%;
+  accent-color: var(--teal);
+}
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-width: 360px;
+}
+.field label {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.field select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+}
+.seg {
+  display: flex;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cmp {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+  border-radius: var(--r2);
+  border: 1px solid var(--line);
+  background: var(--surf2, #eee);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+}
+.cmp:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.cmp img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--at);
+  pointer-events: none;
+}
+.cmpBefore,
+.cmpOverlay,
+.cmpAfter {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.cmpBefore {
+  filter: var(--filter);
+}
+.cmpOverlay {
+  background: var(--overlay);
+  pointer-events: none;
+}
+.cmpAfter {
+  clip-path: inset(0 0 0 var(--pos));
+}
+.cmpTag {
+  position: absolute;
+  top: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.62);
+  color: #fff;
+  font-size: 12px;
+}
+.cmpLeft {
+  left: 10px;
+}
+.cmpRight {
+  right: 10px;
+}
+.cmpLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
