@@ -16,6 +16,7 @@ export function Modal({ title, onClose, children, wide }: ModalProps): ReactNode
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
+    d?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     return () => d?.close();
   }, []);
   return (
