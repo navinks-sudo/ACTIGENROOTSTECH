@@ -9,7 +9,7 @@ import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
 import { BOARD_ROUTES } from './boardRoutes.ts';
 import { TOOL_BOARDS } from './features/toolboards/boards.ts';
 import { navigate, match, useRoute } from './router.tsx';
-import { SessionLoading, SessionProvider, useSession } from './session.tsx';
+import { SessionLoading, SessionProvider, useMe, useSession } from './session.tsx';
 import { RouteFrame } from './features/RouteFrame.tsx';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
@@ -21,6 +21,7 @@ const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx'
 const SearchPage = lazy(() => import('./features/search/SearchPage.tsx').then((m) => ({ default: m.SearchPage })));
 const AskPage = lazy(() => import('./features/search/AskPage.tsx').then((m) => ({ default: m.AskPage })));
 const SharingPage = lazy(() => import('./features/sharing/SharingPage.tsx').then((m) => ({ default: m.SharingPage })));
+const FeaturesPage = lazy(() => import('./features/plan/FeaturesPage.tsx').then((m) => ({ default: m.FeaturesPage })));
 const ToolsPage = lazy(() => import('./features/tools/ToolsPage.tsx').then((m) => ({ default: m.ToolsPage })));
 const NoticesPage = lazy(() => import('./features/notices/NoticesPage.tsx').then((m) => ({ default: m.NoticesPage })));
 const ToolBoard = lazy(() => import('./features/toolboards/ToolBoard.tsx').then((m) => ({ default: m.ToolBoard })));
@@ -46,6 +47,7 @@ const A = {
 
 function Routes(): ReactNode {
   const { path } = useRoute();
+  const me = useMe();
   const at = (p: string): Record<string, string> | null => match(p, path);
   let m: Record<string, string> | null;
   if (path === '/' || path === '/app') return <Redirect to="/app/home" />;
@@ -64,7 +66,7 @@ function Routes(): ReactNode {
   if (path === '/app/notifications') return <NoticesPage />;
   if (path === '/app/settings') return <SettingsBoard />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
-  if (path === '/app/features') return <AllFeatures />;
+  if (path === '/app/features') return me.accountType === 'individual' ? <FeaturesPage /> : <AllFeatures />;
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? ''))
     return <FeatureBoard n={Number(m.n)} fallback={<FeaturePage n={Number(m.n)} />} />;
   if ((m = at('/app/files/:id'))) return <FileBoardPage id={m.id ?? ''} />;

@@ -110,4 +110,8 @@ CREATE TABLE social_pending(bind_hash TEXT PRIMARY KEY, provider TEXT NOT NULL, 
 ALTER TABLE users ADD COLUMN origin TEXT NOT NULL DEFAULT 'password';
 ALTER TABLE users ADD COLUMN password_usable INTEGER NOT NULL DEFAULT 1;
 `,
+  // Sample add-ons: what a sample space turned on in the Features page. Display only (nothing is charged and no role rule reads it).
+  `
+CREATE TABLE sample_addons(space_id TEXT NOT NULL REFERENCES spaces(id), feature_no INTEGER NOT NULL REFERENCES features(no), by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(space_id, feature_no));
+`,
 ];
