@@ -19,7 +19,7 @@ export function PlacesMap({ stops }: { stops: readonly PlaceStop[] }): ReactNode
   return (
     <div>
       <div key={run} className={s.route}>
-        <svg className={s.routeSvg} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <svg className={s.routeSvg} viewBox="0 0 400 220" aria-hidden="true" focusable="false">
           {shown.slice(1).map((_p, i) => {
             const a = at(i);
             const b = at(i + 1);
@@ -28,7 +28,7 @@ export function PlacesMap({ stops }: { stops: readonly PlaceStop[] }): ReactNode
                 key={i}
                 className={s.arc}
                 pathLength={1}
-                d={`M${a} 52 Q${(a + b) / 2} -18 ${b} 52`}
+                d={`M${a * 4} 114 Q${(a + b) * 2} -20 ${b * 4} 114`}
                 style={cssVars({ '--delay': `${i * 260}ms` })}
               />
             );

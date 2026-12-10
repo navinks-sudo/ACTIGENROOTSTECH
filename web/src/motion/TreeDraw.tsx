@@ -46,7 +46,6 @@ export function TreeDraw({ nodes, links, label, onSelect, current }: TreeDrawPro
             <path
               key={`${l.from}-${l.to}`}
               d={`M${a.x} ${a.y} C${a.x} ${mid} ${b.x} ${mid} ${b.x} ${b.y}`}
-              pathLength={1}
               className={styles.branch}
               data-lit={focus !== null && (l.from === focus || l.to === focus)}
               style={cssVars({ '--delay': `${staggerDelay(i)}ms` })}

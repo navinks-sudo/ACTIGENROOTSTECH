@@ -24,6 +24,18 @@ const set = (t: Run, label: string, value: string, option = false): Promise<bool
     t,
     `(() => { const l=[...document.querySelectorAll('label')].find((x)=>x.innerText.trim().startsWith(${JSON.stringify(label)})); const el=l&&l.querySelector('input,select,textarea'); if(!el) return false; let v=${JSON.stringify(value)}; if(el.tagName==='SELECT'&&${option}){ const o=[...el.options].find((x)=>x.textContent.trim().startsWith(v)); if(!o) return false; v=o.value; } const proto=el.tagName==='SELECT'?HTMLSelectElement.prototype:el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype; Object.getOwnPropertyDescriptor(proto,'value').set.call(el,v); el.dispatchEvent(new Event(el.tagName==='SELECT'?'change':'input',{bubbles:true})); return true; })()`,
   );
+/** The lowest text contrast (WCAG ratio) among the elements matching these selectors, against the colour behind each. 21 is the best, 4.5 the AA limit. */
+const contrast = (t: Run, selectors: string[]): Promise<{ sel: string; ratio: number }[]> =>
+  q<{ sel: string; ratio: number }[]>(
+    t,
+    `(() => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+      const rgba = (c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const back = (el) => { let bg = [0, 0, 0, 0]; const stack = []; for (let e = el; e; e = e.parentElement) stack.push(getComputedStyle(e).backgroundColor); let base = [255, 255, 255]; for (const c of stack.reverse()) { const [r, g, b, a] = rgba(c); if (a > 0) base = [r * a + base[0] * (1 - a), g * a + base[1] * (1 - a), b * a + base[2] * (1 - a)]; } return base; };
+      return ${JSON.stringify(selectors)}.map((sel) => { let worst = 21; for (const el of document.querySelectorAll(sel)) { if (!el.innerText?.trim() || el.offsetParent === null) continue; const [r, g, b, a] = rgba(getComputedStyle(el).color); const bg = back(el); const fg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)]; const l1 = lum(fg), l2 = lum(bg); worst = Math.min(worst, (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)); } return { sel, ratio: Math.round(worst * 100) / 100 }; });
+    })()`,
+  );
 const years = (t: Run): Promise<number[]> =>
   q<number[]>(
     t,
@@ -179,6 +191,23 @@ await scenario({ name: 'person', port: 8151, email: OWNER }, async (t) => {
     (await t.text('#main')).includes('The dates do not agree') &&
       (await t.text('#main')).includes('born 1898, but an event says born 1899'),
   );
+  await t.shot('S4-22-dates-disagree-1440.png');
+  const low = (
+    await contrast(t, [
+      '[class*=amber] h2',
+      '[class*=amber] p',
+      '[class*=chipLink]',
+      '[class*=muted]',
+      '[class*=kicker]',
+      '[class*=year]',
+      '[class*=typed]',
+      '[class*=statWord]',
+      '[class*=pinText] span',
+      '[class*=when]',
+      '[class*=rel]',
+    ])
+  ).filter((c) => c.ratio < 4.5);
+  check(t, 'text contrast is at least 4.5 on the person page (dark theme)', low.length === 0, JSON.stringify(low));
   await page.click('Facts and sources');
   await page.until("location.pathname.endsWith('/facts')", 'the facts tab');
   await wait(600);
