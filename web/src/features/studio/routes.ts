@@ -36,6 +36,8 @@ const score = lazy(() => import('./measure/ScorePage.tsx').then((m) => ({ defaul
 const measure = lazy(() => import('./measure/MeasurementsPage.tsx').then((m) => ({ default: m.MeasurementsPage })));
 const audio = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.AudioPage })));
 const video = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.VideoPage })));
+const stones = lazy(() => import('./stones/StonesPage.tsx').then((m) => ({ default: m.StonesPage })));
+const transcription = lazy(() => import('./stones/TranscriptionPage.tsx').then((m) => ({ default: m.TranscriptionPage })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -43,6 +45,7 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/projects', board: 'S5-01', Page: projects },
   { pattern: '/studio/projects/:id', board: 'S5-02', Page: project },
   { pattern: '/studio/projects/:id/compare', board: 'S5-02', Page: compare },
+  { pattern: '/studio/projects/:id/stones', board: 'S5-18', Page: stones },
   { pattern: '/studio/projects/:id/:tab', board: 'S5-02', Page: project },
   { pattern: '/studio/people', board: 'S5-13', Page: people },
   { pattern: '/studio/reports', board: 'S5-14', Page: reports },
@@ -57,6 +60,7 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/files/:id/edit', board: 'S5-04', Page: editor('PageSlider') },
   { pattern: '/studio/files/:id/edit/side-by-side', board: 'S5-05', Page: editor('PageSide') },
   { pattern: '/studio/files/:id/edit/history', board: 'S5-06', Page: editor('PageHistory') },
+  { pattern: '/studio/stones/:id/transcription', board: 'S5-20', Page: transcription },
   { pattern: '/studio/stones/:id/edit', board: 'S5-19', Page: editor('StoneSlider') },
   { pattern: '/studio/stones/:id/edit/side-by-side', board: 'S5-19', Page: editor('StoneSide') },
   { pattern: '/studio/stones/:id/edit/history', board: 'S5-19', Page: editor('StoneHistory') },
