@@ -182,6 +182,13 @@ describe('the sample archive (fictional, labelled sample)', () => {
     assert.equal(saved.status, 200);
     const record = parse(archive.saveRecord.out, saved.body).record;
     assert.equal(record.state, 'draft');
+    const queue = z
+      .object({ items: z.array(z.object({ kind: z.string(), id: z.string(), title: z.string() })) })
+      .parse((await call(h, mei, 'GET', '/api/admin/approvals')).body);
+    assert.ok(
+      queue.items.some((x) => x.kind === 'result' && x.id === record.resultId && x.title.startsWith('Catalogue record: ')),
+      'the review queue names the item',
+    );
     const decide = (p: Person): Promise<{ status: number; body: unknown }> =>
       call(h, p, 'POST', `/api/features/159/results/${record.resultId}/decision`, { decision: 'accept' });
     assert.equal((await decide(ruth)).status, 403, 'the person who made the edit cannot accept it');

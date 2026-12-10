@@ -146,6 +146,12 @@ const SCREENS: Screen[] = [
   { id: 'S10-03', as: RUTH, open: viaMenu('/admin/roles/new') },
   { id: 'S10-08', as: RUTH, open: viaMenu('/admin/audit/events') },
   { id: 'S10-07', as: RUTH, open: viaMenu('/admin/requests') },
+  { id: 'S10-06', as: RUTH, open: viaMenu('/studio/review/approvals') },
+  { id: 'S10-05', as: RUTH, open: viaMenu('/admin/approvals/workflows') },
+  { id: 'S10-04', as: RUTH, open: viaMenu('/admin/sharing') },
+  { id: 'S10-09', as: RUTH, open: viaMenu('/admin/sessions') },
+  { id: 'S10-10', as: RUTH, open: viaMenu('/admin/api-keys') },
+  { id: 'S10-11', as: RUTH, open: viaMenu('/admin/export-gate') },
   { id: 'reading-room', as: GRACE, open: viaMenu('/studio/reading-room') },
   { id: 'access-rules', as: RUTH, open: viaMenu('/admin/access-rules') },
 ];
@@ -325,6 +331,54 @@ async function adminWalk(s: Session): Promise<void> {
   await b.click('Role changes');
   await b.until("document.querySelector('main').innerText.includes('Changed a role rule')", 'role changes tab');
   record('the Role changes tab shows the rule just changed', true);
+  await s.go('/admin/approvals/workflows');
+  await b.until('document.querySelectorAll(\'select[aria-label^=\\"Who approves\\"]\').length > 3', 'the approval rules');
+  await b.choose('Who approves', 'Checker');
+  await b.until("document.querySelector('main').innerText.includes('Set by you')", 'the rule to show as set');
+  record('S10-05: choosing who approves a rule saves it and marks it Set by you', true);
+  await s.go('/studio/review/approvals');
+  await b.until(
+    "document.querySelector('main h1')?.textContent === 'Review queue' && [...document.querySelectorAll('main [role=tab]')].some((x) => x.textContent.startsWith('Waiting for me'))",
+    'the review queue',
+  );
+  await b.click('I asked');
+  await s.settle();
+  record('S10-06: the review queue has Waiting for me, I asked and All', (await s.text()).includes('All ('));
+  await s.go('/admin/sharing');
+  await b.until("document.querySelector('#share-who')", 'the sharing form');
+  await b.choose('Person', 'Daniel');
+  await b.click('Give access');
+  await b.until(
+    "[...document.querySelectorAll('button')].some((x) => x.getAttribute('aria-label')?.startsWith('Remove Daniel'))",
+    'Daniel to be listed',
+  );
+  record('S10-04: giving a person access lists them for the collection', true);
+  await b.eval("[...document.querySelectorAll('button')].find((x) => x.getAttribute('aria-label')?.startsWith('Remove Daniel')).click()");
+  await b.until(
+    "document.querySelector('main').innerText.includes('Everyone who may see files can see this collection')",
+    'the access to be removed',
+  );
+  record('S10-04: removing the person puts the collection back to everyone', true);
+  await s.go('/admin/sessions');
+  await b.until("document.querySelector('main').innerText.includes('This device')", 'the sessions list');
+  record('S10-09: the sessions list marks this device', true);
+  await s.go('/admin/api-keys');
+  await b.fill('What is it for', 'Library catalogue reader');
+  await b.click('Read files');
+  await b.click('Make the key');
+  await b.until("document.querySelector('main').innerText.includes('shown only now')", 'the new key');
+  record('S10-10: a key is made and shown once', true);
+  await b.click('Stop the key Library catalogue reader');
+  await b.until("document.querySelector('main').innerText.includes('Stopped')", 'the key to be stopped');
+  record('S10-10: a key can be stopped', true);
+  await s.go('/admin/export-gate');
+  await b.until("document.querySelector('button[role=switch]')", 'the gate switch');
+  await b.click('Only the Admin may take data out');
+  await b.until("document.querySelector('main').innerText.includes('closed to everyone but an Admin')", 'the gate to close');
+  record('S10-11: the gate switch closes data export to everyone but an Admin', true);
+  await b.click('Only the Admin may take data out');
+  await b.until("document.querySelector('main').innerText.includes('Who may ask')", 'the gate to open again');
+  record('S10-11: the gate switch opens it again and lists the roles', true);
 }
 
 /** Real key presses only (no mouse): Tab, arrows, Enter. Then the reduced-motion setting. Changes one role rule: use a fresh sample database. */

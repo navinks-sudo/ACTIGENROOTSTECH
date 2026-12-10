@@ -25,19 +25,19 @@ const CustomRolePage = lazy(() => import('./features/archives/admin/CustomRolePa
 const PeoplePage = lazy(() => import('./features/archives/admin/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
 const AuditPage = lazy(() => import('./features/archives/admin/AuditPage.tsx').then((m) => ({ default: m.AuditPage })));
 const RequestsPage = lazy(() => import('./features/archives/admin/RequestsPage.tsx').then((m) => ({ default: m.RequestsPage })));
+const WorkflowsPage = lazy(() => import('./features/archives/admin/WorkflowsPage.tsx').then((m) => ({ default: m.WorkflowsPage })));
+const QueuePage = lazy(() => import('./features/archives/admin/QueuePage.tsx').then((m) => ({ default: m.QueuePage })));
+const SharingPage = lazy(() => import('./features/archives/admin/SharingPage.tsx').then((m) => ({ default: m.SharingPage })));
+const SessionsPage = lazy(() => import('./features/archives/admin/SessionsPage.tsx').then((m) => ({ default: m.SessionsPage })));
+const KeysPage = lazy(() => import('./features/archives/admin/KeysPage.tsx').then((m) => ({ default: m.KeysPage })));
+const ExportGatePage = lazy(() => import('./features/archives/admin/ExportGatePage.tsx').then((m) => ({ default: m.ExportGatePage })));
 const ComparePage = lazy(() => import('./features/archives/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
   members: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.MembersPage }))),
-  sharing: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.SharingPage }))),
-  workflows: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.WorkflowsPage }))),
-  approvals: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.ApprovalsPage }))),
   requests: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RequestsPage }))),
   audit: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.AuditPage }))),
-  sessions: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.SessionsPage }))),
-  keys: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.ApiKeysPage }))),
-  gate: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.ExportGatePage }))),
   support: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.SupportPage }))),
   privacy: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.PrivacyRulesPage }))),
   who: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.WhoCanLookPage }))),
@@ -66,14 +66,14 @@ function Routes(): ReactNode {
   if (path === '/admin/roles') return <RolesPage />;
   if (path === '/admin/roles/new') return <CustomRolePage />;
   if (path === '/admin/users/invite') return <PeoplePage />;
-  if (path === '/admin/sharing') return <A.sharing />;
-  if (path === '/admin/approvals/workflows') return <A.workflows />;
-  if (path === '/studio/review/approvals') return <A.approvals />;
+  if (path === '/admin/sharing') return <SharingPage />;
+  if (path === '/admin/approvals/workflows') return <WorkflowsPage />;
+  if (path === '/studio/review/approvals') return <QueuePage />;
   if (path === '/admin/requests') return <RequestsPage />;
   if (path === '/admin/audit/events') return <AuditPage />;
-  if (path === '/admin/sessions') return <A.sessions />;
-  if (path === '/admin/api-keys') return <A.keys />;
-  if (path === '/admin/export-gate') return <A.gate />;
+  if (path === '/admin/sessions') return <SessionsPage />;
+  if (path === '/admin/api-keys') return <KeysPage />;
+  if (path === '/admin/export-gate') return <ExportGatePage />;
   if (path === '/admin/support-access') return <A.support />;
   if (path === '/admin/privacy-rules') return <A.privacy />;
   if (path === '/admin/who-can-look') return <A.who />;
