@@ -145,7 +145,7 @@ await scenario(
       (await count(t, 'input[type=file][capture=environment]')) === 1 && (await count(t, 'input[type=file]:not([capture])')) === 1,
     );
     check('no model or provider name is shown', !BANNED.test(body));
-    await both('S4-35-scan-off', '/app/scan', READY);
+    await both('S4-35', '/app/scan', READY);
 
     await t.open('/app/scan', 1440, 900, READY);
     await page.click('Turn on the camera');
@@ -266,7 +266,7 @@ await scenario(
     );
     check('the consent line and the private-by-default line are there', body.includes('Ask first.') && body.includes('stays private'));
     check('no model or provider name is shown', !BANNED.test(body));
-    await both('S4-36-record-off', '/app/record-story', READY);
+    await both('S4-36', '/app/record-story', READY);
     await t.open('/app/record-story', 1440, 900, READY);
     check('the red button has a name', (await count(t, 'button[aria-label="Start recording"]')) === 1);
     // keyboard: focus the button and press Enter
@@ -342,14 +342,14 @@ await scenario(
     );
     check('GPS is off until the person turns it on', body.includes('No place is asked for or saved.'));
     check('no model or provider name is shown', !BANNED.test(body));
-    await both('S4-20-headstone', '/app/headstone', READY);
+    await both('S4-20', '/app/headstone', READY);
     await t.open('/app/headstone', 1440, 900, READY);
     await page.click('Turn on the camera');
     await page.until(LIVE, 'the camera picture', 10000);
     await page.eval("document.querySelectorAll('input[role=switch]')[1].click()");
     await type(t, 'input[aria-labelledby=stone-cem-label]', 'Test churchyard');
     await wait(200);
-    await shot('S4-17-headstone-live-1440.png');
+    await shot('S4-17-1440.png');
     await page.eval("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Take photo now').click()");
     await page.until("document.querySelector('#saved-title')", 'the saved card', 12000);
     body = await main(t);
@@ -371,6 +371,8 @@ await scenario(
       `${stone?.note} | ${await page.eval<string>("[...document.querySelectorAll('[role=alert]')].map((x) => x.textContent).join(' / ')")}`,
     );
     await page.click('See the headstone page');
+    await page.until("location.pathname.startsWith('/app/headstone/')", 'the stone page', 10000);
+    const stonePath = await page.eval<string>('location.pathname');
     await page.until(
       "location.pathname.startsWith('/app/headstone/') && document.querySelector('img[alt^=\"The photo\"]')",
       'the stone page',
@@ -387,11 +389,9 @@ await scenario(
     );
     check('nothing is shown as read: no sample name, no confidence words', !/Margaret|High|Check worn|Read by AI/.test(body));
     check('no model or provider name is shown', !BANNED.test(body));
-    await both(
-      `S4-21-headstone-read`,
-      new URL(await page.eval<string>('location.href')).pathname,
-      'document.querySelector(\'img[alt^="The photo"]\')',
-    );
+    await t.open(stonePath, 1440, 900, 'document.querySelector(\'img[alt^="The photo"]\')');
+    await shot('S4-18-1440.png');
+    await both('S4-21', stonePath, 'document.querySelector(\'img[alt^="The photo"]\')');
     await page.click('Type what it says');
     await page.until("location.pathname.startsWith('/app/files/') && document.querySelector('[role=tablist]')", 'the photo record', 10000);
     check('Type what it says opens the photo’s page', (await main(t)).includes('Notes'));
