@@ -451,6 +451,32 @@ async function viewsWalk(s: Session): Promise<void> {
   record('Reading room thumbnails load their pictures for a public viewer', pics > 3, String(pics));
 }
 
+/** Reading engines on the collection screen: base engine, the Compare switch, the comparison page, and who may see them. Switches one setting on: use a fresh sample database. */
+async function enginesWalk(s: Session): Promise<void> {
+  const b = s.b;
+  await b.viewport(1440, 900);
+  await s.signIn(RUTH);
+  await s.go('/studio/collections');
+  await waitClick(b, 'Open Walsh and Adams papers');
+  await s.settle();
+  await b.until("document.querySelector('main').innerText.includes('reads every batch')", 'the engines panel');
+  record('S5-26: the Reading engines panel names the base engine for an Admin', (await s.text()).includes('Standard reads every batch'));
+  await b.eval("document.querySelector('input[role=switch]').click()");
+  await b.until("document.querySelector('input[role=switch]').checked === true", 'Compare engines on');
+  record('S5-26: an Admin can switch Compare engines on in the sample archive', true);
+  await b.click('See the comparison');
+  await b.until("location.pathname.endsWith('/compare')", 'the compare page');
+  await s.settle();
+  await b.until("document.querySelector('main').innerText.includes('SAMPLE')", 'the SAMPLE label');
+  record('Compare page: readings are marked SAMPLE', true);
+  await s.signIn(MEI);
+  await s.go('/studio/collections');
+  await waitClick(b, 'Open Walsh and Adams papers');
+  await s.settle();
+  await wait(800);
+  record('a volunteer does not see the Reading engines panel', !(await s.text()).includes('Reading engines'));
+}
+
 const only = process.argv.slice(2).filter((a) => a !== 'shots');
 let b: Browser | null = null;
 try {
@@ -494,6 +520,7 @@ try {
   if (only.length === 0 || only.includes('admin')) await adminWalk(s);
   if (only.length === 0 || only.includes('keys')) await keyboardWalk(s);
   if (only.length === 0 || only.includes('views')) await viewsWalk(s);
+  if (only.length === 0 || only.includes('engines')) await enginesWalk(s);
   record(
     'no failed requests or console errors',
     b.seen.console.length === 0 && b.seen.failed.length === 0,

@@ -210,6 +210,9 @@ function FieldsStep({ onDone }: { onDone: () => void }): ReactNode {
         ))}
       </div>
       <p className={styles.note}>Importing a list of records is not available yet.</p>
+      <p className={styles.note}>
+        Every batch is read by the Standard engine. An Admin can switch on Compare engines for a collection later, on the collection screen.
+      </p>
       <Button onClick={onDone}>Use these fields</Button>
     </div>
   );

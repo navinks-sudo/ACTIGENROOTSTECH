@@ -25,6 +25,7 @@ const CustomRolePage = lazy(() => import('./features/archives/admin/CustomRolePa
 const PeoplePage = lazy(() => import('./features/archives/admin/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
 const AuditPage = lazy(() => import('./features/archives/admin/AuditPage.tsx').then((m) => ({ default: m.AuditPage })));
 const RequestsPage = lazy(() => import('./features/archives/admin/RequestsPage.tsx').then((m) => ({ default: m.RequestsPage })));
+const ComparePage = lazy(() => import('./features/archives/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -59,6 +60,7 @@ function Routes(): ReactNode {
   if (path === '/studio/collections') return <CollectionsPage />;
   if (path === '/studio/reading-room') return <ReadingRoomPage />;
   if (path === '/admin/access-rules') return <AccessRulesPage />;
+  if ((m = at('/studio/collections/:id/compare'))) return <ComparePage id={m.id ?? ''} />;
   if ((m = at('/studio/collections/:id'))) return <CollectionPage id={m.id ?? ''} />;
   if (path === '/admin/credits-by-role') return <A.credits />;
   if (path === '/admin/roles') return <RolesPage />;

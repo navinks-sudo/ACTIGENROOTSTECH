@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { archive, CATALOGUE_FEATURE, type RecordFields, type WallItem } from '../../../../shared/contract/archive.ts';
 import { features } from '../../../../shared/contract/features.ts';
 import { Button } from '../../ui/Button.tsx';
+import { EnginesPanel } from '../engines/index.ts';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { BulkPanel } from './components/BulkPanel.tsx';
@@ -194,6 +195,9 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
                 engineConnected={me.engine.connected}
                 result={bulkResult}
               />
+              {level(152) === 'Full' || level(152) === 'Limited' ? (
+                <EnginesPanel collectionId={id} pages={w.total} compareHref={`/studio/collections/${id}/compare`} />
+              ) : null}
             </div>
           </div>
         </Page>
