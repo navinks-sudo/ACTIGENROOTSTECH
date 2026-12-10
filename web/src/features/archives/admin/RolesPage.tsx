@@ -174,6 +174,9 @@ function Matrix({ d, reload }: { d: z.output<typeof RolesOut>; reload: () => voi
             <Button variant="quiet" disabled={!changes.length} onClick={() => setStaged({})}>
               Discard
             </Button>
+            <Button variant="quiet" icon="list" onClick={() => navigate('/admin/navigation')}>
+              Menu of every role
+            </Button>
           </div>
           {peek ? <NavPreview role={role} /> : null}
           <p className={styles.hint} style={{ marginTop: 10 }}>

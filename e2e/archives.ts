@@ -118,6 +118,7 @@ const RUTH = 'ruth.calder@larkfield.example.test';
 const DANIEL = 'daniel.okoro@larkfield.example.test';
 const MEI = 'mei.lin@larkfield.example.test';
 const GRACE = 'grace.whitlock@larkfield.example.test';
+const SAM = 'sam.rivers@actigen-staff.example.test';
 
 interface Screen {
   id: string;
@@ -145,6 +146,9 @@ const SCREENS: Screen[] = [
   { id: 'S5-15', as: RUTH, open: viaMenu('/admin/users') },
   { id: 'S5-16', as: RUTH, open: viaMenu('/admin/audit') },
   { id: 'S5-17', as: RUTH, open: viaMenu('/admin/usage') },
+  { id: 'S5-28', as: RUTH, open: viaMenu('/studio/team') },
+  { id: 'S5-29', as: SAM, open: viaMenu('/operator') },
+  { id: 'S10-16', as: RUTH, open: viaMenu('/admin/navigation') },
   { id: 'S10-01', as: RUTH, open: viaMenu('/admin/roles') },
   { id: 'S10-02', as: RUTH, open: viaMenu('/admin/users/invite') },
   { id: 'S10-03', as: RUTH, open: viaMenu('/admin/roles/new') },

@@ -74,7 +74,7 @@ describe('the sample archive (fictional, labelled sample)', () => {
     mkdirSync(assets, { recursive: true });
     PICTURES.forEach((n, i) => writeFileSync(join(assets, `${n}.webp`), pngOf(i + 1)));
     const made = await seedArchivesSample(h.app, assets, STRONG);
-    assert.equal(made.length, 4);
+    assert.equal(made.length, 5); // four in the archive plus one ACTIGEN staff sign-in that belongs to no space
     space = h.app.db.one<{ id: string }>('SELECT id FROM spaces WHERE name=?', ARCHIVE_NAME)?.id ?? '';
     collection =
       h.app.db.one<{ id: string }>('SELECT id FROM collections WHERE space_id=? AND name=?', space, 'Walsh and Adams papers')?.id ?? '';

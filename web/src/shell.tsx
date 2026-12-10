@@ -19,6 +19,7 @@ const ICON_FOR: Record<string, string> = {
   'nav.photos': 'image',
   'nav.videos': 'video',
   'nav.audio': 'mic',
+  'nav.team': 'users',
   'nav.tree': 'tree',
   'nav.timelines': 'clock',
   'nav.tools': 'grid',
@@ -49,7 +50,7 @@ const ICON_FOR: Record<string, string> = {
 /** The bottom bar on a phone uses the short names the canvas uses. */
 const SHORT: Record<string, string> = { 'nav.photos': 'Photos' };
 
-function NavLinks({ items }: { items: NavItem[] }): ReactNode {
+function NavLinks({ items, account }: { items: NavItem[]; account: string | null }): ReactNode {
   const { path } = useRoute();
   const { frame } = useContext(FrameCtx);
   const groups: ['main' | 'yours' | 'admin', string][] = [
@@ -73,7 +74,7 @@ function NavLinks({ items }: { items: NavItem[] }): ReactNode {
               return (
                 <Link key={i.key} to={i.to} className={`nav${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}>
                   <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={18} />
-                  {label(i.key)}
+                  {label(i.key, account)}
                 </Link>
               );
             })}
@@ -133,8 +134,8 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={t('shell.search')}
-                aria-label={t('shell.search')}
+                placeholder={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
+                aria-label={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
                 maxLength={100}
               />
             </form>
@@ -199,10 +200,10 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
                 <img src="/brand/actigen-logo-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 84 }} />
               </Link>
             </div>
-            <NavLinks items={me.nav} />
+            <NavLinks items={me.nav} account={me.accountType} />
           </nav>
           <main id="main" className={`main ${frame.mainClass}`.trim()} style={frame.mainStyle ? parseStyle(frame.mainStyle) : undefined}>
-            {me.roleKind === 'support' ? <SupportBanner /> : null}
+            {me.roleKind === 'support' && me.spaceId ? <SupportBanner /> : null}
             {children}
           </main>
         </div>
@@ -211,7 +212,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
           {tabs.map((i) => (
             <Link key={i.key} to={i.to} className={path === i.to ? 'on' : ''} aria-current={path === i.to ? 'page' : undefined}>
               <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={22} />
-              {SHORT[i.key] ?? label(i.key)}
+              {SHORT[i.key] ?? label(i.key, me.accountType)}
             </Link>
           ))}
         </nav>

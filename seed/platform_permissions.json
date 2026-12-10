@@ -525,5 +525,36 @@
    }
   },
   "frames": "S5-02, S5-03, S5-33"
+ },
+ {
+  "key": "platform.operator",
+  "what": "Platform overview for ACTIGEN staff: accounts, work queue, prices. Never customer content.",
+  "cells": {
+   "Admin": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Full",
+    "detail": "ACTIGEN staff only; customer content still needs a pass from the space Admin"
+   }
+  },
+  "frames": "S5-29"
  }
 ]

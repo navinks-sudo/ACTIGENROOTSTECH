@@ -35,6 +35,9 @@ const SupportPage = lazy(() => import('./features/archives/admin/SupportPage.tsx
 const PrivacyPage = lazy(() => import('./features/archives/admin/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })));
 const CreditsPage = lazy(() => import('./features/archives/admin/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
 const AdminAreaPage = lazy(() => import('./features/archives/admin/AdminAreaPage.tsx').then((m) => ({ default: m.AdminAreaPage })));
+const TeamPage = lazy(() => import('./features/archives/TeamPage.tsx').then((m) => ({ default: m.TeamPage })));
+const OperatorPage = lazy(() => import('./features/archives/OperatorPage.tsx').then((m) => ({ default: m.OperatorPage })));
+const NavMatrixPage = lazy(() => import('./features/archives/admin/NavMatrixPage.tsx').then((m) => ({ default: m.NavMatrixPage })));
 const ComparePage = lazy(() => import('./features/archives/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
@@ -66,6 +69,9 @@ function Routes(): ReactNode {
   if (path === '/admin/users') return <AdminAreaPage section="users" />;
   if (path === '/admin/audit') return <AdminAreaPage section="audit" />;
   if (path === '/admin/usage') return <AdminAreaPage section="usage" />;
+  if (path === '/studio/team') return <TeamPage />;
+  if (path === '/operator') return <OperatorPage />;
+  if (path === '/admin/navigation') return <NavMatrixPage />;
   if (path === '/admin/credits-by-role') return <CreditsPage />;
   if (path === '/admin/roles') return <RolesPage />;
   if (path === '/admin/roles/new') return <CustomRolePage />;
@@ -143,7 +149,17 @@ function Gate(): ReactNode {
   const me = state.me;
   if (me.stage === 'mfa') return me.mfa.enabled ? <MfaCode /> : <MfaEnrol />;
   if (me.mustChange) return <ChangePassword forced />;
-  if (me.roleKind === 'support' && !me.spaceId) return <SpacePicker />;
+  if (me.roleKind === 'support' && !me.spaceId)
+    // Platform staff with no pass can open only the platform page (S5-29) or pick a space they hold a pass for.
+    return path === '/operator' ? (
+      <Shell>
+        <RouteFrame name="the platform page" resetKey={path}>
+          <OperatorPage />
+        </RouteFrame>
+      </Shell>
+    ) : (
+      <SpacePicker />
+    );
   if (PUBLIC_PAGES.includes(path)) return <Redirect to="/app/home" />;
   if (path === '/welcome')
     return me.accountType === 'archives' ? (

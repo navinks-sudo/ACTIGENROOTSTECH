@@ -65,17 +65,20 @@ function individualMenu(app: App, a: Actor, perArea: Map<string, number>): NavIt
 }
 
 /** The menu lists only what the role can open (S10-16). A link is shown only if the same request would be allowed. */
-export function navFor(app: App, a: Actor): NavItem[] {
+export function navFor(app: App, a: Actor, forAccount?: 'individual' | 'enterprise' | 'archives'): NavItem[] {
   const out: NavItem[] = [];
   const visible = (lv: Level): boolean => lv !== 'Hidden';
   const perArea = new Map<string, number>();
   for (const f of app.db.all<{ no: number; area: string }>('SELECT no,area FROM features')) {
     if (visible(featureLevel(app, a, f.no).level)) perArea.set(f.area, (perArea.get(f.area) ?? 0) + 1);
   }
-  const hasSpace = a.spaceId !== null;
-  const acct = hasSpace
-    ? app.db.one<{ account_type: string }>('SELECT account_type FROM spaces WHERE id=?', a.spaceId)?.account_type
-    : undefined;
+  // `forAccount` builds the menu a role would have in another kind of account (S10-16), with the standard rules and no space.
+  const hasSpace = forAccount !== undefined || a.spaceId !== null;
+  const acct =
+    forAccount ??
+    (a.spaceId !== null
+      ? app.db.one<{ account_type: string }>('SELECT account_type FROM spaces WHERE id=?', a.spaceId)?.account_type
+      : undefined);
   if (acct === 'individual' && a.kind === 'customer') return individualMenu(app, a, perArea);
   if (hasSpace) {
     out.push({ key: 'nav.home', to: '/app/home', group: 'main' });
@@ -83,6 +86,7 @@ export function navFor(app: App, a: Actor): NavItem[] {
     if (acct === 'archives') {
       if (visible(featureLevel(app, a, 159).level)) out.push({ key: 'nav.collections', to: '/studio/collections', group: 'main' });
       if (visible(featureLevel(app, a, 156).level)) out.push({ key: 'nav.readingroom', to: '/studio/reading-room', group: 'main' });
+      if (visible(featureLevel(app, a, 154).level)) out.push({ key: 'nav.team', to: '/studio/team', group: 'main' });
     }
     for (const area of AREAS)
       if ((perArea.get(area) ?? 0) > 0)

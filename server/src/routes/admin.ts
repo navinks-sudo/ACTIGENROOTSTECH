@@ -1,13 +1,14 @@
 import { z } from 'zod';
-import { admin } from '../../../shared/contract/admin.ts';
+import { Account, admin } from '../../../shared/contract/admin.ts';
 import { Level } from '../../../shared/schema.ts';
 import { audit } from '../audit.ts';
-import { featureLevel, type Actor } from '../authz.ts';
+import { featureLevel, platformLevel, type Actor } from '../authz.ts';
 import { createUser } from '../accounts.ts';
 import type { App } from '../context.ts';
 import { hashPassword, sha256, token } from '../crypto.ts';
 import { newId, now } from '../db.ts';
 import { HttpError } from '../http.ts';
+import { limitFor } from '../limits.ts';
 import { navFor } from '../nav.ts';
 import { temporaryPassword } from '../passwords.ts';
 import type { Routes } from '../router.ts';
@@ -219,6 +220,111 @@ export function adminRoutes(r: Routes): void {
       .all<{ no: number }>('SELECT no FROM features')
       .filter((f) => featureLevel(app, fake, f.no).level !== 'Hidden').length;
     return { items: items.map((x) => ({ key: x.key, to: x.to, group: x.group })), hidden: total - open };
+  });
+
+  // Every role's menu in every kind of account (S10-16). The standard rules are used, so a rule this space changed is not applied here (Preview as, on the
+  // roles page, shows the space's own).
+  r.add(admin.navMatrix, { guard: { platform: 'roles.manage', action: 'view' } }, async (c) => {
+    const { app } = c;
+    const customer = ['Admin', 'Operator', 'Checker', 'Viewer'];
+    const sets = [
+      ['individual', [...customer, 'Guest']],
+      ['enterprise', [...customer, 'Support']],
+      ['archives', [...customer, 'Support']],
+    ] as const;
+    return {
+      accounts: sets.map(([account, roles]) => ({
+        account,
+        rows: roles.map((role) => {
+          const row = app.db.one<{ kind: Actor['kind']; label_individual: string; label_studio: string }>(
+            'SELECT kind,label_individual,label_studio FROM roles WHERE key=?',
+            role,
+          );
+          const kind = row?.kind ?? 'customer';
+          // A made-up person id, so the Admin's own approved requests cannot add anything to another role's menu.
+          const fake: Actor = { user: { ...c.user, id: 'preview', role }, kind, baseRole: role, customId: null, spaceId: null };
+          const items = kind === 'support' ? [] : navFor(app, fake, account);
+          return {
+            role,
+            label: (account === 'individual' ? row?.label_individual : row?.label_studio) ?? role,
+            items: items.map((x) => ({ key: x.key, to: x.to, group: x.group })),
+            note: kind === 'support' ? 'No menu until the Admin opens a pass.' : '',
+          };
+        }),
+      })),
+    };
+  });
+
+  // The people who check (S5-28): Checker accounts, what each has accepted, and the invitations still open.
+  r.add(admin.team, { guard: { feature: 154, action: 'view' } }, async (c) => {
+    const { app } = c;
+    const n = (sql: string, ...p: string[]): number => app.db.one<{ n: number }>(sql, ...p)?.n ?? 0;
+    return {
+      volunteers: app.db
+        .all<{ id: string; name: string; email: string; role: string; status: string; last_seen: number | null }>(
+          "SELECT u.id,u.name,u.email,u.role,u.status,u.last_seen FROM users u LEFT JOIN custom_roles r ON u.role='custom:'||r.id WHERE u.space_id=? AND (u.role='Checker' OR r.base='Checker') ORDER BY u.name",
+          c.spaceId,
+        )
+        .map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          roleLabel: roleLabel(app, c.spaceId, u.role),
+          status: u.status,
+          lastSeen: u.last_seen ? new Date(u.last_seen).toISOString() : null,
+          checked: n("SELECT COUNT(*) AS n FROM results WHERE space_id=? AND decided_by=? AND state='accepted'", c.spaceId, u.id),
+        })),
+      invited: app.db
+        .all<{ email: string; expires: number }>(
+          "SELECT email,expires FROM invites WHERE space_id=? AND status='open' AND role='Checker' AND expires>? ORDER BY created DESC",
+          c.spaceId,
+          app.clock(),
+        )
+        .map((v) => ({ email: v.email, expires: new Date(v.expires).toISOString() })),
+    };
+  });
+
+  // The platform overview (S5-29), for ACTIGEN staff. It reads no customer content: counts, names and states only. A customer's own pages still need
+  // the pass its Admin opens. The `self` guard lets a staff member in who has no space yet, so the check is made here and answers in plain words.
+  r.add(admin.operator, { guard: { self: true } }, async (c) => {
+    const { app } = c;
+    if (platformLevel(app, c.actor, 'platform.operator').level !== 'Full')
+      throw new HttpError(403, 'This page is for ACTIGEN staff only.', 'hidden', { can_request: false });
+    const n = (sql: string, ...p: string[]): number => app.db.one<{ n: number }>(sql, ...p)?.n ?? 0;
+    const t = app.clock();
+    const hour = new Date(t - 3_600_000).toISOString();
+    const day = new Date(t - 86_400_000).toISOString();
+    const today = new Date(t).toISOString().slice(0, 10);
+    return {
+      tiles: {
+        waiting: n("SELECT COUNT(*) AS n FROM jobs WHERE status IN ('queued','working','running')"),
+        finishedLastHour: n("SELECT COUNT(*) AS n FROM jobs WHERE status='done' AND finished>=?", hour),
+        failedLastHour: n("SELECT COUNT(*) AS n FROM jobs WHERE status='failed' AND finished>=?", hour),
+        creditsToday: n("SELECT COALESCE(SUM(credits),0) AS n FROM ledger WHERE kind='settle' AND at>=?", today),
+        failedLastDay: n("SELECT COUNT(*) AS n FROM jobs WHERE status='failed' AND finished>=?", day),
+      },
+      accounts: app.db
+        .all<{ id: string; name: string; account_type: string; sample: number; status: string; files: number; bytes: number }>(
+          'SELECT s.id,s.name,s.account_type,s.sample,s.status,COALESCE(u.used_files,0) AS files,COALESCE(u.used_bytes,0) AS bytes FROM spaces s LEFT JOIN space_usage u ON u.space_id=s.id ORDER BY s.name LIMIT 500',
+        )
+        .map((s) => ({
+          id: s.id,
+          name: s.name,
+          accountType: Account.parse(s.account_type),
+          sample: !!s.sample,
+          files: s.files,
+          people: n('SELECT COUNT(*) AS n FROM users WHERE space_id=?', s.id),
+          state:
+            s.status !== 'active'
+              ? ('Turned off' as const)
+              : s.bytes >= limitFor(app, s.id, 'limit.space_bytes', app.cfg.spaceQuotaBytes)
+                ? ('Over quota' as const)
+                : ('Healthy' as const),
+        })),
+      prices: app.db.all<{ kind: string; credits: number; per: string; label: string }>(
+        'SELECT kind,credits,per,label FROM credit_prices ORDER BY credits',
+      ),
+    };
   });
 
   r.add(admin.members, { guard: { platform: 'members.invite', action: 'view' } }, async (c) => {

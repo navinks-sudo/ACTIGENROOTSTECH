@@ -185,6 +185,11 @@ export async function seedArchivesSample(app: App, assets: string, password: str
   const mei = await mk('Checker', 'Mei Lin Tan', 'mei.lin@larkfield.example.test');
   await mk('Viewer', 'Grace Whitlock', 'grace.whitlock@larkfield.example.test');
   const by = { Operator: daniel, Checker: mei } as const;
+  // One ACTIGEN staff person (platform support). They belong to no space, so they can open only the platform page until an Admin opens a pass.
+  const staffEmail = 'sam.rivers@actigen-staff.example.test';
+  made.push(`${staffEmail}  (Support, ACTIGEN staff)`);
+  const staff = await createUser(app, { email: staffEmail, name: 'Sam Rivers', spaceId: null, role: 'Support', password });
+  app.db.run('UPDATE users SET must_change=0 WHERE id=?', staff);
 
   const t0 = Date.parse('2026-11-02T09:00:00Z');
   let tick = 0;
@@ -244,6 +249,21 @@ export async function seedArchivesSample(app: App, assets: string, password: str
     ['archive.reading_room', 'on'],
   ] as const)
     app.db.run('INSERT INTO space_settings(space_id,key,value) VALUES(?,?,?)', space, key, value);
+  // Two client projects for the Team screen (S5-28): small lists kept by feature 155. Fictional, and named as samples.
+  for (const [title, body, state] of [
+    ['Parish register, St Mary (Sample)', '412 pages, due 20 Dec. A made-up project.', 'open'],
+    ['Estate letters, 1890 to 1920 (Sample)', '96 items, delivered. A made-up project.', 'done'],
+  ] as const)
+    app.db.run(
+      'INSERT INTO items(id,space_id,feature_no,title,body,state,owner,created) VALUES(?,?,155,?,?,?,?,?)',
+      newId(),
+      space,
+      title,
+      body,
+      state,
+      daniel,
+      new Date(t0).toISOString(),
+    );
   audit(app.db, { space, actor: ruth, role: 'Admin', action: 'seed.archives', target: ARCHIVE_NAME });
   return made;
 }
