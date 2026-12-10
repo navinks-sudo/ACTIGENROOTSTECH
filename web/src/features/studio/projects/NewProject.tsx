@@ -1,20 +1,34 @@
 import { useState, type SyntheticEvent, type ReactNode } from 'react';
-import { library } from '../../../../../shared/contract/library.ts';
+import { DEFAULT_SETTINGS, projects, type ProjectSettings } from '../../../../../shared/contract/projects.ts';
+import { studio2 } from '../../../../../shared/contract/studio2.ts';
 import { ApiError, call } from '../../../api.ts';
+import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
+import { useResource } from '../hooks.ts';
+import { SettingsForm, settingsProblem } from './SettingsForm.tsx';
 import styles from './projects.module.css';
 
-/** The "New project" form. A project is a collection of files, so this makes one; the server decides whether this person may. */
+/** The "New project" form: a name, and for an Admin the project's settings if they want to give them now. The server decides whether this person may. */
 export function NewProject({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }): ReactNode {
+  const me = useMe();
+  const maySettings = me.platform['approvals.configure'] === 'Full';
   const [name, setName] = useState('');
+  const [withSettings, setWithSettings] = useState(false);
+  const [settings, setSettings] = useState<ProjectSettings>(DEFAULT_SETTINGS);
   const [state, setState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [problem, setProblem] = useState('');
+  const flows = useResource(
+    () => (withSettings ? call(studio2.workflows) : Promise.resolve({ workflows: [], may: { edit: false } })),
+    `new-project-workflows-${String(withSettings)}`,
+  );
   const submit = (e: SyntheticEvent): void => {
     e.preventDefault();
     if (!name.trim()) return;
+    const why = withSettings ? settingsProblem(settings) : '';
+    if (why) return setProblem(why);
     setState('loading');
     setProblem('');
-    call(library.addCollection, { name: name.trim() }).then(
+    call(projects.create, { name: name.trim(), ...(withSettings ? { settings } : {}) }).then(
       () => {
         setState('success');
         window.setTimeout(onDone, 500);
@@ -42,6 +56,17 @@ export function NewProject({ onDone, onCancel }: { onDone: () => void; onCancel:
       <Button variant="quiet" onClick={onCancel}>
         Cancel
       </Button>
+      {maySettings ? (
+        <label className={styles.pick}>
+          <input type="checkbox" checked={withSettings} onChange={(e) => setWithSettings(e.target.checked)} />
+          <span>Give its settings now (languages, kinds of record, tags and rules). They can be changed later.</span>
+        </label>
+      ) : null}
+      {withSettings ? (
+        <div className={styles.newSettings}>
+          <SettingsForm value={settings} onChange={setSettings} workflows={flows.data?.workflows ?? []} idBase="new-project" />
+        </div>
+      ) : null}
       {problem ? (
         <p id="new-project-problem" role="alert" className={styles.problem}>
           {problem}

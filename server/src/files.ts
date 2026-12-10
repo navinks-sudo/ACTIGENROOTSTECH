@@ -13,6 +13,7 @@ import { HttpError, securityHeaders } from './http.ts';
 import { limitFor } from './limits.ts';
 import { detect, isUtf8, safeName, stripJpegExif, type Detected, looksLikeProgram } from './sniff.ts';
 import { audit } from './audit.ts';
+import { autoStart } from './projectSettings.ts';
 
 export interface FileRow {
   id: string;
@@ -193,6 +194,7 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
         detail: { bytes: received, kind, scan: row.scan },
         rid: u.rid,
       });
+      autoStart(app, row);
     });
     return row;
   } catch (e) {
