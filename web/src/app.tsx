@@ -4,7 +4,7 @@ import { Forgot, MfaCode, PricingPage, OpenPage, SignIn, SignUp, Sso } from './p
 import { AllFeatures, AreaPage } from './pages/home.tsx';
 import { FeaturePage } from './pages/feature.tsx';
 import { Landing } from './pages/landing.tsx';
-import { FirstRun, SettingsBoard, SocialStep } from './pages/socialStep.tsx';
+import { FirstRun, SocialStep } from './pages/socialStep.tsx';
 import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
 import { BOARD_ROUTES } from './boardRoutes.ts';
 import { TOOL_BOARDS } from './features/toolboards/boards.ts';
@@ -24,6 +24,10 @@ const SharingPage = lazy(() => import('./features/sharing/SharingPage.tsx').then
 const ToolsPage = lazy(() => import('./features/tools/ToolsPage.tsx').then((m) => ({ default: m.ToolsPage })));
 const NoticesPage = lazy(() => import('./features/notices/NoticesPage.tsx').then((m) => ({ default: m.NoticesPage })));
 const ToolBoard = lazy(() => import('./features/toolboards/ToolBoard.tsx').then((m) => ({ default: m.ToolBoard })));
+const WhoCanLookPage = lazy(() => import('./features/space/WhoCanLookPage.tsx').then((m) => ({ default: m.WhoCanLookPage })));
+const RequestAccessPage = lazy(() => import('./features/space/RequestAccessPage.tsx').then((m) => ({ default: m.RequestAccessPage })));
+const CreditsPage = lazy(() => import('./features/credits/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
+const SettingsRoute = lazy(() => import('./features/settings/SettingsPage.tsx').then((m) => ({ default: m.SettingsRoute })));
 const HomePage = lazy(() => import('./features/home/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
@@ -62,7 +66,10 @@ function Routes(): ReactNode {
   if (path === '/app/share') return <SharingPage />;
   if (path === '/app/tools') return <ToolsPage />;
   if (path === '/app/notifications') return <NoticesPage />;
-  if (path === '/app/settings') return <SettingsBoard />;
+  if (path === '/app/space/who-can-look') return <WhoCanLookPage />;
+  if ((m = at('/app/request-access/:item'))) return <RequestAccessPage item={m.item ?? ''} />;
+  if (path === '/app/credits') return <CreditsPage />;
+  if (path === '/app/settings') return <SettingsRoute />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
   if (path === '/app/features') return <AllFeatures />;
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? ''))

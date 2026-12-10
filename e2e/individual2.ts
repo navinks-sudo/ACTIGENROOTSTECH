@@ -3,6 +3,8 @@
 // It starts its own copy of the app on port 8095 with a fresh sample database (signed in as the sample owner, who has notifications).
 // Run:  node --env-file=.local/env e2e/individual2.ts        (the app must be built first: npm run build)
 import { join, resolve } from 'node:path';
+import { BOARD_ROUTES } from '../web/src/boardRoutes.ts';
+import { TOOL_BOARDS } from '../web/src/features/toolboards/boards.ts';
 import { picture } from './fixtures.ts';
 import { root, scenario, wait, type Run } from './harness.ts';
 
@@ -36,6 +38,18 @@ const type = (t: Run, selector: string, text: string): Promise<unknown> =>
   t.page.eval(
     `(() => { const el = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set.call(el, ${JSON.stringify(text)}); el.dispatchEvent(new Event('input', { bubbles: true })); })()`,
   );
+/** Signs out and signs in as another sample person (the password stays in the run's environment and is never printed). */
+async function as(t: Run, email: string): Promise<void> {
+  const { page } = t;
+  await page.clearSite();
+  await page.viewport(1440, 900);
+  await page.goto(`${t.base}/signin`);
+  await page.until("document.querySelector('input[type=password]')", 'the sign-in form');
+  await type(t, 'input[type=email]', email);
+  await type(t, 'input[type=password]', process.env.SEED_PASSWORD ?? '');
+  await page.eval("document.querySelector('button[type=submit]').click()");
+  await page.until("location.pathname !== '/signin' && document.querySelector('h1')", 'the app after sign in', 15000);
+}
 const here = (t: Run): Promise<string> => t.page.eval<string>('location.pathname + location.search');
 
 await scenario({ name: 'individual2', port: 8095, email: 'sam.okafor@walsh.example.test' }, async (t) => {
@@ -201,5 +215,131 @@ await scenario({ name: 'individual2', port: 8095, email: 'sam.okafor@walsh.examp
   check('S4-29: a note can be marked done', true);
   await look(t, 'S4-29', '/app/research', 'Research board', "document.querySelector('#diary-title')");
 
-  check('no errors in the console and no refused calls', t.noise().length === 0, JSON.stringify(t.noise()).slice(0, 400));
+  // ---- S4-13 credits and plan
+  await look(t, 'S4-13', '/app/credits', 'Credits & plan', "document.querySelector('#have-title')");
+  check(
+    'S4-13: the real balance is shown, and buying is said to be not connected',
+    /\d+\s*credits left/.test(await t.text('#main')) && (await t.text('#main')).includes('Buying credits and changing plan: not connected'),
+  );
+  check('S4-13: what a credit buys is listed', (await rows(t, '#main dl div')) >= 3);
+
+  // ---- S4-14 settings and privacy
+  await look(t, 'S4-14', '/app/settings', 'Settings & privacy', "document.querySelector('[role=tablist]')");
+  check(
+    'S4-14: the privacy tab has the switch for living people',
+    await page.eval<boolean>("!!document.querySelector('#main input[role=switch]')"),
+  );
+  await page.click('Sign-in and security');
+  await page.until('document.querySelector(\'form[aria-label="Change password"]\')', 'the sign-in tab', 4000);
+  const signin = await t.text('#main');
+  check(
+    'S4-14: the sign-in tab has the password form, the two-step status and where you are signed in',
+    ['Two-step code', 'Where you are signed in', 'Passkeys: not connected'].every((w) => signin.includes(w)),
+  );
+  await type(t, 'form[aria-label="Change password"] input[autocomplete=current-password]', 'not-my-password-1');
+  await type(t, 'form[aria-label="Change password"] input[autocomplete=new-password]', 'another-new-password-2');
+  await page.click('Change password');
+  await page.until("document.querySelector('#main [role=alert]')", 'the refusal', 5000);
+  check('S4-14: a wrong current password is refused in plain words', (await t.text('#main [role=alert]')).length > 5);
+  await wait(300);
+  await page.shot(join(SHOTS, 'S4-14-signin-1440.png'));
+
+  // ---- the other tool screens: each opens, names its tools, says what is not connected, and fits at both sizes
+  for (const id of Object.keys(TOOL_BOARDS)) {
+    const spec = TOOL_BOARDS[id];
+    const route = BOARD_ROUTES.find(([, b, shell]) => b === id && shell === 'side')?.[0];
+    if (!spec || !route || ['S4-38', 'S4-39', 'S4-54', 'S4-55', 'S4-28', 'S4-29', 'S4-30'].includes(id)) continue;
+    await look(t, id, route.replace(':id', 'sample'), spec.title, "document.querySelector('#main table')", 600);
+    check(
+      id + ': it lists its tools',
+      (await rows(t, '#main section:first-of-type tbody tr')) >= 1 || (await t.text('#main')).includes('does not open any tool'),
+    );
+  }
+
+  // ---- S3-02 first run
+  await look(t, 'S3-02', '/welcome', 'Your first ten minutes', "document.querySelector('#main h1')");
+  check(
+    'S3-02: three steps, and what is already set',
+    (await t.text('#main')).includes('Choose your privacy') && (await t.text('#main')).includes('Originals kept'),
+  );
+  await page.click('Continue to Home');
+  await page.until("location.pathname === '/app/home'", 'Home', 4000);
+  check('S3-02: Continue goes to Home', true);
+
+  // ---- S10-14 Who can look (the owner)
+  await look(t, 'S10-14', '/app/space/who-can-look', 'Who can look', "document.querySelector('#main table')");
+  check(
+    'S10-14: the people with access are listed and the owner is marked You',
+    (await rows(t)) >= 4 && (await t.text('#main tbody')).includes('You'),
+  );
+  check('S10-14: the kinds of person are described', (await t.text('#main')).includes('What each kind of person can do'));
+  await page.click('Invite someone');
+  await type(t, 'form[aria-label="Invite someone"] input[type=email]', 'cousin.test@example.test');
+  await page.click('Make the invitation');
+  await page.until("document.body.innerText.includes('/invite/')", 'the invitation link', 6000);
+  check('S10-14: an invitation gives a link to hand over', true);
+  await page.until(
+    "[...document.querySelectorAll('#main tbody tr')].some((r) => r.innerText.includes('Invited'))",
+    'the invited row',
+    5000,
+  );
+  check('S10-14: the invited person is listed as invited', true);
+  const priv = "document.querySelector('#privacy-title').parentElement.querySelector('input[role=switch]')";
+  const privWas = await page.eval<boolean>(`${priv}.checked`);
+  await page.eval(`${priv}.click()`);
+  await page.until(`${priv}.checked !== ${privWas}`, 'the privacy switch', 4000);
+  check('S10-14: the privacy switch saves', (await page.eval<boolean>(`${priv}.checked`)) !== privWas);
+  await page.eval(`${priv}.click()`);
+
+  // Signing out and in again, and asking the server what a viewer may not open, make 401 and 403 answers on purpose: everything before this point must be clean.
+  check('no errors in the console and no refused calls up to here', t.noise().length === 0, JSON.stringify(t.noise()).slice(0, 400));
+
+  // ---- S10-15 asking for access (a viewer), answered by the owner
+  await as(t, 'nora.walsh@walsh.example.test');
+  const item = await page.eval<number>(`(async () => {
+    const list = await (await fetch('/api/features')).json();
+    for (const f of list.features.filter((x) => x.level === 'Hidden')) {
+      const r = await fetch('/api/features/' + f.no);
+      if (r.status === 403 && (await r.json()).can_request) return f.no;
+    }
+    return 0;
+  })()`);
+  check('S10-15: a viewer has something that is not open but can be asked for', item > 0, String(item));
+  await look(
+    t,
+    'S10-15',
+    `/app/request-access/${item}`,
+    'When something is not open to you',
+    'document.querySelector(\'form[aria-label="Ask for access"]\')',
+  );
+  check(
+    'S10-15: it says who decides and what would be given',
+    (await t.text('#main')).includes('decides who can open this') && (await t.text('#main')).includes('View only'),
+  );
+  await type(t, 'form[aria-label="Ask for access"] textarea', 'I am helping to check the tapes.');
+  await page.eval('document.querySelector(\'form[aria-label="Ask for access"] button[type=submit]\').click()');
+  await page.until("document.body.innerText.includes('Waiting for')", 'the waiting state', 6000);
+  check('S10-15: after asking it says it is waiting, and offers Cancel', (await t.text('#main')).includes('Cancel my request'));
+  await wait(500);
+  await page.shot(join(SHOTS, 'S10-15-sent-1440.png'));
+  await as(t, 'sam.okafor@walsh.example.test');
+  await t.open('/app/space/who-can-look', 1440, 900, "document.querySelector('#main table')");
+  await page.until("document.body.innerText.includes('Nora Walsh asked to open')", 'the request card', 5000);
+  check('S10-15: the owner sees who asked, and for what', true);
+  await page.click('Let them look');
+  await page.until("!document.body.innerText.includes('Nora Walsh asked to open')", 'the answer', 5000);
+  check('S10-15: the owner can say yes, and the card goes', true);
+  await as(t, 'nora.walsh@walsh.example.test');
+  await t.open(`/app/request-access/${item}`, 1440, 900, "document.querySelector('#main h2')");
+  check(
+    'S10-15: after the yes the viewer is told it is open to them',
+    (await t.text('#main')).includes('is open to you'),
+    (await t.text('#main')).slice(0, 200),
+  );
+
+  check(
+    'no other errors in the console or refused calls after that',
+    t.noise('401 (Unauthorized)', '403 (Forbidden)', '403 /api/features/').length === 0,
+    JSON.stringify(t.noise('401 (Unauthorized)', '403 (Forbidden)', '403 /api/features/')).slice(0, 400),
+  );
 });
