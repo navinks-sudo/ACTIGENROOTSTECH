@@ -1,0 +1,277 @@
+import { useState, type ReactNode } from 'react';
+import type { Out } from '../../../../../shared/api.ts';
+import { features } from '../../../../../shared/contract/features.ts';
+import { library } from '../../../../../shared/contract/library.ts';
+import { ApiError, call } from '../../../api.ts';
+import { useMe } from '../../../session.tsx';
+import { Button } from '../../../ui/Button.tsx';
+import { Chip } from '../../../ui/Chip.tsx';
+import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
+import { Icon } from '../../../ui/Icon.tsx';
+import { Legend, TAG_TONE } from '../catalogue/Legend.tsx';
+import { useCrumb, useDarkShell, useStudio } from '../context.tsx';
+import { CompareSlider } from '../editor/CompareSlider.tsx';
+import { useSiblings } from '../editor/useSiblings.ts';
+import { useResource } from '../hooks.ts';
+import { Closed } from '../kit/Closed.tsx';
+import { NotConnected } from '../kit/NotConnected.tsx';
+import { Status } from '../kit/Status.tsx';
+import type { StudioParams } from '../routes.ts';
+import { AUTOTUNE, RESTORE_TOOLS, SAMPLE_TOOL } from './data.ts';
+import kit from '../kit/kit.module.css';
+import styles from './measure.module.css';
+
+const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
+type Mode = 'slider' | 'side' | 'spots';
+
+/** S5-30: every restoration tool as a step, with the settings it used and a before-and-after score. Scores exist only when a restoring engine has run; here they are samples, and the page says so. */
+export function ScorePage({ params }: { params: StudioParams }): ReactNode {
+  useDarkShell();
+  const id = params.id ?? '';
+  const { level, ready } = useStudio();
+  const q = useResource(() => call(library.file, {}, { id }), `score-${id}`);
+  if (ready && level(14) === 'Hidden') return <Closed who="people who may restore files" />;
+  return (
+    <div className={kit.page}>
+      <Status q={q} rows={6}>
+        {(d) => <Score file={d.file} />}
+      </Status>
+    </div>
+  );
+}
+
+function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode {
+  const me = useMe();
+  const sample = me.sample;
+  useCrumb(file.name);
+  const sibs = useSiblings(file.collectionId, file.id);
+  const cat = useResource(() => call(features.list, {}), 'score-catalogue');
+  const [mode, setMode] = useState<Mode>('slider');
+  const [said, setSaid] = useState('');
+  const picture = file.mime.startsWith('image/') ? `/api/files/${file.id}/content?inline=1` : null;
+  const rows = (cat.data?.features ?? []).filter((f) => RESTORE_TOOLS.includes(f.no) && f.level !== 'Hidden');
+  const later = rows.filter((r) => r.tag === 'Later').length;
+  const run = async (n: number): Promise<void> => {
+    setSaid('');
+    try {
+      const r = await call(features.runJob, { fileIds: [file.id], options: {} }, { n });
+      setSaid(
+        r.approval
+          ? 'Waiting for an approval before it can start.'
+          : r.job?.status === 'not_connected'
+            ? 'Saved as a request. No restoring engine is connected, so nothing was changed.'
+            : 'Started.',
+      );
+    } catch (e) {
+      setSaid(say(e));
+    }
+  };
+  const columns: Column<(typeof rows)[number]>[] = [
+    { id: 'no', header: 'No.', sortValue: (r) => r.no, cell: (r) => <span className={styles.no}>{r.no}</span> },
+    { id: 'tool', header: 'Tool', sortValue: (r) => r.name, cell: (r) => <b>{r.name}</b> },
+    { id: 'state', header: 'State', sortValue: (r) => r.tag, cell: (r) => <Chip tone={TAG_TONE[r.tag]}>{r.tag}</Chip> },
+    {
+      id: 'set',
+      header: 'Settings used',
+      phoneHidden: true,
+      cell: (r) => (sample ? SAMPLE_TOOL[r.no]?.settings : <span className={styles.mut}>default</span>),
+    },
+    {
+      id: 'meas',
+      header: 'Measured',
+      phoneHidden: true,
+      cell: (r) => (sample ? SAMPLE_TOOL[r.no]?.measured : <span className={styles.mut}>not measured</span>),
+    },
+    {
+      id: 'ba',
+      header: 'Before to after',
+      cell: (r) =>
+        sample && SAMPLE_TOOL[r.no] ? (
+          <span className={styles.num}>
+            {SAMPLE_TOOL[r.no]?.before} to <b className={styles.good}>{SAMPLE_TOOL[r.no]?.after}</b>
+          </span>
+        ) : (
+          <span className={styles.mut}>none yet</span>
+        ),
+    },
+    {
+      id: 'on',
+      header: 'On this file',
+      cell: (r) =>
+        r.tag === 'Later' ? (
+          <Chip>Not built</Chip>
+        ) : (
+          <Button size="sm" variant="ghost" onClick={() => void run(r.no)}>
+            Run
+          </Button>
+        ),
+    },
+  ];
+  return (
+    <>
+      <header className={styles.head}>
+        <div>
+          <h1 tabIndex={-1}>Restoration tools: settings and scores</h1>
+          <p>Every tool is a step in the workflow. Each one records its settings and a before and after score.</p>
+        </div>
+        <div className={styles.headEnd}>
+          {sample ? <Chip tone="amber">All numbers are samples</Chip> : null}
+          <Button variant="ghost" size="sm" icon="flow" disabled title="Saving a set of steps as a workflow is not built yet.">
+            Save as workflow
+          </Button>
+        </div>
+      </header>
+      <div className={styles.fileLine}>
+        <b>{file.name}</b>
+        <span>{sibs ? `${sibs.name}, file ${sibs.at} of ${sibs.of}` : 'Not in a project'}</span>
+      </div>
+      <div className={styles.cols}>
+        <section className={styles.pic} aria-label="Picture">
+          {!picture ? (
+            <p className={styles.mut}>This kind of file has no picture here.</p>
+          ) : mode === 'spots' ? (
+            <NotConnected what="Spots found" why="Marking spots needs a restoring engine, and none is connected." />
+          ) : mode === 'side' ? (
+            <div className={styles.pair}>
+              <img src={picture} alt={`${file.name}, original`} />
+              {sample ? (
+                <img className={styles.tuned} src={picture} alt={`${file.name}, after the tools (sample preview)`} />
+              ) : (
+                <NotConnected what="After the tools" why="No restoring engine is connected, so there is no second picture." />
+              )}
+            </div>
+          ) : sample ? (
+            <CompareSlider src={picture} alt={file.name} width="100%" />
+          ) : (
+            <>
+              <img className={styles.solo} src={picture} alt={file.name} />
+              <NotConnected
+                what="After the tools"
+                why="No restoring engine is connected, so there is nothing to compare with the original."
+              />
+            </>
+          )}
+          <div className={styles.picBar}>
+            <div className={styles.seg} role="group" aria-label="View">
+              {(
+                [
+                  ['Slider', 'slider'],
+                  ['Side by side', 'side'],
+                  ['Spots found', 'spots'],
+                ] as const
+              ).map(([label, k]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={mode === k}
+                  className={mode === k ? styles.segOn : styles.segBtn}
+                  onClick={() => setMode(k)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className={styles.grow} />
+            <Button size="sm" variant="ghost" disabled title="There is no enhanced copy to reject yet.">
+              Reject
+            </Button>
+            <Button size="sm" variant="ghost" icon="refresh" iconMotion="spin" onClick={() => void run(14)}>
+              Re-run
+            </Button>
+            <Button size="sm" icon="check" disabled title="There is no enhanced copy to accept yet.">
+              Accept
+            </Button>
+          </div>
+        </section>
+        <div className={styles.cards}>
+          <section className={styles.card} aria-label="Run summary">
+            <h2>Run summary</h2>
+            <div className={styles.big}>
+              <div>
+                <b>{sample ? '0.61 to 0.86' : 'not measured'}</b>
+                <span>quality score</span>
+              </div>
+              <div>
+                <b>{sample ? '4' : '0'}</b>
+                <span>tools ran</span>
+              </div>
+              <div>
+                <b>{sample ? '3' : String(later)}</b>
+                <span>tools not built</span>
+              </div>
+            </div>
+            <dl className={styles.kv}>
+              <dt>Auto-tune loop</dt>
+              <dd>{sample ? 'try, score, keep the best' : 'not connected'}</dd>
+              <dt>Rounds used</dt>
+              <dd>{sample ? '2 of 5' : 'none'}</dd>
+              <dt>Best round</dt>
+              <dd>{sample ? '2' : 'none'}</dd>
+            </dl>
+            <Chip tone="ok" icon="shield">
+              Original kept as fallback
+            </Chip>
+            <p className={styles.mut}>If no round beats the original by 0.05, the original is kept and the file is flagged.</p>
+          </section>
+          <section className={styles.card} aria-label="Auto-tune log">
+            <h2>Auto-tune log</h2>
+            {sample ? (
+              <ol className={styles.log}>
+                {AUTOTUNE.map((r) => (
+                  <li key={r.round}>
+                    <span className={styles.mut}>Round {r.round}</span>
+                    <span>{r.what}</span>
+                    <span className={styles.num}>{r.score}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <NotConnected
+                what="Auto-tune"
+                why="It runs rounds on a restoring engine, and none is connected, so no round has been tried."
+              />
+            )}
+          </section>
+        </div>
+      </div>
+      {said ? (
+        <p className={styles.said} role="status">
+          <Icon name="check" size={14} /> {said}
+        </p>
+      ) : null}
+      <section className={styles.tools} aria-label="Tools">
+        <Collection
+          id="studio-restoration-tools"
+          label="Restoration tools"
+          items={rows}
+          getKey={(r) => String(r.no)}
+          getLabel={(r) => r.name}
+          columns={columns}
+          defaultView="table"
+          renderCard={(r) => (
+            <CollectionCard
+              icon="wand"
+              badge={<Chip tone={TAG_TONE[r.tag]}>{r.tag}</Chip>}
+              title={r.name}
+              facts={[`Tool ${r.no}`, sample ? (SAMPLE_TOOL[r.no]?.measured ?? '') : 'not measured']}
+            />
+          )}
+          renderThumb={(r) => (
+            <CollectionThumb
+              picture={picture}
+              icon="wand"
+              badge={<Chip tone={TAG_TONE[r.tag]}>{r.tag}</Chip>}
+              caption={`${r.no} ${r.name}`}
+            />
+          )}
+        />
+      </section>
+      <Legend />
+      <p className={styles.mut}>
+        {sample
+          ? 'Pictures are public-domain samples; the second picture is made on screen to show the idea.'
+          : 'The original is never changed. Numbers appear here when a restoring engine has run.'}
+      </p>
+    </>
+  );
+}

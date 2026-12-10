@@ -1,0 +1,187 @@
+import { useState, type ReactNode } from 'react';
+import type { Out } from '../../../../../shared/api.ts';
+import { misc } from '../../../../../shared/contract/misc.ts';
+import { call } from '../../../api.ts';
+import { useMe } from '../../../session.tsx';
+import { Button } from '../../../ui/Button.tsx';
+import { Chip } from '../../../ui/Chip.tsx';
+import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from '../../../ui/index.ts';
+import { useStudio } from '../context.tsx';
+import { useResource } from '../hooks.ts';
+import { NotConnected } from '../kit/NotConnected.tsx';
+import { Panel } from '../kit/Panel.tsx';
+import { StatusWord } from '../kit/StatusWord.tsx';
+import kit from '../kit/kit.module.css';
+import layout from '../kit/layout.module.css';
+import { ago } from '../projects/derive.ts';
+
+type Row = Out<typeof misc.history>['rows'][number];
+type Format = 'zip' | 'pdf' | 'csv';
+
+/** Bytes in plain words ("12 KB", "3.4 MB"). */
+export const sizeWords = (n: number): string =>
+  n < 1024 ? `${n} bytes` : n < 1024 ** 2 ? `${Math.round(n / 1024)} KB` : `${(n / 1024 ** 2).toFixed(n < 10 * 1024 ** 2 ? 1 : 0)} MB`;
+const what = (r: Row): string => (r.what === 'export.all' ? 'Everything, as one zip' : 'An export');
+
+/** Saves what the server sends as a file. Says "waiting" when an approval is needed first, or the reason in plain words when it could not. */
+async function download(living: boolean): Promise<{ say: string; waiting: boolean } | null> {
+  const res = await fetch(`/api/export/all?living=${living ? '1' : '0'}`, { credentials: 'same-origin' });
+  if (res.status === 202) return { say: 'An approval has been asked for. The export is made once a person approves it.', waiting: true };
+  if (!res.ok) {
+    const body: unknown = await res.json().catch(() => null);
+    const msg = typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string' ? body.error : '';
+    return { say: msg || 'The export could not be made. Nothing was exported.', waiting: false };
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'actigen-export.zip';
+  document.body.append(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  return null;
+}
+
+/** S5-09: what has been exported, and a window to make a new export. Today one export works: everything in the workspace as a zip. */
+export function ExportsPanel({ name }: { name: string }): ReactNode {
+  const me = useMe();
+  const { level } = useStudio();
+  const [open, setOpen] = useState(false);
+  const [format, setFormat] = useState<Format>('zip');
+  const [living, setLiving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [waiting, setWaiting] = useState(false);
+  const mayList = level(144) !== 'Hidden';
+  const history = useResource(
+    () => (mayList ? call(misc.history, { limit: 50, offset: 0, q: 'export' }) : Promise.resolve({ rows: [], total: 0 })),
+    `studio-exports-${mayList}`,
+  );
+  const preview = useResource(
+    () => (open ? call(misc.exportPreview, { living: living ? '1' : '0' }) : Promise.resolve(null)),
+    `studio-export-preview-${open}-${living}`,
+  );
+  // "Request approval" may start an export: it waits until an Admin approves it
+  const may = level(151) !== 'Hidden' && level(151) !== 'View only';
+  const now = Date.now();
+  const make = async (): Promise<void> => {
+    setBusy(true);
+    setProblem('');
+    const said = await download(living).catch(() => ({ say: 'The export could not be made. Nothing was exported.', waiting: false }));
+    setBusy(false);
+    if (said) {
+      setProblem(said.say);
+      setWaiting(said.waiting);
+    } else {
+      setOpen(false);
+      history.reload();
+    }
+  };
+  const columns: Column<Row>[] = [
+    { id: 'what', header: 'Export', sortValue: what, cell: (r) => <b>{what(r)}</b> },
+    { id: 'by', header: 'By', sortValue: (r) => r.who, cell: (r) => r.who },
+    { id: 'when', header: 'When', sortValue: (r) => r.at, sortWords: ['oldest first', 'newest first'], cell: (r) => ago(r.at, now) },
+    { id: 'state', header: 'State', cell: () => <Chip tone="ok">Done</Chip> },
+  ];
+  return (
+    <>
+      <Panel
+        title={`Exports of ${name}`}
+        aside={
+          may ? (
+            <Button size="sm" icon="download" onClick={() => setOpen(true)}>
+              New export
+            </Button>
+          ) : null
+        }
+      >
+        {history.status === 'error' || !mayList ? (
+          <p className={kit.empty}>The list of exports is not part of your role here.</p>
+        ) : (
+          <Collection
+            id="studio-exports"
+            label="Exports made so far"
+            items={history.data?.rows ?? []}
+            loading={history.status === 'loading'}
+            getKey={(r) => String(r.seq)}
+            getLabel={what}
+            columns={columns}
+            defaultView="table"
+            empty={<p>Nothing has been exported yet.</p>}
+            renderCard={(r) => <CollectionCard icon="download" title={what(r)} facts={[r.who, ago(r.at, now)]} />}
+            renderThumb={(r) => <CollectionThumb icon="download" caption={`${what(r)}, ${ago(r.at, now)}`} />}
+          />
+        )}
+        <p className={kit.mutInline}>An export takes everything in the workspace that you may see, not only this project.</p>
+      </Panel>
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title="New export"
+        note={
+          preview.data
+            ? `${preview.data.files} files, ${preview.data.pages} typed pages, ${preview.data.people} people, about ${sizeWords(preview.data.bytes)}${preview.data.leftOut > 0 ? `. ${preview.data.leftOut} left out to protect people who might be alive` : ''}.`
+            : 'Counting what would be in it.'
+        }
+        buttons={
+          <>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button icon="download" state={busy ? 'loading' : 'idle'} disabled={format !== 'zip'} onClick={() => void make()}>
+              Export
+            </Button>
+          </>
+        }
+      >
+        <fieldset className={layout.choices}>
+          <legend className={layout.legend}>What to make</legend>
+          {(
+            [
+              [
+                'zip',
+                'Everything in one zip',
+                'The original files, the typed pages, the family tree file and a list of everything.',
+                'Working',
+              ],
+              ['pdf', 'Searchable PDF', 'The picture of each page with the words hidden behind it.', 'Not connected'],
+              ['csv', 'Tags as a spreadsheet', 'One row for each file with its tags.', 'Not connected'],
+            ] as const
+          ).map(([key, title, line, word]) => (
+            <label key={key} className={layout.choice} data-off={word === 'Not connected' || undefined}>
+              <input type="radio" name="format" checked={format === key} onChange={() => setFormat(key)} />
+              <span>
+                <b>{title}</b> <StatusWord word={word} />
+                <small>{line}</small>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+        {format !== 'zip' ? (
+          <NotConnected
+            what={format === 'pdf' ? 'Searchable PDF' : 'Tags as a spreadsheet'}
+            why={
+              format === 'pdf'
+                ? 'The words behind each page come from a reading engine, and none is switched on for this workspace yet.'
+                : 'Tags are found by a reading engine, and none is switched on for this workspace yet.'
+            }
+          />
+        ) : me.baseRole === 'Admin' ? (
+          <label className={layout.choice}>
+            <input type="checkbox" checked={living} onChange={(e) => setLiving(e.target.checked)} />
+            <span>
+              <b>Include people who might be alive</b>
+              <small>Left out by default. Only an Admin can include them.</small>
+            </span>
+          </label>
+        ) : null}
+        {problem ? (
+          <p className={waiting ? kit.mutInline : kit.problemText} role={waiting ? 'status' : 'alert'}>
+            {problem}
+          </p>
+        ) : null}
+      </Dialog>
+    </>
+  );
+}
