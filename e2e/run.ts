@@ -11,7 +11,7 @@ import { Browser } from './cdp.ts';
 const root = resolve(import.meta.dirname, '..');
 const evidence = resolve(root, '..', 'evidence');
 mkdirSync(join(evidence, 'screens'), { recursive: true });
-const PORT = 8091;
+const PORT = Number(process.env.E2E_PORT ?? 8091);
 const base = `http://127.0.0.1:${PORT}`;
 const password = process.env.SEED_PASSWORD ?? '';
 const guestCode = process.env.SEED_GUEST_CODE ?? '';

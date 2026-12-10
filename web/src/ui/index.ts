@@ -16,6 +16,7 @@ export { CollectionCard, CollectionThumb, type CollectionCardProps, type Collect
 export { VIEWS, parseView, type View } from './collection.ts';
 export { ErrorBoundary } from './ErrorBoundary.tsx';
 export { Icon, type IconMotion, type IconName, type IconProps } from './Icon.tsx';
+export { NotConnected, type NotConnectedProps } from './NotConnected.tsx';
 export { PageHeader, type PageHeaderProps } from './PageHeader.tsx';
 export { SearchBox, type SearchBoxProps } from './SearchBox.tsx';
 export { Tabs, type TabItem, type TabsProps } from './Tabs.tsx';

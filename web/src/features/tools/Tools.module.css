@@ -1,0 +1,26 @@
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--ink);
+}
+.name svg {
+  flex: none;
+  color: var(--teal);
+}
+.no {
+  color: var(--mut);
+  font: 13px var(--mono);
+}
+.note {
+  margin: 18px 0 0;
+  color: var(--mut);
+  font-size: 13.5px;
+}

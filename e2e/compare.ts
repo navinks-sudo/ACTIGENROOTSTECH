@@ -13,10 +13,10 @@ import { compare, decode, encode, TOLERANCE } from './png.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const evidence = resolve(root, '..', 'evidence');
-const pngDir = resolve(root, '..', '..', 'actigen-screens', 'png');
-const outDir = join(evidence, 'compare');
+const pngDir = process.env.CANVAS_PNG ?? resolve(root, '..', '..', 'actigen-screens', 'png');
+const outDir = process.env.COMPARE_OUT ?? join(evidence, 'compare');
 mkdirSync(outDir, { recursive: true });
-const PORT = 8092;
+const PORT = Number(process.env.E2E_PORT ?? 8092);
 const base = `http://127.0.0.1:${PORT}`;
 const password = process.env.SEED_PASSWORD ?? '';
 const THRESHOLD = 97;

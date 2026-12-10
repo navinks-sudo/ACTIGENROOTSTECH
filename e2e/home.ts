@@ -11,7 +11,7 @@ import { picture, refused } from './fixtures.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const shots = resolve(root, '..', 'evidence', 'screens', 'individual');
-const PORT = 8097;
+const PORT = Number(process.env.E2E_PORT ?? 8097);
 const base = `http://127.0.0.1:${PORT}`;
 const dataDir = mkdtempSync(join(tmpdir(), 'actigen-home-'));
 const env = { ...process.env, ACTIGEN_DATA_DIR: dataDir, ACTIGEN_PORT: String(PORT) };
