@@ -17,10 +17,12 @@ type Entry = Summary['ledger'][number];
 type Limit = Summary['limits'][number];
 
 const WORD: Record<Entry['kind'], string> = { grant: 'Added', hold: 'Set aside', settle: 'Spent', release: 'Given back' };
+/** The ledger's own reference (for example "open:61e" for the first grant) in plain words. */
+const nameOf = (e: Entry): string => (e.ref.startsWith('open:') ? 'Starting credits' : e.ref || WORD[e.kind]);
 const sign = (e: Entry): string => (e.kind === 'grant' || e.kind === 'release' ? `+${e.credits}` : `−${e.credits}`);
 
 const ENTRY_COLUMNS: readonly Column<Entry>[] = [
-  { id: 'what', header: 'What', cell: (e) => e.ref || WORD[e.kind], sortValue: (e) => e.ref },
+  { id: 'what', header: 'What', cell: (e) => nameOf(e), sortValue: nameOf },
   {
     id: 'kind',
     header: 'Kind',
@@ -108,18 +110,18 @@ export function CreditsPage(): ReactNode {
                     items={d.ledger.slice(0, 20)}
                     defaultView="table"
                     getKey={(e) => String(e.id)}
-                    getLabel={(e) => e.ref || WORD[e.kind]}
+                    getLabel={(e) => nameOf(e)}
                     columns={ENTRY_COLUMNS}
                     empty={<p>Nothing yet. Credits you add or spend show here.</p>}
                     renderCard={(e) => (
                       <CollectionCard
-                        title={e.ref || WORD[e.kind]}
+                        title={nameOf(e)}
                         icon="card"
                         badge={<Chip tone={e.kind === 'grant' ? 'ok' : 'neutral'}>{WORD[e.kind]}</Chip>}
                         facts={[sign(e), agoText(e.at), e.who].filter(Boolean)}
                       />
                     )}
-                    renderThumb={(e) => <CollectionThumb caption={`${e.ref || WORD[e.kind]} ${sign(e)}`} icon="card" />}
+                    renderThumb={(e) => <CollectionThumb caption={`${nameOf(e)} ${sign(e)}`} icon="card" />}
                   />
                 </section>
                 {d.canChange && d.limits.length > 0 ? (
