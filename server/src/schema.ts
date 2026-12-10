@@ -114,4 +114,12 @@ ALTER TABLE users ADD COLUMN password_usable INTEGER NOT NULL DEFAULT 1;
   `
 CREATE TABLE sample_addons(space_id TEXT NOT NULL REFERENCES spaces(id), feature_no INTEGER NOT NULL REFERENCES features(no), by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(space_id, feature_no));
 `,
+  // Studio, second pass: who a review item was given to, saved workflows, and who made each guest pass.
+  `
+CREATE TABLE review_assignments(space_id TEXT NOT NULL REFERENCES spaces(id), kind TEXT NOT NULL CHECK(kind IN ('result','page')), item_id TEXT NOT NULL, assignee TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, assigned_by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(space_id, kind, item_id));
+CREATE INDEX review_assignments_user ON review_assignments(assignee);
+CREATE TABLE workflows(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), name TEXT NOT NULL, steps TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, UNIQUE(space_id, name));
+ALTER TABLE passes ADD COLUMN created_by TEXT;
+ALTER TABLE passes ADD COLUMN created TEXT;
+`,
 ];

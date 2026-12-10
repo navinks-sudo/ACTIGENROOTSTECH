@@ -157,20 +157,22 @@ const pdfString = (s: string): Buffer => {
   return Buffer.from(bytes);
 };
 
-interface Row {
+export interface Row {
   text: string;
   size: number;
   bold: boolean;
   before: number;
 }
+const PAGE_W = 595;
+const PAGE_H = 842;
+const M = 56;
+/** Adds one paragraph as wrapped rows: `before` is the space above it, in points. */
+export function addRows(rows: Row[], text: string, size: number, bold: boolean, before: number): void {
+  wrap(text, size, bold, PAGE_W - 2 * M).forEach((t, i) => rows.push({ text: t, size, bold, before: i === 0 ? before : 0 }));
+}
 export function pdf(d: RecordDoc): Buffer {
-  const PAGE_W = 595;
-  const PAGE_H = 842;
-  const M = 56;
   const rows: Row[] = [];
-  const add = (text: string, size: number, bold: boolean, before: number): void => {
-    wrap(text, size, bold, PAGE_W - 2 * M).forEach((t, i) => rows.push({ text: t, size, bold, before: i === 0 ? before : 0 }));
-  };
+  const add = (text: string, size: number, bold: boolean, before: number): void => addRows(rows, text, size, bold, before);
   add(d.name, 18, true, 0);
   add(`${d.kind} added ${longDate(d.added)} to ${d.space}`, 10, false, 4);
   if (d.pages.length === 0) add('There are no typed words for this record yet.', 11, false, 14);
@@ -179,7 +181,10 @@ export function pdf(d: RecordDoc): Buffer {
     for (const l of splitLines(p.text)) add(`${l.n}. ${l.text}`, 11, false, 6);
   }
   if (d.source) add(`Source: ${d.source}`, 10, false, 18);
-
+  return pdfFromRows(rows);
+}
+/** Lays rows of text onto A4 pages and writes the PDF (basic built-in font, text only). */
+export function pdfFromRows(rows: Row[]): Buffer {
   // Lay the rows onto pages: the first baseline is one line below the top margin.
   const pages: { y: number; row: Row }[][] = [[]];
   let y = PAGE_H - M;
