@@ -36,6 +36,24 @@ describe('the Studio overview', () => {
     assert.equal(o.trend.files[7], 1);
   });
 
+  it('lists a person with a custom role in the people panel, under the custom role\u2019s name', async () => {
+    const reader = await person(h, space, 'Viewer', 'Mara');
+    const id = newId();
+    h.app.db.run(
+      'INSERT INTO custom_roles(id,space_id,name,base,cells,created_by,created) VALUES(?,?,?,?,?,?,?)',
+      id,
+      space,
+      'Volunteer reader',
+      'Viewer',
+      '{}',
+      admin.id,
+      now(),
+    );
+    h.app.db.run('UPDATE users SET role=? WHERE id=?', `custom:${id}`, reader.id);
+    const o = studio.overview.out.parse((await call(h, admin, 'GET', '/api/studio/overview')).body);
+    assert.equal(o.people.find((x) => x.id === reader.id)?.roleLabel, 'Volunteer reader');
+  });
+
   it('counts checks waiting and batches running from the records, and shows running batches first', async () => {
     const f = h.app.db.one<{ id: string }>('SELECT id FROM files WHERE space_id=?', space);
     h.app.db.run(

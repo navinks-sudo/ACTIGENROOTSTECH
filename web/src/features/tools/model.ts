@@ -91,7 +91,7 @@ export const whoIntro = (d: Head): string =>
   `Feature ${d.feature.no}, ${d.feature.classLabel.toLowerCase()}. The server checks every one of these.`;
 export const WHO_NOTE =
   '[S3-03], [demo], [arch] mark cells that come from an existing design source. The rest are defaults for the owner to confirm.';
-export const RECORDED_REASON = 'Checked on the server by the gateway and again by the database. Hiding a button is never the only guard.';
+export const RECORDED_REASON = 'Checked on the server before anything runs. Hiding a button is never the only guard.';
 export const recorded = (d: Pick<FeatureDetail, 'cls'>): { approves: string; recorded: string; private: string } => ({
   approves: familyWords(d.cls.approver),
   recorded: d.cls.audited,

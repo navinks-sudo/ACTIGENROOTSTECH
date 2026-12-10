@@ -272,7 +272,10 @@ export function adminRoutes(r: Routes): void {
           roleLabel: roleLabel(app, c.spaceId, u.role),
           status: u.status,
           lastSeen: u.last_seen ? new Date(u.last_seen).toISOString() : null,
-          checked: n("SELECT COUNT(*) AS n FROM results WHERE space_id=? AND decided_by=? AND state='accepted'", c.spaceId, u.id),
+          // Records accepted, plus pages checked (a page check leaves an audit row, not a result).
+          checked:
+            n("SELECT COUNT(*) AS n FROM results WHERE space_id=? AND decided_by=? AND state='accepted'", c.spaceId, u.id) +
+            n("SELECT COUNT(*) AS n FROM audit WHERE space_id=? AND actor=? AND action='page.checked'", c.spaceId, u.id),
         })),
       invited: app.db
         .all<{ email: string; expires: number }>(

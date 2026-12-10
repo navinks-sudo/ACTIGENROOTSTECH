@@ -67,7 +67,7 @@ export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck
     setEditing(n);
   };
   const done = (): void => {
-    if (editing === null) return;
+    if (editing === null || busy) return;
     void save(editing === 'all' ? draft : replaceLine(text, editing, draft));
   };
   const onKey = (e: KeyboardEvent<HTMLLIElement>, n: number): void => {

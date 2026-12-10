@@ -69,8 +69,11 @@ function Body({ file, onClose, asks }: { file: FileOut; onClose: () => void; ask
       const a = document.createElement('a');
       a.href = href;
       a.download = preview?.filename ?? `record.${format}`;
+      document.body.append(a);
       a.click();
-      URL.revokeObjectURL(href);
+      a.remove();
+      // Some browsers start the save a moment after the click, so the address is kept for a while.
+      setTimeout(() => URL.revokeObjectURL(href), 30_000);
       toast('Downloaded. The original file is unchanged.');
       setState('idle');
       onClose();

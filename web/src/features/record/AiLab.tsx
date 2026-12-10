@@ -44,8 +44,11 @@ export function AiLab({ file, onResult }: LabProps): ReactNode {
   const [result, setResult] = useState<LabResult | null>(null);
   const [save, setSave] = useState<string | null>(null);
   const url = useRef<string | null>(null);
+  // Each run takes a number; only the newest run may show its result, and none may after the page is left.
+  const latest = useRef(0);
   useEffect(
     () => () => {
+      latest.current = -1;
       if (url.current) URL.revokeObjectURL(url.current);
     },
     [],
@@ -55,6 +58,8 @@ export function AiLab({ file, onResult }: LabProps): ReactNode {
     url.current = null;
   };
   const run = async (m: Mode): Promise<void> => {
+    const mine = ++latest.current;
+    const stale = (): boolean => latest.current !== mine;
     setMode(m);
     setState('working');
     setResult(null);
@@ -65,6 +70,10 @@ export function AiLab({ file, onResult }: LabProps): ReactNode {
       const res = await fetch(contentUrl(file.id), { credentials: 'same-origin' });
       if (!res.ok) throw new Error('The picture could not be opened.');
       const bmp = await createImageBitmap(await res.blob());
+      if (stale()) {
+        bmp.close();
+        return;
+      }
       const { width, height } = fitWithin(bmp.width, bmp.height, MAX);
       const cv = document.createElement('canvas');
       cv.width = width;
@@ -79,6 +88,7 @@ export function AiLab({ file, onResult }: LabProps): ReactNode {
       const r = m === 'ink' ? inkOnly(px) : localContrast(px);
       ctx.putImageData(new ImageData(r.out, width, height), 0, 0);
       const blob = await new Promise<Blob | null>((ok) => cv.toBlob(ok, 'image/png'));
+      if (stale()) return;
       if (!blob) throw new Error('The result could not be made.');
       url.current = URL.createObjectURL(blob);
       setResult(r);
@@ -86,7 +96,7 @@ export function AiLab({ file, onResult }: LabProps): ReactNode {
       setState('done');
       onResult(url.current, MODES.find((x) => x.id === m)?.label2 ?? 'Cleaned');
     } catch {
-      setState('failed');
+      if (!stale()) setState('failed');
     }
   };
   const base = file.name.replace(/\.[^.]+$/, '');

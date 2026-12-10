@@ -1,6 +1,7 @@
 import { studio, type StudioBatch, type StudioBatchFile, type StudioPerson, type StudioProject } from '../../../shared/contract/studio.ts';
 import { HttpError } from '../http.ts';
 import type { Routes } from '../router.ts';
+import { roleLabel } from './admin.ts';
 import { fileVisible } from './features.ts';
 
 const KINDS = ['paper', 'photo', 'tape', 'film', 'text'] as const;
@@ -101,11 +102,18 @@ export function studioRoutes(r: Routes): void {
     const added = new Map<string, number>();
     for (const f of files) added.set(f.uploaded_by, (added.get(f.uploaded_by) ?? 0) + 1);
     const people: StudioPerson[] = app.db
-      .all<{ id: string; name: string; label: string }>(
-        "SELECT u.id,u.name,r.label_studio AS label FROM users u JOIN roles r ON r.key=u.role WHERE u.space_id=? AND u.status='active' ORDER BY r.rank,u.name",
+      // A person with a custom role has role 'custom:<id>', so the roles table is reached through the custom role's base.
+      .all<{ id: string; name: string; role: string }>(
+        "SELECT u.id,u.name,u.role FROM users u LEFT JOIN custom_roles cr ON u.role='custom:'||cr.id LEFT JOIN roles r ON r.key=COALESCE(cr.base,u.role) WHERE u.space_id=? AND u.status='active' ORDER BY COALESCE(r.rank,99),u.name",
         space,
       )
-      .map((u) => ({ id: u.id, name: u.name, roleLabel: u.label, filesAdded: added.get(u.id) ?? 0, pagesTyped: typed.get(u.id) ?? 0 }));
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        roleLabel: roleLabel(app, space, u.role),
+        filesAdded: added.get(u.id) ?? 0,
+        pagesTyped: typed.get(u.id) ?? 0,
+      }));
 
     const jobs = app.db.all<{
       id: string;

@@ -80,7 +80,8 @@ function Routes(): ReactNode {
   const at = (p: string): Record<string, string> | null => match(p, path);
   let m: Record<string, string> | null;
   if (path === '/' || path === '/app') return <Redirect to="/app/home" />;
-  const roots = rootsRoute(path);
+  // The Roots pages belong to an Individual account; other accounts keep the boards these addresses had before.
+  const roots = me.accountType === 'individual' ? rootsRoute(path) : null;
   if (roots) return roots;
   if (path === '/app/home') return <HomePage />;
   if (path === '/app/add') return <AddPage />;
