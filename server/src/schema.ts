@@ -154,6 +154,20 @@ CREATE INDEX webhooks_space ON webhooks(space_id);
 CREATE TABLE webhook_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT, webhook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE, space_id TEXT NOT NULL, event TEXT NOT NULL, sent INTEGER NOT NULL, reason TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
 CREATE INDEX webhook_attempts_space ON webhook_attempts(space_id, id);
 `,
+  // Module 1 per-project settings: numbered versions (never changed, only added), tag values on a page with the box they came from,
+  // and runs a project starts by itself when a file arrives. Each value and run keeps the settings version it was made under.
+  `
+CREATE TABLE project_settings(collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE, version INTEGER NOT NULL, space_id TEXT NOT NULL REFERENCES spaces(id),
+  body TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(collection_id, version));
+CREATE TABLE tag_values(file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, page INTEGER NOT NULL, tag TEXT NOT NULL COLLATE NOCASE, space_id TEXT NOT NULL REFERENCES spaces(id),
+  collection_id TEXT NOT NULL, value TEXT NOT NULL, x REAL, y REAL, w REAL, h REAL, settings_version INTEGER NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY(file_id, page, tag), CHECK((x IS NULL AND y IS NULL AND w IS NULL AND h IS NULL) OR (x>=0 AND y>=0 AND w>0 AND h>0 AND x+w<=1.000001 AND y+h<=1.000001)));
+CREATE INDEX tag_values_project ON tag_values(collection_id);
+CREATE TABLE runs(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE, workflow_id TEXT, workflow_name TEXT NOT NULL,
+  settings_version INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('queued','not_connected','done','failed')), trigger TEXT NOT NULL CHECK(trigger IN ('auto','manual')),
+  file_id TEXT REFERENCES files(id) ON DELETE SET NULL, steps TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX runs_project ON runs(collection_id, created);
+`,
   // Page runs (Module 1 Documents): one row per page of a file in one run, moved step by step by the server's worker. A lease marks the
   // row a worker holds; an expired lease can be taken over. Repeats of the same request with one Idempotency-Key give back the first answer.
   `

@@ -25,6 +25,8 @@ Pictures: `evidence/screens/studio2/<board>-1440.png` and `-390.png` (and `S5-10
 | Condition on "how sure the reading was" | Drawn                                                         | Can be saved, with a note that it is a plan                                                                                                                                                                                                                               | Confidence is not recorded                                                                                                                                |
 | Who approves                            | Not on the board                                              | Kept below the builder as before                                                                                                                                                                                                                                          | It was already real                                                                                                                                       |
 
+Since the Module 1 project settings (`differences-projects.md`): a project with **Start by itself when files arrive** on records a queued run of its chosen workflow for each new file. The run is a record only; steps that need the engine say Not connected.
+
 ## S5-30 Save as workflow
 
 The disabled button now works for an Admin. It saves Upload, one Restoration step for each built tool on that page, and Review, then opens Workflows. Others see it switched off with the reason.

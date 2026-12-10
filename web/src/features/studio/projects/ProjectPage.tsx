@@ -12,6 +12,9 @@ import { Tabs } from '../../../ui/Tabs.tsx';
 import { EnginesPanel } from '../../engines/EnginesPanel.tsx';
 import { ExportsPanel } from '../exports/ExportsPanel.tsx';
 import { MembersPanel } from './MembersPanel.tsx';
+import { RunsPanel } from './RunsPanel.tsx';
+import { SettingsPanel } from './SettingsPanel.tsx';
+import { TagsPanel } from './TagsPanel.tsx';
 import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { PageHeader } from '../kit/PageHeader.tsx';
@@ -22,7 +25,7 @@ import type { StudioParams } from '../routes.ts';
 import { kindWords } from './derive.ts';
 
 type File = Out<typeof library.files>['files'][number];
-const TABS = ['overview', 'config', 'members', 'exports'];
+const TABS = ['overview', 'settings', 'tags', 'config', 'members', 'exports'];
 const picture = (f: File): string | null => (f.mime.startsWith('image/') ? `/api/files/${f.id}/content?inline=1` : null);
 
 /** S5-02: one project. Its files and how far they are checked, and the settings for how its pages are read (engines). */
@@ -96,6 +99,8 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                       onChange={pick}
                       items={[
                         { id: 'overview', label: 'Overview' },
+                        { id: 'settings', label: 'Settings' },
+                        { id: 'tags', label: 'Tags' },
                         ...(mayCompare ? [{ id: 'config', label: 'Configuration' }] : []),
                         { id: 'members', label: 'Members' },
                         ...(level(151) !== 'Hidden' || level(144) !== 'Hidden' ? [{ id: 'exports', label: 'Exports' }] : []),
@@ -104,7 +109,11 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                   </div>
                 }
               />
-              {shown === 'members' ? (
+              {shown === 'settings' ? (
+                <SettingsPanel projectId={id} />
+              ) : shown === 'tags' ? (
+                <TagsPanel projectId={id} onSettings={() => pick('settings')} />
+              ) : shown === 'members' ? (
                 <MembersPanel projectId={id} projectName={p.name} people={o.people} />
               ) : shown === 'exports' ? (
                 <ExportsPanel id={id} name={p.name} />
@@ -113,36 +122,39 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                   <EnginesPanel collectionId={id} pages={p.pages} compareHref={`/studio/projects/${id}/compare`} />
                 </Panel>
               ) : (
-                <Panel title="Files">
-                  <ProgressBar value={percent} label={`${p.checkedPages} of ${p.pages} pages checked`} showValue />
-                  <Status q={files} rows={3}>
-                    {(f) =>
-                      f.files.length === 0 ? (
-                        <p className={kit.empty}>No files in this project yet.</p>
-                      ) : (
-                        <Collection
-                          id="studio-project-files"
-                          label={`Files in ${p.name}`}
-                          items={f.files}
-                          getKey={(x) => x.id}
-                          getLabel={(x) => x.name}
-                          columns={columns}
-                          defaultView="table"
-                          onOpen={(x) => navigate(`/studio/files/${x.id}/read`)}
-                          renderCard={(x) => (
-                            <CollectionCard
-                              icon="file"
-                              picture={picture(x)}
-                              title={x.name}
-                              facts={[kindWords([x.kind]), `${x.pages} ${x.pages === 1 ? 'page' : 'pages'}`]}
-                            />
-                          )}
-                          renderThumb={(x) => <CollectionThumb icon="file" picture={picture(x)} caption={x.name} />}
-                        />
-                      )
-                    }
-                  </Status>
-                </Panel>
+                <>
+                  <Panel title="Files">
+                    <ProgressBar value={percent} label={`${p.checkedPages} of ${p.pages} pages checked`} showValue />
+                    <Status q={files} rows={3}>
+                      {(f) =>
+                        f.files.length === 0 ? (
+                          <p className={kit.empty}>No files in this project yet.</p>
+                        ) : (
+                          <Collection
+                            id="studio-project-files"
+                            label={`Files in ${p.name}`}
+                            items={f.files}
+                            getKey={(x) => x.id}
+                            getLabel={(x) => x.name}
+                            columns={columns}
+                            defaultView="table"
+                            onOpen={(x) => navigate(`/studio/files/${x.id}/read`)}
+                            renderCard={(x) => (
+                              <CollectionCard
+                                icon="file"
+                                picture={picture(x)}
+                                title={x.name}
+                                facts={[kindWords([x.kind]), `${x.pages} ${x.pages === 1 ? 'page' : 'pages'}`]}
+                              />
+                            )}
+                            renderThumb={(x) => <CollectionThumb icon="file" picture={picture(x)} caption={x.name} />}
+                          />
+                        )
+                      }
+                    </Status>
+                  </Panel>
+                  <RunsPanel projectId={id} />
+                </>
               )}
             </>
           );

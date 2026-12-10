@@ -315,22 +315,25 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     await ex.arrayBuffer();
     assert.equal(rows(id)[0]?.state, 'exported');
     // the project's settings change and it is run again: a new batch, and the old one keeps its results
-    h.app.db.raw.exec('CREATE TABLE project_settings(collection_id TEXT PRIMARY KEY, rules TEXT NOT NULL)');
     h.app.db.run(
-      'INSERT INTO project_settings(collection_id,rules) VALUES(?,?)',
+      'INSERT INTO project_settings(collection_id,version,space_id,body,by,at) VALUES(?,1,?,?,?,?)',
       project,
-      JSON.stringify([{ label: 'Names a parish', mustInclude: 'parish' }]),
+      space,
+      JSON.stringify({ tags: [{ name: 'Parish', type: 'text', required: true }] }),
+      admin.id,
+      now(),
     );
     const second = await run([f], operator);
     assert.notEqual(second.id, id);
     drain();
     assert.equal(rows(id)[0]?.state, 'exported');
     const now2 = rows(second.id)[0];
-    assert.notEqual(now2?.settings_version, 'none');
+    assert.equal(now2?.settings_version, '1');
+    assert.equal(rows(id)[0]?.settings_version, 'none');
     assert.equal(now2?.state, 'needs_review');
-    assert.deepEqual(JSON.parse(now2?.rule_failures ?? '[]'), ['Names a parish']);
+    assert.deepEqual(JSON.parse(now2?.rule_failures ?? '[]'), ['Parish: missing']);
     assert.equal(h.app.db.one<{ text: string }>('SELECT text FROM transcripts WHERE file_id=?', f)?.text, 'John Welsh, farmer');
-    h.app.db.raw.exec('DROP TABLE project_settings');
+    h.app.db.run('DELETE FROM project_settings WHERE collection_id=?', project);
   });
 
   it('a page checked by a person goes straight to ready', async () => {

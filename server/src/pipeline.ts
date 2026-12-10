@@ -4,10 +4,12 @@ import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { z } from 'zod';
 import { DocPage, PAGE_STATE_WORDS, PageState, WORKING_STATES, type PageState as State } from '../../shared/contract/studio.ts';
 import type { App } from './context.ts';
-import { sha256, token } from './crypto.ts';
+import { token } from './crypto.ts';
 import { newId, now } from './db.ts';
 import { filePath, type FileRow } from './files.ts';
 import { pdfPageTexts } from './pdfText.ts';
+import { currentSettings } from './projectSettings.ts';
+import { checkValue } from '../../shared/projectRules.ts';
 import { detect, isUtf8 } from './sniff.ts';
 
 export const LEASE_MS = 90_000;
@@ -79,45 +81,36 @@ export function toDocPage(r: DocPageRow): DocPage {
   };
 }
 
-// ---------------------------------------------------------------- project rules (written by the per-project settings work)
+// ---------------------------------------------------------------- project rules (from the per-project settings)
 
-/** One rule a project can set for its page text. */
-const Rule = z.object({
-  label: z.string().min(1).max(120),
-  minChars: z.number().int().min(1).optional(),
-  mustInclude: z.string().min(1).max(200).optional(),
-});
-type Rule = z.infer<typeof Rule>;
-const hasSettingsTable = (app: App): boolean =>
-  !!app.db.one("SELECT 1 AS x FROM sqlite_master WHERE type='table' AND name='project_settings'");
 /**
- * The rules of a project, or null when there are none to read: no per-project settings table yet, or nothing usable in it.
- * Contract with the settings work: project_settings(collection_id, rules) where rules is a JSON list of {label, minChars?, mustInclude?}.
+ * What a page breaks of its project's rules, or null when the project has no tags or rules to check.
+ * The same checks as the project's tag list: required tags that are empty, and tag values that break a rule.
  */
-export function projectRules(app: App, collectionId: string | null): Rule[] | null {
-  if (!collectionId || !hasSettingsTable(app)) return null;
-  try {
-    const row = app.db.one<{ rules: unknown }>('SELECT rules FROM project_settings WHERE collection_id=?', collectionId);
-    if (typeof row?.rules !== 'string') return null;
-    const r = z.array(Rule).safeParse(JSON.parse(row.rules));
-    return r.success ? r.data : null;
-  } catch {
-    return null; // a table of another shape: treated as no rules
+export function pageRuleFailures(app: App, collectionId: string | null, fileId: string, page: number): string[] | null {
+  if (!collectionId) return null;
+  const { settings: s } = currentSettings(app, collectionId);
+  if (s.tags.length === 0) return null;
+  const values = app.db.all<{ tag: string; value: string }>('SELECT tag,value FROM tag_values WHERE file_id=? AND page=?', fileId, page);
+  const today = new Date(app.clock()).toISOString().slice(0, 10);
+  const out: string[] = [];
+  for (const t of s.tags) {
+    const v = values.find((x) => x.tag.toLowerCase() === t.name.toLowerCase());
+    const required = t.required || s.rules.some((r) => r.kind === 'required' && r.tag.toLowerCase() === t.name.toLowerCase());
+    if (!v || v.value.trim() === '') {
+      if (required) out.push(`${t.name}: missing`);
+      continue;
+    }
+    for (const reason of checkValue(t, s.rules, v.value, today)) out.push(`${t.name}: ${reason}`);
   }
+  return out;
 }
-/** A short mark of a project's settings, so a run says which settings it used. "none" while the project has none. */
+/** The project's settings version a run uses ("none" outside a project or before anything is saved). */
 export function settingsVersion(app: App, collectionId: string | null): string {
-  if (!collectionId || !hasSettingsTable(app)) return 'none';
-  try {
-    const row = app.db.one('SELECT * FROM project_settings WHERE collection_id=?', collectionId);
-    return row ? sha256(JSON.stringify(row)).slice(0, 12) : 'none';
-  } catch {
-    return 'none';
-  }
+  if (!collectionId) return 'none';
+  const v = currentSettings(app, collectionId).version;
+  return v === 0 ? 'none' : String(v);
 }
-const meets = (r: Rule, text: string): boolean =>
-  (r.minChars === undefined || text.trim().length >= r.minChars) &&
-  (r.mustInclude === undefined || text.toLowerCase().includes(r.mustInclude.toLowerCase()));
 
 // ---------------------------------------------------------------- the steps
 
@@ -212,10 +205,9 @@ function step(app: App, row: DocPageRow, f: FileRow | undefined): Outcome {
       return { to: 'validating', reason: 'Names, dates and places: Not connected. No engine finds them yet.' };
     case 'validating': {
       const t = transcriptOf(app, f.id, row.page);
-      const text = t?.text ?? '';
-      const rules = projectRules(app, f.collection_id);
-      const failures = (rules ?? []).filter((r) => !meets(r, text)).map((r) => r.label);
-      const noRules = rules === null ? ' No project rules were checked: this project has none set.' : '';
+      const found = pageRuleFailures(app, f.collection_id, f.id, row.page);
+      const failures = found ?? [];
+      const noRules = found === null ? ' No project rules were checked: this project has no tags set.' : '';
       if (failures.length > 0)
         return { to: 'needs_review', ruleFailures: failures, reason: `Did not meet the project rules: ${failures.join(', ')}.` };
       if (t?.state === 'checked' && row.source === 'person')
