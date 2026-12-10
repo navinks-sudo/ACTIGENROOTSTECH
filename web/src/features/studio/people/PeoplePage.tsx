@@ -81,6 +81,11 @@ export function PeoplePage(): ReactNode {
                 sub={`${d.total} ${d.total === 1 ? 'person' : 'people'} in this workspace. Face grouping is allowed for ${allowed}.`}
                 actions={
                   <>
+                    {level(83) !== 'Hidden' ? (
+                      <Link className={kit.link} to="/studio/people/add">
+                        Add people from records
+                      </Link>
+                    ) : null}
                     {level(88) !== 'Hidden' ? (
                       <Link className={kit.link} to="/studio/research">
                         Research projects

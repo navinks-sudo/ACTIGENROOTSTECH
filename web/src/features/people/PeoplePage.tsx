@@ -13,6 +13,8 @@ import { SearchBox } from '../../ui/SearchBox.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import styles from '../files/Files.module.css';
 import { FamilyTree } from './FamilyTree.tsx';
+import { Glance } from '../family/Glance.tsx';
+import { Button } from '../../ui/Button.tsx';
 
 /** The years of a life in words: a person who may be alive shows no dates (the server has already hidden them). */
 const life = (p: PersonOut): string => (p.masked ? t('person.living') : [p.born, p.died].filter(Boolean).join(' \u2013 '));
@@ -54,18 +56,31 @@ export function PeoplePage(): ReactNode {
   }, [q.data, text]);
   return (
     <div>
-      <PageHeader title="Family tree" sub={q.data ? `${q.data.total} ${q.data.total === 1 ? 'person' : 'people'}` : undefined} />
+      <PageHeader
+        title="Family tree"
+        sub={q.data ? `${q.data.total} ${q.data.total === 1 ? 'person' : 'people'}` : undefined}
+        actions={
+          <Button icon="plus" onClick={() => navigate('/app/tree/add')}>
+            Add to your tree
+          </Button>
+        }
+      />
       <Tabs
         items={[
           { id: 'list', label: 'List of people', icon: 'list' },
           { id: 'tree', label: 'Tree diagram', icon: 'tree' },
+          { id: 'glance', label: 'At a glance', icon: 'bars' },
         ]}
         value={view}
         onChange={setView}
         label="Family tree views"
         idBase="people-view"
       />
-      {view === 'tree' ? (
+      {view === 'glance' ? (
+        <div role="tabpanel" aria-labelledby="people-view-tab-glance">
+          <Glance />
+        </div>
+      ) : view === 'tree' ? (
         <div role="tabpanel" aria-labelledby="people-view-tab-tree">
           <FamilyTree />
         </div>

@@ -16,6 +16,8 @@ import { BrowseBody, ExportBody, HistoryBody, ItemsBody, OriginalBody, QueueBody
 import { ShareBody } from './share.tsx';
 import { UploadPanel } from './upload.tsx';
 import { ScanCoach } from '../features/tools/ScanCoach.tsx';
+import { Glance } from '../features/family/Glance.tsx';
+import { Intake } from '../features/family/Intake.tsx';
 import { Banner, Card } from '../ui.tsx';
 import { Link, useRoute } from '../router.tsx';
 
@@ -58,6 +60,10 @@ export default function Dedicated({ d }: { d: FeatureDetail }): ReactNode {
       return <FaceBody />;
     case 'gedcom':
       return <GedcomBody d={d} />;
+    case 'intake':
+      return <Intake studio={false} />;
+    case 'glance':
+      return <Glance />;
     case 'search':
       return <SearchBody initial={query.get('q') ?? ''} />;
     case 'share':

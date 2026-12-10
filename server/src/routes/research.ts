@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { soundex } from '../../../shared/names.ts';
 import { research, KIND_WORDS, type Field, type Group, type Kind, type ProofReport, type Side } from '../../../shared/contract/research.ts';
 import { newId, now } from '../db.ts';
 import { decidePlatform } from '../authz.ts';
@@ -199,6 +200,7 @@ export async function sendReport(c: Ctx, blocks: Block[], format: 'pdf' | 'docx'
 
 // ---- merging two profiles ----
 const surname = (n: string): string => n.trim().split(/\s+/).pop() ?? '';
+const SOUNDS = 'Surname spelt differently but sounds the same';
 const given = (n: string): string => n.trim().split(/\s+/)[0] ?? '';
 const yearOf = (s: string): number | null => {
   const m = /(\d{4})/.exec(s);
@@ -233,6 +235,7 @@ function reasonsFor(c: Ctx, a: PerRow, b: PerRow): string[] {
   if (ga && gb && ga !== gb && (ga.length === 1 || gb.length === 1) && ga[0] === gb[0]) out.push('One given name is only an initial');
   if (norm(a.name) === norm(b.name)) out.push('Same name');
   else if (lev1(norm(a.name), norm(b.name))) out.push('Almost the same spelling');
+  else if (!same && soundex(surname(a.name)) === soundex(surname(b.name))) out.push(SOUNDS);
   return out;
 }
 const givenAlike = (a: string, b: string): boolean => {
@@ -536,7 +539,8 @@ export function researchRoutes(r: Routes): void {
     );
     const buckets = new Map<string, PerRow[]>();
     for (const p of rows) {
-      const k = norm(surname(p.name)).slice(0, 3);
+      // Grouped by how the surname sounds, so Walsh, Welsh and Walshe are compared with each other.
+      const k = soundex(surname(p.name));
       buckets.set(k, [...(buckets.get(k) ?? []), p]);
     }
     const out: { a: Side; b: Side; reasons: string[] }[] = [];
@@ -548,7 +552,7 @@ export function researchRoutes(r: Routes): void {
           if (!a || !b || skip.has(pairKey(a.id, b.id).join('|'))) continue;
           const why = reasonsFor(c, a, b);
           // A shared surname and a shared place are not enough (a husband and wife have both): the given names must look alike too.
-          const likely = why.includes('Same surname') && givenAlike(a.name, b.name) && why.length >= 2;
+          const likely = (why.includes('Same surname') || why.includes(SOUNDS)) && givenAlike(a.name, b.name) && why.length >= 2;
           if (likely) out.push({ a: side(c, a), b: side(c, b), reasons: why });
         }
     return { pairs: out, dismissed: skip.size };

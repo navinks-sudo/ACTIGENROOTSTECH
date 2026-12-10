@@ -45,6 +45,17 @@ export const PersonDetail = z.object({
   files: z.array(z.object({ id: Id, name: z.string() })),
   /** Photos this person is named in, by a box someone drew around their face. */
   photos: z.array(z.object({ id: Id, name: z.string() })),
+  /** The record or the moment of a recording each link was saved from, when it came from one (family tree intake). */
+  linkSources: z.array(
+    z.object({
+      linkId: Id,
+      file: z.object({ id: Id, name: z.string() }).nullable(),
+      page: z.number().int().nullable(),
+      fromMs: z.number().int().nullable(),
+      toMs: z.number().int().nullable(),
+      quote: z.string(),
+    }),
+  ),
 });
 export const PersonIn = z.object({
   name: Name,

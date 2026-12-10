@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { people, type PersonOut } from '../../../shared/contract/people.ts';
+import { nameReasons, soundex, surnameOf as surname } from '../../../shared/names.ts';
 import { audit } from '../audit.ts';
 import type { Actor } from '../authz.ts';
 import type { App } from '../context.ts';
@@ -83,7 +84,6 @@ export function room(
   if (n + adding > limitFor(app, space, key, fallback))
     throw new HttpError(413, 'This space has reached its limit for that. Ask the Admin.', 'space_limit');
 }
-const surname = (name: string): string => name.trim().split(/\s+/).pop() ?? '';
 const norm = (s: string): string =>
   s
     .normalize('NFD')
@@ -97,15 +97,6 @@ const year = (s: string): number | null => {
   return m ? Number(m[1]) : null;
 };
 const esc = (s: string): string => s.replace(/[%_\\]/g, '\\$&');
-/** True when the two words differ by at most one letter added, dropped or changed. */
-function lev1(a: string, b: string): boolean {
-  if (a === b) return true;
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i++;
-  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
-  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
-}
 interface LinkRow {
   id: string;
   from_id: string;
@@ -177,6 +168,21 @@ export function gedcomFor(app: App, space: string, withLiving: boolean): { text:
   return { text: `${lines.join('\n')}\n`, people: keep.length, leftOut: all.length - keep.length };
 }
 
+/** True when making "from" a parent of "to" would make someone their own ancestor. */
+export function makesLoop(app: App, fromId: string, toId: string): boolean {
+  const seen = new Set<string>();
+  const stack = [fromId];
+  while (stack.length) {
+    const cur = stack.pop() ?? '';
+    if (cur === toId) return true;
+    if (seen.has(cur)) continue;
+    seen.add(cur);
+    for (const x of app.db.all<{ from_id: string }>("SELECT from_id FROM links WHERE to_id=? AND kind='parent'", cur))
+      stack.push(x.from_id);
+  }
+  return false;
+}
+
 export function peopleRoutes(r: Routes): void {
   r.add(people.list, { guard: { feature: 76, action: 'view' } }, async (c, i) => {
     const { app } = c;
@@ -246,6 +252,38 @@ export function peopleRoutes(r: Routes): void {
             )
             .filter((f) => fileVisible(app, c.actor, f))
             .map((f) => ({ id: f.id, name: f.name })),
+      linkSources: me.masked
+        ? []
+        : app.db
+            .all<{
+              link_id: string;
+              file_id: string | null;
+              name: string | null;
+              living: string | null;
+              collection_id: string | null;
+              page: number | null;
+              from_ms: number | null;
+              to_ms: number | null;
+              quote: string;
+            }>(
+              "SELECT s.link_id,s.file_id,f.name,f.living,f.collection_id,s.page,s.from_ms,s.to_ms,s.quote FROM link_sources s JOIN links l ON l.id=s.link_id LEFT JOIN files f ON f.id=s.file_id AND f.status='active' WHERE s.space_id=? AND (l.from_id=? OR l.to_id=?)",
+              c.spaceId,
+              p.id,
+              p.id,
+            )
+            .map((s) => {
+              // A record this person may not open is named as hidden, not shown.
+              const open =
+                s.file_id && s.name !== null && fileVisible(app, c.actor, { living: s.living ?? 'unsure', collection_id: s.collection_id });
+              return {
+                linkId: s.link_id,
+                file: open && s.file_id ? { id: s.file_id, name: s.name ?? '' } : null,
+                page: open ? s.page : null,
+                fromMs: s.from_ms,
+                toMs: s.to_ms,
+                quote: open || s.from_ms !== null ? s.quote : '',
+              };
+            }),
     };
   });
   r.add(people.add, { guard: { feature: 76, action: 'correct' } }, async (c, i) => {
@@ -325,19 +363,8 @@ export function peopleRoutes(r: Routes): void {
     one(app, c.spaceId, i.fromId);
     one(app, c.spaceId, i.toId);
     room(app, c.spaceId, 'links', 'limit.links', 100_000);
-    if (i.kind === 'parent') {
-      // No one is their own ancestor: refuse a link that would close a loop.
-      const seen = new Set<string>();
-      const stack = [i.fromId];
-      while (stack.length) {
-        const cur = stack.pop() ?? '';
-        if (cur === i.toId) throw new HttpError(409, 'That would make someone their own ancestor.', 'loop');
-        if (seen.has(cur)) continue;
-        seen.add(cur);
-        for (const x of app.db.all<{ from_id: string }>("SELECT from_id FROM links WHERE to_id=? AND kind='parent'", cur))
-          stack.push(x.from_id);
-      }
-    }
+    if (i.kind === 'parent' && makesLoop(app, i.fromId, i.toId))
+      throw new HttpError(409, 'That would make someone their own ancestor.', 'loop');
     const id = newId();
     try {
       app.db.run(
@@ -451,7 +478,8 @@ export function peopleRoutes(r: Routes): void {
     const pairs: { a: PersonOut; b: PersonOut; why: string }[] = [];
     const buckets = new Map<string, PRow[]>();
     for (const p of rows) {
-      const k = norm(surname(p.name)).slice(0, 3);
+      // Grouped by how the surname sounds, so Walsh, Welsh and Walshe are compared with each other.
+      const k = soundex(surname(p.name));
       buckets.set(k, [...(buckets.get(k) ?? []), p]);
     }
     for (const list of buckets.values())
@@ -463,11 +491,12 @@ export function peopleRoutes(r: Routes): void {
           const ya = year(a.born);
           const yb = year(b.born);
           if (ya !== null && yb !== null && Math.abs(ya - yb) > 1) continue;
-          if (lev1(norm(a.name), norm(b.name)))
+          const why = nameReasons(a.name, b.name)[0];
+          if (why)
             pairs.push({
               a: outPerson(app, c.actor, a),
               b: outPerson(app, c.actor, b),
-              why: ya !== null && yb !== null ? 'Almost the same name and the same birth year' : 'Almost the same name',
+              why: ya !== null && yb !== null ? `${why}, and the same birth year` : why,
             });
         }
     return { pairs };

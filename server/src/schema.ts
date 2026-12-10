@@ -182,4 +182,14 @@ CREATE INDEX doc_pages_file ON doc_pages(file_id, page);
 CREATE TABLE idempotency(space_id TEXT NOT NULL REFERENCES spaces(id), user_id TEXT NOT NULL, scope TEXT NOT NULL, key TEXT NOT NULL, fingerprint TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL,
   PRIMARY KEY(space_id, user_id, scope, key));
 `,
+  // Family tree intake (Module 2): suggestions from a reading result, typing or spoken words, kept until a person accepts them; and the record
+  // or recording behind each link that was saved from one.
+  `
+CREATE TABLE family_jobs(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), kind TEXT NOT NULL CHECK(kind IN ('record','typed','speech')),
+  status TEXT NOT NULL CHECK(status IN ('received','transcribing','understanding','awaiting_confirm','applying','done','failed','cancelled')),
+  file_id TEXT REFERENCES files(id) ON DELETE SET NULL, request TEXT NOT NULL, output TEXT NOT NULL DEFAULT '{}', added TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX family_jobs_space ON family_jobs(space_id, created);
+CREATE TABLE link_sources(link_id TEXT PRIMARY KEY REFERENCES links(id) ON DELETE CASCADE, space_id TEXT NOT NULL, job_id TEXT, file_id TEXT REFERENCES files(id) ON DELETE SET NULL,
+  page INTEGER, box TEXT, from_ms INTEGER, to_ms INTEGER, quote TEXT NOT NULL DEFAULT '');
+`,
 ];
