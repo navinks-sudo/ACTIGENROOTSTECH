@@ -129,6 +129,7 @@ const SCREENS: Screen[] = [
       await s.b.until('document.querySelectorAll(\'ul[aria-label^="Items in"] button\').length > 20', 'the wall');
     },
   },
+  { id: 'S3-02', as: RUTH, open: viaMenu('/welcome') },
   { id: 'reading-room', as: GRACE, open: viaMenu('/studio/reading-room') },
   { id: 'access-rules', as: RUTH, open: viaMenu('/admin/access-rules') },
 ];
@@ -233,6 +234,41 @@ async function walk(s: Session): Promise<void> {
   b.seen.console.length = 0;
 }
 
+/** The Archives first-run guide, doing all four steps for real. Makes a collection and an invite: use a fresh sample database. */
+async function first(s: Session): Promise<void> {
+  const b = s.b;
+  await b.viewport(1440, 900);
+  await s.signIn(RUTH);
+  await s.go('/welcome');
+  const text = (): Promise<string> => s.text();
+  await b.fill('Collection name', 'Minute books (first run)');
+  await b.fill('Reference code', 'MB');
+  await b.click('Create collection');
+  await b.until("document.querySelector('main').innerText.includes('Hide records under')", 'step 2 to open');
+  record('step 1 makes the collection and opens step 2', true);
+  const made = await b.eval<boolean>(
+    '(async () => { const r = await fetch("/api/collections"); const j = await r.json(); return j.collections.some((c) => c.name === "Minute books (first run)"); })()',
+  );
+  record('the new collection is really in the library', made);
+  await b.fill('Hide records under', '50');
+  await b.click('Save rules');
+  await b.until("document.querySelector('main').innerText.includes('Every record starts with')", 'step 3 to open');
+  const rules = await b.eval<number>(
+    '(async () => { const r = await fetch("/api/archive/rules"); const j = await r.json(); return j.closureYears; })()',
+  );
+  record('step 2 saves the closure years on the server', rules === 50, String(rules));
+  await b.click('Use these fields');
+  await b.until("document.querySelector('main').innerText.includes('E-mail address')", 'step 4 to open');
+  await b.fill('E-mail address', 'new.volunteer@larkfield.example.test');
+  await b.eval("document.querySelector('input[name=role][value=Checker]').click()");
+  await b.click('Make invite link');
+  await b.until('document.querySelector(\'input[aria-label=\\"Invitation link\\"]\')', 'the invitation link');
+  record('step 4 makes an invitation link for a volunteer', true);
+  await b.click('I am done inviting');
+  await b.until("document.querySelector('main').innerText.includes('4 of 4 steps done')", 'all four steps done');
+  record('all four steps show as done', (await text()).includes('Open my archive'));
+}
+
 const only = process.argv.slice(2).filter((a) => a !== 'shots');
 let b: Browser | null = null;
 try {
@@ -240,7 +276,9 @@ try {
   b = await Browser.launch();
   const s = new Session(b);
   let who = '';
-  for (const sc of SCREENS.filter((x) => (only.length === 0 || only.some((o) => x.id.startsWith(o))) && !only.includes('walk'))) {
+  for (const sc of SCREENS.filter(
+    (x) => (only.length === 0 || only.some((o) => x.id.startsWith(o))) && !only.includes('walk') && !only.includes('first'),
+  )) {
     if (who !== sc.as) {
       await s.signIn(sc.as);
       who = sc.as;
@@ -270,6 +308,7 @@ try {
     }
   }
   if (only.length === 0 || only.includes('walk')) await walk(s);
+  if (only.length === 0 || only.includes('first')) await first(s);
   record(
     'no failed requests or console errors',
     b.seen.console.length === 0 && b.seen.failed.length === 0,

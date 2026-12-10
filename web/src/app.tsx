@@ -19,6 +19,7 @@ const CollectionPage = lazy(() => import('./features/archives/CollectionPage.tsx
 const CollectionsPage = lazy(() => import('./features/archives/CollectionsPage.tsx').then((m) => ({ default: m.CollectionsPage })));
 const ReadingRoomPage = lazy(() => import('./features/archives/ReadingRoomPage.tsx').then((m) => ({ default: m.ReadingRoomPage })));
 const AccessRulesPage = lazy(() => import('./features/archives/AccessRulesPage.tsx').then((m) => ({ default: m.AccessRulesPage })));
+const FirstRunArchives = lazy(() => import('./features/archives/FirstRunArchives.tsx').then((m) => ({ default: m.FirstRunArchives })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -132,7 +133,14 @@ function Gate(): ReactNode {
   if (me.mustChange) return <ChangePassword forced />;
   if (me.roleKind === 'support' && !me.spaceId) return <SpacePicker />;
   if (PUBLIC_PAGES.includes(path)) return <Redirect to="/app/home" />;
-  if (path === '/welcome') return <FirstRun />;
+  if (path === '/welcome')
+    return me.accountType === 'archives' ? (
+      <RouteFrame name="the first steps" resetKey={path}>
+        <FirstRunArchives />
+      </RouteFrame>
+    ) : (
+      <FirstRun />
+    );
   const open = bareBoard(path);
   if (open) return <OpenPage id={open} />;
   return (
