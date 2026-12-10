@@ -18,6 +18,7 @@ import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
 const AddPage = lazy(() => import('./features/add/AddPage.tsx').then((m) => ({ default: m.AddPage })));
+const RecordPage = lazy(() => import('./features/record/index.ts').then((m) => ({ default: m.RecordPage })));
 const FilesPage = lazy(() => import('./features/files/FilesPage.tsx').then((m) => ({ default: m.FilesPage })));
 const PeoplePage = lazy(() => import('./features/people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
 const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx').then((m) => ({ default: m.TimelinesPage })));
@@ -102,7 +103,8 @@ function Routes(): ReactNode {
   if (path === '/app/plan') return me.accountType === 'individual' && hasMenu(me, '/app/plan') ? <PlanPage /> : <NotFound />;
   if (path === '/app/features') return me.accountType === 'individual' ? <FeaturesPage /> : <AllFeatures />;
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? '')) return <FeaturePageFor n={Number(m.n)} />;
-  if ((m = at('/app/files/:id'))) return <FileBoardPage id={m.id ?? ''} />;
+  if ((m = at('/app/files/:id')))
+    return me.accountType === 'individual' ? <RecordPage id={m.id ?? ''} /> : <FileBoardPage id={m.id ?? ''} />;
   if (path === '/studio/collections') return <CollectionsPage />;
   if (path === '/studio/reading-room') return <ReadingRoomPage />;
   if (path === '/admin/access-rules') return <AccessRulesPage />;
