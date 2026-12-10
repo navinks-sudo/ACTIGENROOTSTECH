@@ -26,7 +26,15 @@ const pressed =
   "[...document.querySelectorAll('[role=group][aria-label=\"Show as\"] button')].find((x) => x.getAttribute('aria-pressed') === 'true')?.innerText.trim() ?? ''";
 
 /** The three views of a list: Table first (the home-v2 design), Grid and Thumbnails show the same items, the choice goes in the address and is remembered. */
-async function viewsFlow(b: Browser, role: StudioRole, report: Report, board: string, id: string, label: string): Promise<void> {
+async function viewsFlow(
+  b: Browser,
+  role: StudioRole,
+  report: Report,
+  board: string,
+  id: string,
+  label: string,
+  first: 'Table' | 'Thumbnails' = 'Table',
+): Promise<void> {
   const at = await b.eval<string>('location.pathname');
   await b.eval(`localStorage.removeItem('actigen.view.${id}')`);
   await b.goto(`${await b.eval<string>('location.origin')}${at}`);
@@ -35,8 +43,14 @@ async function viewsFlow(b: Browser, role: StudioRole, report: Report, board: st
     '[...document.querySelectorAll(\'[role=group][aria-label="Show as"] button\')].map((x) => x.innerText.trim())',
   );
   report('has the three views', names.join(',') === 'Grid,Thumbnails,Table', names.join(','));
-  report('shows the Table first', (await b.eval<string>(pressed)) === 'Table');
+  report(`shows ${first} first`, (await b.eval<string>(pressed)) === first);
+  if (first !== 'Table') await b.click('Table');
+  await b.until("document.querySelector('tbody tr') || document.querySelector('[role=status]')", 'the table or its empty message');
   const rows = await b.eval<number>("document.querySelectorAll('tbody tr').length");
+  if (rows === 0) {
+    report('says plainly that there is nothing to list', /no |nothing/i.test(await b.eval<string>('document.body.innerText')));
+    return;
+  }
   for (const [view, key] of [
     ['Grid', 'grid'],
     ['Thumbnails', 'thumbs'],
@@ -48,6 +62,11 @@ async function viewsFlow(b: Browser, role: StudioRole, report: Report, board: st
       await b.eval('window.scrollTo(0, 0)');
       await new Promise((r) => setTimeout(r, 1500)); // let the counts, bars and arriving cards settle
       await b.shot(join(SHOTS, `${board}-${key}-1440.png`));
+      // the same view on a phone
+      await b.viewport(390, 844);
+      await new Promise((r) => setTimeout(r, 900));
+      await b.shot(join(SHOTS, `${board}-${key}-390.png`));
+      await b.viewport(1440, 900);
     }
   }
   await b.click('Table');
@@ -135,6 +154,67 @@ export const STUDIO_CASES: StudioCase[] = [
     check: (b, role, report) => viewsFlow(b, role, report, 'S5-10', 'studio-review', 'Things waiting for a person'),
   },
   { board: 'S5-11', path: '/studio/workflows', roles: ['Admin'] },
+  {
+    board: 'S5-02-members',
+    path: '/studio/projects/{project}/members',
+    roles: ALL,
+    check: async (b, role, report) =>
+      viewsFlow(
+        b,
+        role,
+        report,
+        'S5-02-members',
+        'studio-project-members',
+        `People who work with ${await b.eval<string>("document.querySelector('h1').innerText")}`,
+      ),
+  },
+  {
+    board: 'S5-09',
+    path: '/studio/projects/{project}/exports',
+    roles: ['Admin', 'Operator'],
+    feature: 151,
+    check: async (b, role, report) => {
+      await b.click('New export');
+      await b.until("document.querySelector('dialog[open]')", 'the export window');
+      await b.until("/\\d+ typed pages/.test(document.querySelector('dialog[open]').innerText)", 'the count of what would be exported');
+      const text = await b.eval<string>("document.querySelector('dialog[open]').innerText");
+      report('the window says what works and what is not connected', /Everything in one zip/.test(text) && /Not connected/.test(text));
+      report('the window counts what would be exported', /files, \d+ typed pages/.test(text));
+      if (role !== 'Admin') {
+        await b.eval("document.querySelector('dialog[open] button[aria-label=Close]').click()");
+        await b.until("!document.querySelector('dialog[open]')", 'the window to close');
+      }
+    },
+  },
+  {
+    board: 'S5-07',
+    path: '/studio/batches/{batch}/files',
+    roles: ['Admin', 'Operator', 'Checker', 'Viewer'],
+    feature: 156,
+    check: (b, role, report) => viewsFlow(b, role, report, 'S5-07', 'studio-batch-files', 'Files in Handwriting reader', 'Thumbnails'),
+  },
+  {
+    board: 'S5-13',
+    path: '/studio/people',
+    roles: ALL,
+    feature: 76,
+    check: (b, role, report) => viewsFlow(b, role, report, 'S5-13', 'studio-people', 'People in this workspace'),
+  },
+  {
+    board: 'S5-14',
+    path: '/studio/reports',
+    roles: ALL,
+    feature: 156,
+    check: (b, role, report) => viewsFlow(b, role, report, 'S5-14', 'studio-reports-people', 'People and what they did'),
+  },
+  { board: 'S5-27', path: '/studio/connections', roles: ['Admin', 'Operator'], deniedFor: ['Operator'] },
+  {
+    board: 'S5-32',
+    path: '/studio/intake',
+    roles: ALL,
+    feature: 156,
+    check: (b, role, report) => viewsFlow(b, role, report, 'S5-32', 'studio-intake', 'Ways files come in'),
+  },
   // every "-studio" page (S12), then each role view (S13) walked by the Admin and by the role it shows
   ...Object.keys(S12).map((n): StudioCase => ({
     board: `S12-${pad(Number(n))}`,

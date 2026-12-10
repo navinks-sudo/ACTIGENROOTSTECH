@@ -1,0 +1,65 @@
+.dialog {
+  width: min(620px, calc(100vw - 24px));
+  max-height: calc(100vh - 32px);
+  padding: 0;
+  border: 1px solid var(--line2);
+  border-radius: var(--r3);
+  background: var(--surf);
+  color: var(--ink);
+  box-shadow: var(--sh3);
+  overflow: auto;
+}
+.dialog::backdrop {
+  background: rgba(20, 24, 22, 0.45);
+}
+.dialog[open] {
+  animation: arrive calc(220ms * var(--m)) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+.dialog[open]::backdrop {
+  animation: fade calc(200ms * var(--m)) linear;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(10px * var(--m))) scale(calc(1 - 0.015 * var(--m)));
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.body {
+  display: grid;
+  gap: 16px;
+  padding: 22px 24px 20px;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.head h2 {
+  margin: 0;
+  font: 600 21px/1.3 var(--sans, system-ui);
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.footNote {
+  margin: 0;
+  color: var(--mut);
+  font-size: 13.5px;
+}
+.footBtns {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}

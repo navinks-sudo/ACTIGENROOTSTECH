@@ -85,4 +85,35 @@ describe('the Studio overview', () => {
   it('is refused for a signed-out visitor', async () => {
     assert.equal((await call(h, null, 'GET', '/api/studio/overview')).status, 401);
   });
+
+  it('counts what each person added and typed, from the records, with their role in Studio words', async () => {
+    const o = studio.overview.out.parse((await call(h, admin, 'GET', '/api/studio/overview')).body);
+    const helen = o.people.find((p) => p.id === admin.id);
+    assert.equal(helen?.filesAdded, 1);
+    assert.equal(helen?.pagesTyped, 1);
+    assert.equal(helen?.roleLabel, 'Admin');
+    assert.equal(o.people.find((p) => p.id === viewer.id)?.filesAdded, 0);
+  });
+
+  it('gives one batch with its real files, and refuses a batch of another space or one that is not there', async () => {
+    const running = h.app.db.one<{ id: string }>("SELECT id FROM jobs WHERE space_id=? AND status='running'", space);
+    const r = await call(h, admin, 'GET', `/api/studio/batches/${running?.id ?? ''}`);
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const d = studio.batch.out.parse(r.body);
+    assert.equal(d.batch.status, 'running');
+    assert.equal(d.files.length, 1);
+    assert.equal(d.files[0]?.draftPages, 1);
+    assert.equal(d.project?.name, 'Deeds');
+    assert.equal(d.hidden, 0);
+    assert.equal((await call(h, admin, 'GET', '/api/studio/batches/not-a-batch')).status, 404);
+    const stranger = await person(h, newSpace(h), 'Admin', 'Zed');
+    assert.equal((await call(h, stranger, 'GET', `/api/studio/batches/${running?.id ?? ''}`)).status, 404);
+  });
+
+  it('counts a file the viewer may not see as hidden, not as a file', async () => {
+    const running = h.app.db.one<{ id: string }>("SELECT id FROM jobs WHERE space_id=? AND status='running'", space);
+    const d = studio.batch.out.parse((await call(h, viewer, 'GET', `/api/studio/batches/${running?.id ?? ''}`)).body);
+    assert.equal(d.files.length, 0);
+    assert.equal(d.hidden, 1);
+  });
 });

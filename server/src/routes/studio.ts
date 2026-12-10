@@ -1,4 +1,5 @@
-import { studio, type StudioBatch, type StudioProject } from '../../../shared/contract/studio.ts';
+import { studio, type StudioBatch, type StudioBatchFile, type StudioPerson, type StudioProject } from '../../../shared/contract/studio.ts';
+import { HttpError } from '../http.ts';
 import type { Routes } from '../router.ts';
 import { fileVisible } from './features.ts';
 
@@ -94,6 +95,18 @@ export function studioRoutes(r: Routes): void {
       });
     }
 
+    const typed = new Map<string, number>();
+    for (const t of app.db.all<{ file_id: string; by: string }>('SELECT file_id,by FROM transcripts WHERE space_id=?', space))
+      if (seen.has(t.file_id)) typed.set(t.by, (typed.get(t.by) ?? 0) + 1);
+    const added = new Map<string, number>();
+    for (const f of files) added.set(f.uploaded_by, (added.get(f.uploaded_by) ?? 0) + 1);
+    const people: StudioPerson[] = app.db
+      .all<{ id: string; name: string; label: string }>(
+        "SELECT u.id,u.name,r.label_studio AS label FROM users u JOIN roles r ON r.key=u.role WHERE u.space_id=? AND u.status='active' ORDER BY r.rank,u.name",
+        space,
+      )
+      .map((u) => ({ id: u.id, name: u.name, roleLabel: u.label, filesAdded: added.get(u.id) ?? 0, pagesTyped: typed.get(u.id) ?? 0 }));
+
     const jobs = app.db.all<{
       id: string;
       feature_no: number;
@@ -111,7 +124,7 @@ export function studioRoutes(r: Routes): void {
       id: j.id,
       featureNo: j.feature_no,
       featureName: j.name,
-      status: j.status === 'not_connected' || j.status === 'queued' || j.status === 'running' || j.status === 'done' ? j.status : 'failed',
+      status: batchStatus(j.status),
       files: filesIn(j.file_ids),
       message: j.message,
       created: j.created,
@@ -123,6 +136,7 @@ export function studioRoutes(r: Routes): void {
     const edges = Array.from({ length: DAYS }, (_x, i) => today + (i - DAYS + 2) * DAY); // end of each of the last eight days
     return {
       projects,
+      people,
       unsorted: files.filter((f) => f.collection_id === null).length,
       totals: {
         files: files.length,
@@ -145,7 +159,85 @@ export function studioRoutes(r: Routes): void {
       ].slice(0, 12),
     };
   });
+
+  // One batch with its files, so the batch pages can show real files and the real state of their pages.
+  r.add(studio.batch, { guard: { feature: 156, action: 'view' } }, async (c) => {
+    const { app } = c;
+    const j = app.db.one<{
+      id: string;
+      feature_no: number;
+      name: string;
+      status: string;
+      file_ids: string;
+      message: string;
+      created: string;
+      finished: string | null;
+    }>(
+      'SELECT j.id,j.feature_no,f.name,j.status,j.file_ids,j.message,j.created,j.finished FROM jobs j JOIN features f ON f.no=j.feature_no WHERE j.id=? AND j.space_id=?',
+      c.params.id ?? '',
+      c.spaceId,
+    );
+    if (!j) throw new HttpError(404, 'That batch is not here.', 'not_found');
+    let ids: string[] = [];
+    try {
+      const v: unknown = JSON.parse(j.file_ids);
+      if (Array.isArray(v)) ids = v.filter((x): x is string => typeof x === 'string');
+    } catch {
+      // a broken list counts as no files
+    }
+    const files: StudioBatchFile[] = [];
+    const homes = new Set<string | null>();
+    for (const id of ids) {
+      const f = app.db.one<{
+        id: string;
+        name: string;
+        kind: string;
+        mime: string;
+        pages: number;
+        collection_id: string | null;
+        living: string;
+      }>("SELECT id,name,kind,mime,pages,collection_id,living FROM files WHERE id=? AND space_id=? AND status='active'", id, c.spaceId);
+      if (!f || !fileVisible(app, c.actor, f)) continue;
+      const n = app.db.one<{ checked: number; draft: number }>(
+        "SELECT COALESCE(SUM(state='checked'),0) AS checked, COALESCE(SUM(state<>'checked'),0) AS draft FROM transcripts WHERE file_id=?",
+        id,
+      );
+      homes.add(f.collection_id);
+      files.push({
+        id: f.id,
+        name: f.name,
+        kind: isKind(f.kind) ? f.kind : 'paper',
+        mime: f.mime,
+        pages: f.pages,
+        checkedPages: n?.checked ?? 0,
+        draftPages: n?.draft ?? 0,
+      });
+    }
+    const home = homes.size === 1 ? [...homes][0] : null;
+    const col = home
+      ? app.db.one<{ id: string; name: string }>('SELECT id,name FROM collections WHERE id=? AND space_id=?', home, c.spaceId)
+      : undefined;
+    return {
+      batch: {
+        id: j.id,
+        featureNo: j.feature_no,
+        featureName: j.name,
+        status: batchStatus(j.status),
+        files: ids.length,
+        message: j.message,
+        created: j.created,
+        finished: j.finished,
+      },
+      project: col ?? null,
+      files,
+      hidden: ids.length - files.length,
+    };
+  });
 }
+
+/** A job's stored status as the Studio words it; anything unknown counts as failed. */
+const batchStatus = (s: string): StudioBatch['status'] =>
+  s === 'not_connected' || s === 'queued' || s === 'running' || s === 'done' ? s : 'failed';
 
 /** How many files a job holds: the column is a JSON list, and a broken one counts as none. */
 function filesIn(raw: string): number {

@@ -36,8 +36,8 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       at: ['/studio/projects', '/studio/batches', '/studio/collections'],
       show: open(level(156)),
     },
-    // Add files uses the upload page that already works; Reports and Faces and people join the rail when their pages are built.
-    { id: 'intake', label: 'Add files', icon: 'upload', to: '/app/tools/1', at: [], show: open(level(1)) },
+    // Add and capture: the way-in list, which has the button for the upload page that already works.
+    { id: 'intake', label: 'Add files', icon: 'upload', to: '/studio/intake', at: ['/studio/intake'], show: open(level(1)) },
     {
       id: 'files',
       label: 'Files and tools',
@@ -47,6 +47,8 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       show: open(level(16)),
     },
     { id: 'review', label: 'Review queue', icon: 'flag', to: '/studio/review', at: ['/studio/review'], show: open(level(153)) },
+    { id: 'reports', label: 'Reports', icon: 'bars', to: '/studio/reports', at: ['/studio/reports'], show: open(level(156)) },
+    { id: 'people', label: 'People and faces', icon: 'face', to: '/studio/people', at: ['/studio/people'], show: open(level(76)) },
     {
       id: 'workflows',
       label: 'Workflows',
@@ -54,6 +56,14 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       to: '/studio/workflows',
       at: ['/studio/workflows'],
       show: me.platform['approvals.configure'] !== undefined && open(me.platform['approvals.configure']),
+    },
+    {
+      id: 'connections',
+      label: 'Connections',
+      icon: 'link',
+      to: '/studio/connections',
+      at: ['/studio/connections'],
+      show: me.platform['roles.manage'] !== undefined && open(me.platform['roles.manage']),
     },
     {
       id: 'admin',

@@ -22,6 +22,8 @@
   color: var(--mut);
 }
 .actions {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -165,4 +167,11 @@
   background: var(--surf);
   color: var(--ink);
   font: inherit;
+}
+
+/* a row of tabs wider than the phone scrolls inside its own box */
+.tabsScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }

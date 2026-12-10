@@ -14,6 +14,7 @@ export { Chip, type ChipProps, type ChipTone } from './Chip.tsx';
 export { Collection, type CollectionProps, type Column, type Selection } from './Collection.tsx';
 export { CollectionCard, CollectionThumb, type CollectionCardProps, type CollectionThumbProps } from './CollectionParts.tsx';
 export { VIEWS, parseView, type View } from './collection.ts';
+export { Dialog, type DialogProps } from './Dialog.tsx';
 export { ErrorBoundary } from './ErrorBoundary.tsx';
 export { Icon, type IconMotion, type IconName, type IconProps } from './Icon.tsx';
 export { Tabs, type TabItem, type TabsProps } from './Tabs.tsx';

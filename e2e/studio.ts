@@ -34,6 +34,8 @@ const WHO = {
   Viewer: 'tom.whitfield@harbourlane.example.test',
 } as const;
 
+/** The batch that addTestRows makes first: running, over the first four files. */
+const BATCH = '00000000-0000-4000-8000-0000000000a1';
 let failed = 0;
 let total = 0;
 const check = (name: string, ok: boolean, detail = ''): void => {
@@ -69,6 +71,8 @@ const CONTRAST = `(() => {
   const rgba = (css) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = css; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const over = (top, bottom) => top[3] >= 1 ? top : [top[0] * top[3] + bottom[0] * (1 - top[3]), top[1] * top[3] + bottom[1] * (1 - top[3]), top[2] * top[3] + bottom[2] * (1 - top[3]), 1];
+  // text over a picture or a gradient (a thumbnail caption) has no single backdrop colour to measure, so it is left out
+  const pictured = (el) => { for (let e = el; e; e = e.parentElement) { if (getComputedStyle(e).backgroundImage !== 'none') return true; if (rgba(getComputedStyle(e).backgroundColor)[3] >= 1) return false; } return false; };
   const backdrop = (el) => { const stack = []; for (let e = el; e; e = e.parentElement) { const c = rgba(getComputedStyle(e).backgroundColor); if (c[3] > 0) { stack.push(c); if (c[3] >= 1) break; } } let bg = [255, 255, 255, 1]; for (const c of stack.reverse()) bg = over(c, bg); return bg; };
   const bad = []; let checked = 0;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -80,7 +84,7 @@ const CONTRAST = `(() => {
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'none' || (el.offsetParent === null && st.position !== 'fixed')) continue;
     if (st.clipPath !== 'none' && st.position === 'absolute') continue;
-    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || pictured(el)) continue;
     const bg = backdrop(el); const fg = over(rgba(st.color), bg);
     const a = lum(fg) + 0.05, b = lum(bg) + 0.05; const ratio = Math.max(a, b) / Math.min(a, b);
     const px = parseFloat(st.fontSize); const large = px >= 24 || (px >= 18.66 && parseInt(st.fontWeight, 10) >= 700);
@@ -149,6 +153,13 @@ function addTestRows(): void {
   files.forEach((f, i) =>
     page.run(f, 1, space, 'Sample page text written for this test run.', i % 2 === 0 ? 'checked' : 'draft', helen, at),
   );
+  // three made-up people so the People page has rows to show (the sample organisation has none of its own)
+  const person = db.prepare(
+    'INSERT INTO people(id,space_id,name,born,died,deceased,minor,notes,sample,created) VALUES(?,?,?,?,?,?,?,?,1,?)',
+  );
+  person.run('00000000-0000-4000-8000-0000000000b1', space, 'Edith Marlow', '1881', '1949', 1, 0, '', at);
+  person.run('00000000-0000-4000-8000-0000000000b2', space, 'Arthur Marlow', '1879', '1951', 1, 0, '', at);
+  person.run('00000000-0000-4000-8000-0000000000b3', space, 'Ruth Marlow', '1920', '', 0, 0, '', at);
   db.close();
 }
 
@@ -225,7 +236,7 @@ try {
     const landed = await b.eval<string>('location.pathname');
     check(`${role} lands in the Studio`, landed === '/studio/projects', landed);
     for (const c of cases.filter((x) => x.roles.includes(role))) {
-      const path = c.path.replace('{project}', ids.project).replace('{file}', ids.file);
+      const path = c.path.replace('{project}', ids.project).replace('{file}', ids.file).replace('{batch}', BATCH);
       const label = `${c.board} ${c.path} as ${role}`;
       const says = c.deniedFor?.includes(role) === true || (c.feature !== undefined && hidden.has(`${c.feature}:${role}`));
       b.seen.console.length = 0;

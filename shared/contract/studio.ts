@@ -34,8 +34,21 @@ export const StudioBatch = z.object({
 });
 export type StudioBatch = z.infer<typeof StudioBatch>;
 
+/** One person of the workspace and what they have done, counted from the records. */
+export const StudioPerson = z.object({
+  id: Id,
+  name: z.string(),
+  roleLabel: z.string(),
+  /** Files this person added that the viewer may see. */
+  filesAdded: z.number().int(),
+  /** Pages this person last typed or saved. */
+  pagesTyped: z.number().int(),
+});
+export type StudioPerson = z.infer<typeof StudioPerson>;
+
 export const StudioOverview = z.object({
   projects: z.array(StudioProject),
+  people: z.array(StudioPerson),
   /** Files that are not in any project. */
   unsorted: z.number().int(),
   totals: z.object({
@@ -56,6 +69,30 @@ export const StudioOverview = z.object({
 });
 export type StudioOverview = z.infer<typeof StudioOverview>;
 
+/** One file of a batch, with how far a person has checked its pages. */
+export const StudioBatchFile = z.object({
+  id: Id,
+  name: z.string(),
+  kind: z.enum(['paper', 'photo', 'tape', 'film', 'text']),
+  mime: z.string(),
+  pages: z.number().int(),
+  checkedPages: z.number().int(),
+  draftPages: z.number().int(),
+});
+export type StudioBatchFile = z.infer<typeof StudioBatchFile>;
+
+/** A batch with the files it holds that this person may see. */
+export const StudioBatchDetail = z.object({
+  batch: StudioBatch,
+  /** The project all its files belong to, when they all belong to one. */
+  project: z.object({ id: Id, name: z.string() }).nullable(),
+  files: z.array(StudioBatchFile),
+  /** Files in the batch this person may not see. */
+  hidden: z.number().int(),
+});
+export type StudioBatchDetail = z.infer<typeof StudioBatchDetail>;
+
 export const studio = {
   overview: ep('GET', '/api/studio/overview', Empty, StudioOverview),
+  batch: ep('GET', '/api/studio/batches/:id', Empty, StudioBatchDetail),
 };

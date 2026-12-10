@@ -278,12 +278,16 @@
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
     border-right: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
   .pillBox {
     position: static;
     flex-direction: row;
     justify-content: space-around;
     gap: 2px;
+    min-width: max-content;
   }
   .tip {
     display: none;

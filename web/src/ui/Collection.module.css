@@ -233,6 +233,7 @@
 
 /* the table */
 .tableWrap {
+  position: relative; /* keeps the hidden "Open" label inside the scroll box, so a wide table never widens the page */
   overflow: clip;
   border: 1px solid var(--line);
   border-radius: var(--r2);

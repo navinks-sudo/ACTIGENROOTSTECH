@@ -21,6 +21,11 @@ const project = lazy(() => import('./projects/ProjectPage.tsx').then((m) => ({ d
 const compare = lazy(() => import('./projects/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const review = lazy(() => import('./review/ReviewPage.tsx').then((m) => ({ default: m.ReviewPage })));
 const workflows = lazy(() => import('./workflows/WorkflowsPage.tsx').then((m) => ({ default: m.WorkflowsPage })));
+const people = lazy(() => import('./people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
+const reports = lazy(() => import('./reports/ReportsPage.tsx').then((m) => ({ default: m.ReportsPage })));
+const batchFiles = lazy(() => import('./files/BatchFilesPage.tsx').then((m) => ({ default: m.BatchFilesPage })));
+const connections = lazy(() => import('./connections/ConnectionsPage.tsx').then((m) => ({ default: m.ConnectionsPage })));
+const intake = lazy(() => import('./intake/IntakePage.tsx').then((m) => ({ default: m.IntakePage })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -28,6 +33,12 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/projects', board: 'S5-01', Page: projects },
   { pattern: '/studio/projects/:id', board: 'S5-02', Page: project },
   { pattern: '/studio/projects/:id/compare', board: 'S5-02', Page: compare },
+  { pattern: '/studio/projects/:id/:tab', board: 'S5-02', Page: project },
+  { pattern: '/studio/people', board: 'S5-13', Page: people },
+  { pattern: '/studio/reports', board: 'S5-14', Page: reports },
+  { pattern: '/studio/batches/:id/files', board: 'S5-07', Page: batchFiles },
+  { pattern: '/studio/connections', board: 'S5-27', Page: connections },
+  { pattern: '/studio/intake', board: 'S5-32', Page: intake },
   { pattern: '/studio/review', board: 'S5-10', Page: review },
   { pattern: '/studio/workflows', board: 'S5-11', Page: workflows },
   { pattern: '/studio/files/:id/read', board: 'S5-08', Page: reading },

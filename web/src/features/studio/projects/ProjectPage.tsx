@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { Out } from '../../../../../shared/api.ts';
 import { library } from '../../../../../shared/contract/library.ts';
 import { studio } from '../../../../../shared/contract/studio.ts';
@@ -10,7 +10,9 @@ import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { EnginesPanel } from '../../engines/EnginesPanel.tsx';
-import { useCrumb } from '../context.tsx';
+import { ExportsPanel } from '../exports/ExportsPanel.tsx';
+import { MembersPanel } from './MembersPanel.tsx';
+import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
@@ -20,6 +22,7 @@ import type { StudioParams } from '../routes.ts';
 import { kindWords } from './derive.ts';
 
 type File = Out<typeof library.files>['files'][number];
+const TABS = ['overview', 'config', 'members', 'exports'];
 const picture = (f: File): string | null => (f.mime.startsWith('image/') ? `/api/files/${f.id}/content?inline=1` : null);
 
 /** S5-02: one project. Its files and how far they are checked, and the settings for how its pages are read (engines). */
@@ -28,10 +31,14 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
   const overview = useResource(() => call(studio.overview), `studio-project-${id}`);
   const files = useResource(() => call(library.files, { collection: id, limit: 100, offset: 0 }), `studio-project-files-${id}`);
   const me = useMe();
-  const [tab, setTab] = useState('overview');
+  const { level } = useStudio();
+  // the address says which tab is open, so Back and Forward and a link to a tab all work
+  const tab = TABS.includes(params.tab ?? '') ? (params.tab ?? 'overview') : 'overview';
+  const pick = (next: string): void => navigate(next === 'overview' ? `/studio/projects/${id}` : `/studio/projects/${id}/${next}`, true);
   const project = overview.data?.projects.find((p) => p.id === id);
   useCrumb(project?.name ?? 'Project');
   const mayCompare = me.platform['engines.compare.choose'] !== undefined && me.platform['engines.compare.choose'] !== 'Hidden';
+  const shown = tab === 'config' && !mayCompare ? 'overview' : tab;
   return (
     <div className={kit.page}>
       <Status q={overview} rows={4}>
@@ -81,16 +88,27 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                 title={p.name}
                 sub={`${p.files} ${p.files === 1 ? 'file' : 'files'}, ${p.pages} ${p.pages === 1 ? 'page' : 'pages'}`}
                 actions={
-                  <Tabs
-                    label="Project"
-                    idBase="project"
-                    value={tab}
-                    onChange={setTab}
-                    items={[{ id: 'overview', label: 'Overview' }, ...(mayCompare ? [{ id: 'config', label: 'Configuration' }] : [])]}
-                  />
+                  <div className={kit.tabsScroll}>
+                    <Tabs
+                      label="Project"
+                      idBase="project"
+                      value={shown}
+                      onChange={pick}
+                      items={[
+                        { id: 'overview', label: 'Overview' },
+                        ...(mayCompare ? [{ id: 'config', label: 'Configuration' }] : []),
+                        { id: 'members', label: 'Members' },
+                        ...(level(151) !== 'Hidden' || level(144) !== 'Hidden' ? [{ id: 'exports', label: 'Exports' }] : []),
+                      ]}
+                    />
+                  </div>
                 }
               />
-              {tab === 'config' && mayCompare ? (
+              {shown === 'members' ? (
+                <MembersPanel projectId={id} projectName={p.name} people={o.people} />
+              ) : shown === 'exports' ? (
+                <ExportsPanel name={p.name} />
+              ) : shown === 'config' ? (
                 <Panel title="Configuration" aside={<Chip>Settings for this project</Chip>}>
                   <EnginesPanel collectionId={id} pages={p.pages} compareHref={`/studio/projects/${id}/compare`} />
                 </Panel>
