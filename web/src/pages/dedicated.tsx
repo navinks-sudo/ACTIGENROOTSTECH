@@ -15,6 +15,7 @@ import {
 import { BrowseBody, ExportBody, HistoryBody, ItemsBody, OriginalBody, QueueBody, SpaceBody } from './library.tsx';
 import { ShareBody } from './share.tsx';
 import { UploadPanel } from './upload.tsx';
+import { ScanCoach } from '../features/tools/ScanCoach.tsx';
 import { Banner, Card } from '../ui.tsx';
 import { Link, useRoute } from '../router.tsx';
 
@@ -22,6 +23,8 @@ import { Link, useRoute } from '../router.tsx';
 export default function Dedicated({ d }: { d: FeatureDetail }): ReactNode {
   const { query } = useRoute();
   switch (d.feature.component) {
+    case 'scancoach':
+      return <ScanCoach />;
     case 'upload':
       return (
         <Card>

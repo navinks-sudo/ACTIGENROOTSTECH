@@ -1,6 +1,6 @@
 // One feature's page (S11-001 to S11-161, at /app/tools/<n>) for a person with a family account. The parts every page has are typed components made
 // from the feature ledger and the role matrix (Parts.tsx). The Task card and the example cards are data: they are read from the feature's board into
-// typed parts (task/parse.ts) and drawn by task/TaskView.tsx. No feature has a component of its own: SPECIAL_CARDS lists the ones that would need it.
+// typed parts (task/parse.ts) and drawn by task/TaskView.tsx. SPECIAL_CARDS lists the features whose Task card is a component of its own.
 import { Fragment, useMemo, type ReactNode } from 'react';
 import { boards, type Board } from '../../../../shared/contract/boards.ts';
 import { features, type FeatureDetail, type Result } from '../../../../shared/contract/features.ts';
@@ -12,13 +12,14 @@ import { useMe } from '../../session.tsx';
 import { PageHead, StateView, useData } from '../../ui.tsx';
 import { SampleResult, sampleFor } from '../samples/index.ts';
 import { ResultsCard } from './Results.tsx';
+import { ScanCoach } from './ScanCoach.tsx';
 import { BuildNote, Header, IfWrong, Key, Recorded, ViewingAs, WhoCanDo } from './Parts.tsx';
 import { compareWith, isRoleKey, readBoard, withLevel, type CardLetter } from './model.ts';
 import { TaskView } from './task/TaskView.tsx';
 import styles from './Tool.module.css';
 
-/** Feature numbers whose Task card needs a component of its own. None today: every card is drawn from its board. */
-export const SPECIAL_CARDS: readonly number[] = [];
+/** Feature numbers whose Task card is a component of its own instead of the board's drawing: 2, the phone scan coach (it uses the camera). */
+export const SPECIAL_CARDS: readonly number[] = [2];
 
 export function ToolPage({ n, fallback }: { n: number; fallback?: ReactNode }): ReactNode {
   const detail = useData(() => call(features.detail, {}, { n }), `tool-${n}`);
@@ -59,6 +60,7 @@ function Page({ d, board, n, results }: { d: FeatureDetail; board: Board; n: num
       const [head, said, note] = d.wrong;
       if (head !== undefined && said !== undefined && note !== undefined) return <IfWrong key={letter} lines={[head, said, note]} />;
     }
+    if (letter === 'M' && n === 2) return <ScanCoach key={letter} />;
     const el = b.cards[letter];
     if (!el) return null;
     const view = <TaskView key={letter} nodes={[withLevel(el, d.cells)]} />;

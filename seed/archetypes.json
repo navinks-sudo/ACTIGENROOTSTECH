@@ -51,7 +51,25 @@
     },
     {
       "nos": [
-        2,
+        2
+      ],
+      "archetype": "device",
+      "component": "scancoach",
+      "ai": false,
+      "status": "built",
+      "note": "The camera, or a chosen picture, is checked in the browser a few times a second for light, glare, sharpness, tilt and the page edge, with advice in plain words. Take it adds the picture like any upload.",
+      "endpoints": [
+        "GET /api/features/:n",
+        "POST /api/features/:n/upload"
+      ],
+      "tests": [
+        "web/test/quality.test.ts",
+        "server/test/scan.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
         11
       ],
       "archetype": "device",

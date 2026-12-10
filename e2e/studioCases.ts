@@ -336,7 +336,7 @@ export const STUDIO_CASES: StudioCase[] = [
     check: async (b, role, report) => {
       const text = await b.text();
       if (/not open to you/.test(text)) return;
-      report('says plainly what is sample or not connected', /(All numbers are samples|Auto-tune: not connected)/.test(text));
+      report('says plainly what is sample or not connected', /(Tool numbers are samples|Auto-tune: not connected)/.test(text));
       report(
         'lists the restoration tools with their state',
         /Stain and yellowing removal/.test(text) && /(Ready|Preview|Later)/.test(text),

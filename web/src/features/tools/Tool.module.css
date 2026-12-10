@@ -233,3 +233,18 @@
     min-width: 0;
   }
 }
+.coachView {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  background: var(--surf2);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.coachList {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}

@@ -31,6 +31,7 @@ import {
 const Dedicated = lazy(() => import('./dedicated.tsx'));
 const DEDICATED = new Set([
   'upload',
+  'scancoach',
   'people',
   'spellings',
   'links',

@@ -20,6 +20,7 @@ import { NotConnected } from '../kit/NotConnected.tsx';
 import { Status } from '../kit/Status.tsx';
 import type { StudioParams } from '../routes.ts';
 import { newStep, newStepId } from '../workflows/steps.ts';
+import { BrowserCheck } from './BrowserCheck.tsx';
 import { AUTOTUNE, RESTORE_TOOLS, SAMPLE_TOOL } from './data.ts';
 import kit from '../kit/kit.module.css';
 import styles from './measure.module.css';
@@ -45,6 +46,7 @@ export function ScorePage({ params }: { params: StudioParams }): ReactNode {
 
 function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode {
   const me = useMe();
+  const { level } = useStudio();
   const sample = me.sample;
   useCrumb(file.name);
   const sibs = useSiblings(file.collectionId, file.id);
@@ -142,7 +144,7 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
           <p>Every tool is a step in the workflow. Each one records its settings and a before and after score.</p>
         </div>
         <div className={styles.headEnd}>
-          {sample ? <Chip tone="amber">All numbers are samples</Chip> : null}
+          {sample ? <Chip tone="amber">Tool numbers are samples</Chip> : null}
           <Button
             variant="ghost"
             size="sm"
@@ -222,8 +224,9 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
           </div>
         </section>
         <div className={styles.cards}>
+          {picture ? <BrowserCheck file={file} src={picture} mayKeep={level(1) === 'Full' || level(1) === 'Limited'} /> : null}
           <section className={styles.card} aria-label="Run summary">
-            <h2>Run summary</h2>
+            <h2>{sample ? 'Run summary (sample)' : 'Run summary'}</h2>
             <div className={styles.big}>
               <div>
                 <b>{sample ? '0.61 to 0.86' : 'not measured'}</b>
