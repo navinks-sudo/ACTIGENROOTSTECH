@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { MotionPreference, usePrefersReducedMotion } from '../../motion/preference.tsx';
 import { ToggleButton } from '../../ui/Button.tsx';
+import { CollectionSection } from './CollectionSection.tsx';
 import { ButtonsSection } from './ButtonsSection.tsx';
 import { ChartsSection } from './ChartsSection.tsx';
 import { MediaSection } from './MediaSection.tsx';
@@ -12,6 +13,7 @@ const NAV = [
   ['buttons', 'Buttons and icons'],
   ['surfaces', 'Cards, chips, tabs'],
   ['charts', 'Numbers and charts'],
+  ['views', 'Grid, thumbnails, table'],
   ['motion', 'Motion'],
   ['media', 'Pictures, sound, tree'],
 ] as const;
@@ -46,6 +48,7 @@ export function DevKitPage(): ReactNode {
         <ButtonsSection />
         <SurfacesSection />
         <ChartsSection />
+        <CollectionSection />
         <MotionSection />
         <MediaSection />
       </main>

@@ -11,9 +11,14 @@ export {
 } from './Button.tsx';
 export { Card, CardLink, type CardProps } from './Card.tsx';
 export { Chip, type ChipProps, type ChipTone } from './Chip.tsx';
+export { Collection, type CollectionProps, type Column, type Selection } from './Collection.tsx';
+export { CollectionCard, CollectionThumb, type CollectionCardProps, type CollectionThumbProps } from './CollectionParts.tsx';
+export { VIEWS, parseView, type View } from './collection.ts';
 export { ErrorBoundary } from './ErrorBoundary.tsx';
 export { Icon, type IconMotion, type IconName, type IconProps } from './Icon.tsx';
 export { Tabs, type TabItem, type TabsProps } from './Tabs.tsx';
+export { useViewChoice } from './useViewChoice.ts';
+export { ViewSwitch, type ViewSwitchProps } from './ViewSwitch.tsx';
 export { VisuallyHidden } from './VisuallyHidden.tsx';
 export { cssVars } from './cssVars.ts';
 export { cx } from './cx.ts';
