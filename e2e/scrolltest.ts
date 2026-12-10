@@ -85,7 +85,7 @@ await scenario({ name: `scroll-${W}x${H}`, port, email }, async (t) => {
   }
   // The left menu is its own scroll area: it must scroll with the wheel, and its last link must end up fully visible, not under the trial box.
   await page.goto(`${t.base}${me.nav[0]?.to ?? '/app/home'}`);
-  await page.until("document.querySelector('nav.side')", 'the sidebar', 12000);
+  await page.until("document.querySelector('nav')", 'the menu', 12000);
   await wait(900);
   const SIDE = `(() => {
     const s = document.querySelector('nav.side');

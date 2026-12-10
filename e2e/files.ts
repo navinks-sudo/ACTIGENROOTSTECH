@@ -41,9 +41,9 @@ await scenario({ name: 'files', port: 8101, email: 'maeve.walsh@walsh.example.te
   await t.open('/app/photos?view=table', 1440, 900, READY);
   check('Photos: the table lists every photo', (await page.eval<number>('document.querySelectorAll("tbody tr").length')) === 48);
   await page.click('Name');
-  const first = await t.text('tbody tr td:nth-child(1)');
+  const first = await t.text('tbody tr td:not([class*=tick])');
   await page.click('Name');
-  const last = await t.text('tbody tr td:nth-child(1)');
+  const last = await t.text('tbody tr td:not([class*=tick])');
   check('Photos: Name sorts both ways', first !== last && first.length > 0, `${first} / ${last}`);
   await t.shot('S4-09-table-1440.png');
   const word = first.trim();

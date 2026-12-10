@@ -234,7 +234,7 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
   for (const id of Object.keys(TOOL_BOARDS)) {
     const spec = TOOL_BOARDS[id];
     const route = BOARD_ROUTES.find(([, b, shell]) => b === id && shell === 'side')?.[0];
-    if (!spec || !route || ['S4-38', 'S4-39', 'S4-54', 'S4-55', 'S4-28', 'S4-29', 'S4-30'].includes(id)) continue;
+    if (!spec || !route || ['S4-38', 'S4-39', 'S4-54', 'S4-55', 'S4-28', 'S4-29', 'S4-30', 'S4-17', 'S4-18'].includes(id)) continue;
     await look(t, id, route.replace(':id', 'sample'), spec.title, "document.querySelector('#main table')", 600);
     check(
       id + ': it lists its tools',

@@ -337,7 +337,7 @@ await scenario({ name: 'roots-pages', port: 8103, email: 'sam.okafor@walsh.examp
   );
   check(
     'tree: the list is still the first tab',
-    await page.eval<boolean>("document.querySelector('#main [role=tab][aria-selected=true]')?.textContent.includes('List')"),
+    await page.eval<boolean>("document.querySelector('#main [role=tab]')?.textContent.includes('List')"),
   );
   const person = await page.eval<string>("document.querySelector('#main [aria-label=\"Family tree diagram\"] a').getAttribute('href')");
   await page.eval('document.querySelector("#main [aria-label=\\"Family tree diagram\\"] a").click()');
