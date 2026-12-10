@@ -111,7 +111,7 @@ describe('the record screens', () => {
   });
   it('every tab that needs a reading engine says what it would show', () => {
     for (const v of ['paper', 'photo', 'tape', 'film'] as const)
-      for (const t of TABS[v]) if (t.id !== 'words') assert.ok(FOUND[v][t.id], `${v}/${t.id}`);
+      for (const t of TABS[v]) if (t.id !== 'words' && t.id !== 'scenes') assert.ok(FOUND[v][t.id], `${v}/${t.id}`);
     assert.deepEqual(
       TABS.paper.map((t) => t.label),
       ['Words', 'Facts', 'How it was read', 'Restore', 'Explain'],

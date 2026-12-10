@@ -435,7 +435,7 @@ await scenario({ name: 'record', port: 8130, email: 'maeve.walsh@walsh.example.t
   // ---- The other kinds in the sample space: a tape, a film and a photo
   const kinds: [string, string, string, string[], string][] = [
     ['Aunt Peg', 'audio', 'Sound lab', ['Transcript', 'Sound lab', 'Insights', 'Share and keep'], 'tape'],
-    ['Home movie: the party', 'img', 'Understand', ['Notes', 'Restore', 'Understand', 'Living portraits'], 'film'],
+    ['Home movie: the party', 'img', 'Understand', ['Notes', 'Key scenes', 'Restore', 'Understand', 'Living portraits'], 'film'],
     ['Wedding day', 'img', 'Who’s here', ['Notes', 'Who’s here', 'Date and clues', 'Repair', 'People insights', 'Linked records'], 'photo'],
   ];
   for (const [name, el, tabName, want, kind] of kinds) {

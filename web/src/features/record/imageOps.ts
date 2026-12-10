@@ -130,3 +130,34 @@ export function fitWithin(w: number, h: number, max: number): { width: number; h
   const k = Math.min(1, max / Math.max(w, h, 1));
   return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) };
 }
+
+/** The picture turned left to right, like a mirror. */
+export function flipAcross(p: Pixels): Uint8ClampedArray<ArrayBuffer> {
+  const out = new Uint8ClampedArray(p.data.length);
+  for (let y = 0; y < p.height; y++)
+    for (let x = 0; x < p.width; x++) {
+      const from = (y * p.width + x) * 4;
+      out.set(p.data.subarray(from, from + 4), (y * p.width + (p.width - 1 - x)) * 4);
+    }
+  return out;
+}
+
+/**
+ * Less yellow and a little brighter. Each colour is scaled so the three averages meet (the paper and the faces stop leaning yellow), then the whole picture is lifted when it is dark.
+ * shortcut: one rule for the whole picture; a photo with a big patch of one colour (a red dress) can be pulled the wrong way.
+ */
+export function lighten(p: Pixels): Uint8ClampedArray<ArrayBuffer> {
+  const sum = [0, 0, 0];
+  const n = p.width * p.height;
+  for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) sum[c] = (sum[c] ?? 0) + (p.data[i * 4 + c] ?? 0);
+  const mean = sum.map((v) => Math.max(1, v / Math.max(1, n)));
+  const grey = mean.reduce((a, b) => a + b, 0) / 3;
+  const lift = Math.min(1.4, Math.max(1, 128 / grey));
+  const gain = mean.map((m) => Math.min(1.6, Math.max(0.6, grey / m)) * lift);
+  const out = new Uint8ClampedArray(p.data.length);
+  for (let i = 0; i < n; i++) {
+    for (let c = 0; c < 3; c++) out[i * 4 + c] = (p.data[i * 4 + c] ?? 0) * (gain[c] ?? 1);
+    out[i * 4 + 3] = p.data[i * 4 + 3] ?? 255;
+  }
+  return out;
+}

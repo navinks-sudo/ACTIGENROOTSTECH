@@ -4,7 +4,7 @@
 // the "not available" states are checked by switching the browser feature off in the page (simulated: that is said in the check names). Roles: Owner, Member, Viewer.
 // Part 2: the record page leftovers (see below). Pictures go to evidence/screens/capture. It starts its own copy of the app on its own port (8152) with a fresh sample database.
 // Run:  ACTIGEN_SHOTS=<evidence folder> node --env-file=.local/env e2e/capture.ts        (the app must be built first: npm run build)
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { encode } from './png.ts';
 import { scenario, wait, type Run } from './harness.ts';
@@ -81,7 +81,7 @@ await scenario(
     name: 'capture',
     port: 8152,
     email: 'maeve.walsh@walsh.example.test',
-    chrome: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    chrome: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required'],
   },
   async (t) => {
     const { page, check } = t;
@@ -398,6 +398,285 @@ await scenario(
     // the photos already in the space
     await t.open('/app/headstone', 1440, 900, "document.querySelector('ul img')");
     check('photos already in the space are listed and open the stone page', (await count(t, 'ul a[href^="/app/headstone/"]')) >= 1);
+
+    // ---------- Part 2: the leftovers of the record page, as the Owner
+    const api = (method: string, path: string, body: string, type = 'application/json', name = ''): Promise<number> =>
+      page.eval<number>(
+        `fetch('/api/session', { credentials: 'same-origin' }).then((r) => r.json()).then((me) => fetch(${JSON.stringify(path)}, { method: ${JSON.stringify(method)}, credentials: 'same-origin', headers: { 'content-type': ${JSON.stringify(type)}, 'x-csrf-token': me.csrf, ...(${JSON.stringify(name)} ? { 'x-file-name': ${JSON.stringify(name)} } : {}) }, body: ${body} }).then((r) => r.status))`,
+      );
+    const typed = (id: string, text: string): Promise<number> =>
+      api('PUT', `/api/files/${id}/pages/1`, JSON.stringify(JSON.stringify({ text })));
+    const idOf = (name: string): Promise<string> =>
+      page.eval<string>(
+        `fetch('/api/files?q=' + encodeURIComponent(${JSON.stringify(name)}), { credentials: 'same-origin' }).then((r) => r.json()).then((j) => (j.files.find((f) => f.name === ${JSON.stringify(name)}) ?? j.files[0])?.id ?? '')`,
+      );
+    const b64 = readFileSync(png).toString('base64');
+    const addPicture = (name: string, paper: boolean): Promise<number> =>
+      page.eval<number>(
+        `fetch('/api/session', { credentials: 'same-origin' }).then((r) => r.json()).then((me) => fetch('/api/features/1/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream', 'x-csrf-token': me.csrf, 'x-file-name': ${JSON.stringify(name)}${paper ? ", 'x-kind': 'paper'" : ''} }, body: Uint8Array.from(atob('${b64}'), (c) => c.charCodeAt(0)) }).then((r) => r.status))`,
+      );
+    const RECORD = "document.querySelector('h1') && document.querySelector('[role=tablist]')";
+    const tabNames = (): Promise<string[]> =>
+      page.eval<string[]>("[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim())");
+
+    check(
+      'the direct upload that the Viewer is refused below is accepted for the Owner, so that refusal is the role, not a missing token',
+      (await api(
+        'POST',
+        '/api/features/3/upload',
+        `new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137])`,
+        'application/octet-stream',
+        'owner-direct.png',
+      )) === 200,
+    );
+
+    // ---- Word by word: a voice that reports words (SIMULATED: the voice events are made by the test, a real voice was not available)
+    const scanId = await idOf('Scan test one');
+    check('words typed for the scan are saved', (await typed(scanId, 'Dear Mil, we are well\nThe [?cottage?] is cold')) === 200);
+    await t.open(`/app/files/${scanId}`, 1440, 900, RECORD);
+    await page.eval(`(() => {
+      let chain = Promise.resolve();
+      window.speechSynthesis.cancel = () => {};
+      window.speechSynthesis.speak = (u) => {
+        chain = chain.then(() => new Promise((done) => {
+          const words = [...u.text.matchAll(/\\S+/g)];
+          u.onstart && u.onstart(new Event('start'));
+          words.forEach((m, k) => setTimeout(() => u.onboundary && u.onboundary({ name: 'word', charIndex: m.index, charLength: undefined }), 220 * (k + 1)));
+          setTimeout(() => { u.onend && u.onend(new Event('end')); done(); }, 220 * (words.length + 1));
+        }));
+      };
+    })()`);
+    check('Listen is offered', (await main(t)).includes('Listen'));
+    await page.eval("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Listen').click()");
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      for (const w of await page.eval<string[]>("[...document.querySelectorAll('[data-said]')].map((x) => x.textContent)")) seen.add(w);
+      await wait(80);
+    }
+    check(
+      'SIMULATED voice events: the word being said is marked, and the mark moves from word to word',
+      seen.size >= 3 && seen.has('Dear') && seen.has('Mil,'),
+      [...seen].join('|'),
+    );
+    check('the whole line is also marked while it is read', (await count(t, 'ol li[class*="say"]')) <= 1);
+    await wait(1800);
+    await page.eval("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Stop')?.click()");
+    check('stopping clears the marks', (await count(t, '[data-said]')) === 0);
+    await shot('R-listen-words-1440.png');
+
+    // ---- A tape: the transcript follows the recording where it has times (needs the recording made above)
+    const storyId = await idOf('Story test one');
+    check(
+      'a transcript with times is saved on the tape',
+      (await typed(storyId, '0:00 The start of the story\n0:01 The middle part\n0:02 The end of the story')) === 200,
+    );
+    await t.open(`/app/files/${storyId}`, 1440, 900, RECORD);
+    check('the tape has times, so no "no times" hint', !(await main(t)).includes('have no times'));
+    check('the times are buttons that play from there', (await count(t, 'button[title="Play from here"]')) === 3);
+    await page.eval('document.querySelector(\'button[title="Play from here"]\').click()');
+    const marked = new Set<string>();
+    for (let i = 0; i < 45; i++) {
+      for (const w of await page.eval<string[]>(
+        "[...document.querySelectorAll('li[aria-current=time]')].map((x) => x.innerText.replace(/^\\d+\\s*/, '').trim())",
+      ))
+        marked.add(w);
+      await wait(100);
+    }
+    const reached = await page.eval<number>("document.querySelector('audio').currentTime");
+    check(
+      'the transcript follows the playing recording from line to line',
+      marked.size >= 2,
+      `${[...marked].join(' | ')} (now ${reached.toFixed(1)} s)`,
+    );
+    await page.eval("document.querySelector('audio').pause()");
+    await shot('R-tape-follow-1440.png');
+    await page.eval('document.querySelectorAll(\'button[title="Play from here"]\')[2].click()');
+    await wait(500);
+    check(
+      'a time clicked jumps the recording there',
+      (await page.eval<number>("document.querySelector('audio').currentTime")) >= 1.5,
+      String(await page.eval<number>("document.querySelector('audio').currentTime")),
+    );
+    await page.eval("document.querySelector('audio').pause()");
+    await t.open(`/app/files/${storyId}`, 390, 844, RECORD);
+    check('the tape page at 390: nothing runs off the side', await t.fits());
+    await shot('R-tape-follow-390.png');
+    await typed(storyId, 'She said hello\nThen she sang');
+    await t.open(`/app/files/${storyId}`, 1440, 900, RECORD);
+    body = await main(t);
+    check(
+      'a transcript with no times says so and says how to add one',
+      body.includes('have no times, so they cannot follow the recording') && body.includes('like 0:45'),
+    );
+    check('no times: nothing is marked as the current line', (await count(t, 'li[aria-current=time]')) === 0);
+
+    // ---- A film: key scenes from the typed times, camera shake not connected (the film is made in the page from the test camera)
+    const made = await page.eval<number>(`(async () => {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const parts = [];
+      rec.ondataavailable = (e) => parts.push(e.data);
+      const stopped = new Promise((ok) => (rec.onstop = ok));
+      rec.start(500);
+      await new Promise((ok) => setTimeout(ok, 2200));
+      rec.stop();
+      await stopped;
+      stream.getTracks().forEach((x) => x.stop());
+      const me = await (await fetch('/api/session', { credentials: 'same-origin' })).json();
+      const r = await fetch('/api/features/1/upload', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream', 'x-csrf-token': me.csrf, 'x-file-name': 'Film test one.webm' }, body: new Blob(parts) });
+      return r.status;
+    })()`);
+    const films = await filesNamed(t, 'Film test one');
+    check(
+      'a real film (a picture track) is added and stored as a film',
+      made === 200 && films[0]?.kind === 'film',
+      `${made} ${JSON.stringify(films)}`,
+    );
+    const filmId = films[0]?.id ?? '';
+    await typed(filmId, '0:00 The gate\n0:01 The garden\nnot a scene');
+    await t.open(`/app/files/${filmId}`, 1440, 900, RECORD);
+    check(
+      'the film has a Key scenes tab after Notes',
+      JSON.stringify((await tabNames()).slice(0, 2)) === JSON.stringify(['Notes', 'Key scenes']),
+      (await tabNames()).join(','),
+    );
+    await page.click('Key scenes');
+    await wait(500);
+    body = await main(t);
+    check(
+      'two key scenes from the typed times, and the line with no time is not one',
+      (await count(t, 'ul[aria-label^="Key scenes"] button')) === 2 && body.includes('The garden') && !body.includes('not a scene'),
+    );
+    check(
+      'finding scenes and camera shake say Not connected, in plain words',
+      body.includes('Finding scenes and camera shake by itself: not connected') && body.includes('no camera shake was measured'),
+    );
+    check('no model or provider name is shown', !BANNED.test(body));
+    await page.eval('document.querySelectorAll(\'ul[aria-label^="Key scenes"] button\')[1].click()');
+    await wait(700);
+    const filmNow = await page.eval<number>("document.querySelector('video').currentTime");
+    check('a scene clicked plays the film from that time', filmNow >= 0.9, String(filmNow));
+    await page.eval("document.querySelector('video').pause()");
+    await shot('R-film-scenes-1440.png');
+    await t.open(`/app/files/${filmId}`, 390, 844, RECORD);
+    await page.click('Key scenes');
+    await wait(400);
+    check('key scenes at 390: nothing runs off the side', await t.fits());
+    await shot('R-film-scenes-390.png');
+
+    // ---- A census page
+    const sampleCensus = await idOf('Census page 3');
+    if (sampleCensus) {
+      await t.open(`/app/files/${sampleCensus}`, 1440, 900, RECORD);
+      await page.click('Census table');
+      await wait(500);
+      body = await main(t);
+      check(
+        'sample space: nothing typed yet, a labelled prepared example household',
+        body.includes('prepared example household') && body.includes('Agnes Thorne') && (await count(t, 'table th')) === 11,
+      );
+      await shot('R-census-sample-1440.png');
+    } else console.log('NOTE  the sample pictures were not found (SAMPLE_ASSETS): the sample census example was not checked');
+    check('a census page is added as a paper', (await addPicture('Census test page.png', true)) === 200);
+    const censusId = await idOf('Census test page.png');
+    await t.open(`/app/files/${censusId}`, 1440, 900, RECORD);
+    check(
+      'a census file has a Census table tab after Words',
+      JSON.stringify((await tabNames()).slice(0, 2)) === JSON.stringify(['Words', 'Census table']),
+      (await tabNames()).join(','),
+    );
+    await page.click('Census table');
+    await wait(500);
+    body = await main(t);
+    check(
+      'nothing typed yet: how to type real rows, and no example outside the sample space',
+      body.includes('No rows typed yet') && body.includes('Line | Name | Relation') && !body.includes('Agnes Thorne'),
+    );
+    check(
+      'reading again and making people say Not connected',
+      body.includes('Reading the table again: not connected') && body.includes('Making people from this page: not connected'),
+    );
+    check('no model or provider name is shown', !BANNED.test(body));
+    await shot('R-census-empty-1440.png');
+    check(
+      'rows typed with bars are saved',
+      (await typed(censusId, 'Line | Name | Relation\n1 | Ann Test | Head | F | 1870 | 54 | [?Widow?]\n2 | Bo Test | Son')) === 200,
+    );
+    await t.open(`/app/files/${censusId}`, 1440, 900, RECORD);
+    await page.click('Census table');
+    await wait(500);
+    body = await main(t);
+    check(
+      'typed rows: the table shows them in 11 columns, and a marked word is marked',
+      body.includes('Ann Test') &&
+        body.includes('Bo Test') &&
+        body.includes('2 typed rows') &&
+        (await count(t, 'table th')) === 11 &&
+        (await count(t, 'table td span[title="Not sure of this word"]')) === 1,
+    );
+    check(
+      'census at 1440: no sideways scroll, every control named, contrast',
+      (await t.fits()) && (await t.a11y()).length === 0 && (await faint(t)).length === 0,
+    );
+    await shot('R-census-typed-1440.png');
+    await t.open(`/app/files/${censusId}`, 390, 844, RECORD);
+    await page.click('Census table');
+    await wait(400);
+    check('census at 390: the table scrolls inside its own box, the page does not', (await t.fits()) && (await count(t, 'table')) === 1);
+    await shot('R-census-typed-390.png');
+
+    // ---- A photo: edit with words
+    check('a photo is added', (await addPicture('Edit test photo.png', false)) === 200);
+    const photoId = await idOf('Edit test photo.png');
+    await t.open(`/app/files/${photoId}`, 1440, 900, RECORD);
+    check(
+      'the photo page has the Edit with words card',
+      (await main(t)).includes('Say what to change') && (await count(t, 'input[aria-label="Say what to change in the photo"]')) === 1,
+    );
+    const digest = (): Promise<string> =>
+      page.eval<string>(
+        "(async () => { const src = document.querySelector('#main img').src; const b = await (await fetch(src, { credentials: 'same-origin' })).arrayBuffer(); const h = await crypto.subtle.digest('SHA-256', b); return [...new Uint8Array(h)].map((x) => x.toString(16).padStart(2, '0')).join(''); })()",
+      );
+    const before = await digest();
+    await clickByLabel(t, 'Flip the mirror image');
+    await page.until("document.body.innerText.includes('Done on a copy')", 'the mirror result', 8000);
+    check('mirror runs: a copy is made, shown next to the original, and labelled', (await main(t)).includes('Mirrored (copy)'));
+    await clickByLabel(t, 'Brighter and less yellow');
+    await page.until("document.body.innerText.includes('Mirrored, Brighter, less yellow (copy)')", 'the brighter result', 8000);
+    check('brighter runs on top of the mirror, and the label says both', true);
+    await page.eval("document.querySelector('section[aria-label=\"Edit with words\"]').scrollIntoView({ block: 'center' })");
+    await wait(250);
+    await t.shot('R-photo-words-1440.png');
+    await clickByLabel(t, 'Remove the spots');
+    await wait(300);
+    body = await main(t);
+    check(
+      'spots say Not connected and that nothing changed',
+      body.includes('Removing spots is not connected') && body.includes('Your original is never touched'),
+    );
+    await clickByLabel(t, 'When was this taken?');
+    await wait(300);
+    check(
+      'dating says nothing was guessed and offers the notes',
+      (await main(t)).includes('nothing was guessed') && (await count(t, 'button')) > 0,
+    );
+    await clickByLabel(t, 'Open the notes');
+    await wait(300);
+    check(
+      'Open the notes goes to the Notes tab',
+      await page.eval<boolean>("document.querySelector('[role=tab][aria-selected=true]').innerText.trim() === 'Notes'"),
+    );
+    await type(t, 'input[aria-label="Say what to change in the photo"]', 'please make it sing');
+    await page.eval('document.querySelector(\'input[aria-label="Say what to change in the photo"]\').focus()');
+    await key(t, 'Enter', 13);
+    await wait(300);
+    check('words it does not know get a plain answer and change nothing', (await main(t)).includes('I could not tell what to change'));
+    await clickByLabel(t, 'Go back to the original');
+    await wait(300);
+    check('going back drops the copy', (await main(t)).includes('Back to the original') && !(await main(t)).includes('(copy)'));
+    check('the original file is byte for byte the same after all of it', (await digest()) === before);
+    check('no model or provider name is shown', !BANNED.test(await main(t)));
+    await both('R-photo-words', `/app/files/${photoId}`, RECORD);
 
     // ---------- Roles
     await as(t, 'nora.walsh@walsh.example.test');

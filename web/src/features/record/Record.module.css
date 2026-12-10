@@ -525,3 +525,80 @@
     max-width: calc(100vw - 64px);
   }
 }
+.word {
+  border-radius: 3px;
+  background: var(--teal);
+  color: var(--surf);
+}
+.time {
+  margin-right: 8px;
+  padding: 0 6px;
+  border: 1px solid var(--line2);
+  border-radius: 4px;
+  background: var(--surf2);
+  color: var(--teal);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.time:hover,
+.time:focus-visible {
+  background: var(--tealbg);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.table th,
+.table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.table th {
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+.scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.scenes {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scene {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surf2);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.scene[aria-current='time'] {
+  background: var(--tealbg);
+  border-color: var(--teal);
+}
+.cmd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cmd input {
+  flex: 1 1 220px;
+  min-width: 0;
+}

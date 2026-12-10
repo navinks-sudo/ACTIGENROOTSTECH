@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { library, type FileOut } from '../../../../shared/contract/library.ts';
 import { pieces, splitLines, replaceLine, unsureCount } from '../../../../shared/recordText.ts';
 import { call } from '../../api.ts';
@@ -9,7 +9,9 @@ import { cx } from '../../ui/cx.ts';
 import { dateText } from '../files/areas.ts';
 import { SampleStrip } from '../roots/kit.tsx';
 import { POSTCARD } from './sample.ts';
+import { lineAt, lineTime, markWord, type Part } from './leftovers.ts';
 import { KIND_WORDS, type PageRow, type Variant } from './model.ts';
+import type { Spoken } from './useListen.ts';
 import s from './Record.module.css';
 
 export interface WordsProps {
@@ -23,10 +25,28 @@ export interface WordsProps {
   reload: () => void;
   /** The line being read aloud, as its place in the list of lines. */
   speaking: number | null;
+  /** The word being said in that line, when the voice reports words. */
+  word: Spoken | null;
+  /** Where the recording or film is, in seconds, and a way to jump to a time. Both null for a paper or a photo. */
+  time: number | null;
+  onSeek: ((seconds: number) => void) | null;
 }
 
 /** The words saved for a page, as lines. Everything here is real: it is what a person typed and saved, and every earlier version is kept. */
-export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck, reload, speaking }: WordsProps): ReactNode {
+export function WordsTab({
+  file,
+  variant,
+  pages,
+  page,
+  onPage,
+  canEdit,
+  canCheck,
+  reload,
+  speaking,
+  word: said,
+  time,
+  onSeek,
+}: WordsProps): ReactNode {
   const toast = useToast();
   const word = KIND_WORDS[variant];
   const row = pages.find((p) => p.page === page) ?? null;
@@ -35,6 +55,22 @@ export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck
   const [editing, setEditing] = useState<number | 'all' | null>(null);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  // A tape or a film: a line that starts with a time (0:45) is a place in it, and the transcript follows the playing.
+  const stamps = onSeek ? lines.map((l) => lineTime(l.text)) : [];
+  const timedLines = stamps.some((t) => t !== null);
+  const follow =
+    time === null
+      ? -1
+      : lineAt(
+          stamps.map((t) => t?.at ?? null),
+          time,
+        );
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (follow < 0) return;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.current?.children[follow]?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  }, [follow]);
 
   const save = async (next: string): Promise<void> => {
     setBusy(true);
@@ -145,11 +181,12 @@ export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck
             : 'Your role can read saved words but not add them.'}
         </p>
       ) : (
-        <ol className={s.lines} aria-label={`The ${word} on page ${page}`}>
+        <ol ref={list} className={s.lines} aria-label={`The ${word} on page ${page}`}>
           {lines.map((l, i) => (
             <li
               key={l.n}
-              className={cx(s.line, speaking === i && s.say, canEdit && s.canEdit)}
+              className={cx(s.line, (speaking === i || follow === i) && s.say, canEdit && s.canEdit)}
+              aria-current={follow === i ? 'time' : undefined}
               tabIndex={canEdit ? 0 : undefined}
               onDoubleClick={() => edit(l.n)}
               onKeyDown={(e) => onKey(e, l.n)}
@@ -181,12 +218,18 @@ export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck
                 </span>
               ) : (
                 <span>
-                  {pieces(l.text).map((p, k) =>
+                  {stamps[i] && onSeek ? (
+                    <button type="button" className={s.time} onClick={() => onSeek(stamps[i]?.at ?? 0)} title="Play from here">
+                      {l.text.slice(0, l.text.length - (stamps[i]?.rest.length ?? 0)).trim()}
+                    </button>
+                  ) : null}
+                  {parts(l.text, stamps[i]?.rest, said?.line === i && speaking === i ? said : null).map((p, k) =>
                     p.unsure ? (
                       <button
                         key={k}
                         type="button"
-                        className={s.unsure}
+                        className={cx(s.unsure, p.on && s.word)}
+                        data-said={p.on ? 'true' : undefined}
                         disabled={!canEdit}
                         title="Not sure of this word. Open the line to confirm or fix it."
                         onClick={() => edit(l.n)}
@@ -194,7 +237,9 @@ export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck
                         {p.text}
                       </button>
                     ) : (
-                      <span key={k}>{p.text}</span>
+                      <span key={k} className={p.on ? s.word : undefined} data-said={p.on ? 'true' : undefined}>
+                        {p.text}
+                      </span>
                     ),
                   )}
                 </span>
@@ -203,6 +248,13 @@ export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck
           ))}
         </ol>
       )}
+      {onSeek && lines.length > 0 && !timedLines ? (
+        <p className={s.hint}>
+          These {word} have no times, so they cannot follow the {variant === 'film' ? 'film' : 'recording'} as it plays. Start a line with a
+          time, like 0:45, and it will light up when the {variant === 'film' ? 'film' : 'recording'} reaches it. Click a time to play from
+          there.
+        </p>
+      ) : null}
       {lines.length > 0 ? (
         <p className={s.hint}>
           {canEdit
@@ -213,6 +265,14 @@ export function WordsTab({ file, variant, pages, page, onPage, canEdit, canCheck
       {row ? <History file={file} page={page} stamp={row.at} word={word} canEdit={canEdit} save={save} /> : null}
     </div>
   );
+}
+
+/** One line as pieces, with the spoken word marked. `spoken` counts from the start of the whole line, so a time taken off the front moves it. */
+function parts(line: string, body: string | undefined, spoken: Spoken | null): Part[] {
+  const text = body ?? line;
+  const shift = line.length - text.length;
+  const ps = pieces(text);
+  return spoken ? markWord(ps, spoken.start - shift, spoken.end - shift) : ps.map((p) => ({ ...p, on: false }));
 }
 
 function History({
@@ -276,7 +336,7 @@ function Versions({
 }
 
 /** The prepared reading of the sample postcard. Nothing here was read by anything: it is the example the demonstration shows, and the picks only change this screen. */
-export function SampleReading({ speaking }: { speaking: number | null }): ReactNode {
+export function SampleReading({ speaking, word }: { speaking: number | null; word: Spoken | null }): ReactNode {
   const [pick, setPick] = useState<Record<string, number>>({});
   const [open, setOpen] = useState<string | null>(null);
   const unsure = (id: string, shown: string): ReactNode => {
@@ -333,7 +393,7 @@ export function SampleReading({ speaking }: { speaking: number | null }): ReactN
                   {unsure('diss', 'diss-')}
                 </>
               ) : (
-                l.text
+                <Said text={l.text} word={speaking === i && word?.line === i ? word : null} />
               )}
             </span>
           </li>
@@ -357,4 +417,14 @@ export function SampleReading({ speaking }: { speaking: number | null }): ReactN
       </div>
     </div>
   );
+}
+
+/** A line of plain text with the word being said marked. */
+function Said({ text, word }: { text: string; word: Spoken | null }): ReactNode {
+  if (!word) return text;
+  return markWord([{ text, unsure: false }], word.start, word.end).map((p, k) => (
+    <span key={k} className={p.on ? s.word : undefined} data-said={p.on ? 'true' : undefined}>
+      {p.text}
+    </span>
+  ));
 }
