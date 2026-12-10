@@ -29,8 +29,11 @@
   min-height: calc(100dvh - 72px);
 }
 @media (min-width: 701px) {
+  /* A board the canvas draws with a clipped main keeps the window height (inner panes rely on it), but the page must still scroll:
+     the canvas hides the overflow inline, so this needs !important or everything below the window is out of reach. */
   .app .main.clip {
     height: calc(100dvh - 72px);
+    overflow-y: auto !important;
   }
 }
 .app .side .logo-block {
