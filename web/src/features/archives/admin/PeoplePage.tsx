@@ -12,7 +12,7 @@ import { Tabs } from '../../../ui/Tabs.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
 import { Toggle } from '../components/Toggle.tsx';
-import { ApprovalPending, call, msg, useData, useMe, useToast, when } from '../data.ts';
+import { ApprovalPending, call, msg, tableView, useData, useMe, useToast, when } from '../data.ts';
 import { RoleChip } from './parts.tsx';
 import styles from './admin.module.css';
 import mine from './PeoplePage.module.css';
@@ -251,7 +251,7 @@ function People({
         getKey={(m) => m.id}
         getLabel={(m) => m.name}
         columns={columns}
-        defaultView="table"
+        defaultView={tableView()}
         renderCard={(m) => (
           <CollectionCard
             icon="user"

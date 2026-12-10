@@ -8,7 +8,7 @@ import { Collection, type Column } from '../../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, msg, useData, useToast, when } from '../data.ts';
+import { call, msg, tableView, useData, useToast, when } from '../data.ts';
 import styles from './admin.module.css';
 
 type Row = z.output<typeof SessionRow>;
@@ -76,7 +76,7 @@ export function SessionsPage(): ReactNode {
               getKey={(s) => s.id}
               getLabel={(s) => `${s.user} on ${s.device}`}
               columns={columns}
-              defaultView="table"
+              defaultView={tableView()}
               renderCard={(s) => (
                 <CollectionCard icon="cpu" title={s.user} facts={[s.device, `Last used ${when(s.seen)}`]} actions={stop(s)} />
               )}

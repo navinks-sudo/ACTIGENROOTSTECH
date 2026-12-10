@@ -1,7 +1,11 @@
 // Browser run for the Archives and Admin screens, on my own port (8093) against my own data folder. It signs in as each role, opens the screens,
 // runs the page checks (headings, names, overflow, contrast), takes pictures at 1440 and 390 px, and walks the main actions of the collection screen.
-// Run:  node --env-file=.local/env e2e/archives.ts [shots]     (the app must be running on 8093 with the sample archive: see docs/routes-archives.md)
-import { mkdirSync } from 'node:fs';
+// Run:  node --env-file=.local/env e2e/archives.ts [shots]
+// With nothing answering on E2E_BASE (default 127.0.0.1:8093) it makes its own fresh sample database, starts its own copy of the app there and stops it at the end.
+// If something already answers there it uses that, and the walks that change data (walk, first, admin, keys) need a database that has not been used before.
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Browser } from './cdp.ts';
 
@@ -43,6 +47,12 @@ const PAGE_CHECK = `(() => {
     if (!vis(i)) continue;
     const named = i.getAttribute('aria-label') || i.getAttribute('aria-labelledby') || (i.id && document.querySelector('label[for="' + CSS.escape(i.id) + '"]')) || i.closest('label');
     if (!named) out.push('field without a label: ' + i.outerHTML.slice(0, 80));
+  }
+  // The shared table clips what does not fit instead of scrolling, so a table wider than its box hides columns.
+  for (const t of document.querySelectorAll('table')) {
+    const box = t.parentElement;
+    const scrolls = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) if (['auto', 'scroll'].includes(getComputedStyle(x).overflowX) && x.scrollWidth > x.clientWidth) return true; return false; };
+    if (box && vis(t) && !scrolls(box) && t.getBoundingClientRect().width > box.clientWidth + 1) out.push('a table is wider than its box and hides columns (' + Math.round(t.getBoundingClientRect().width) + ' > ' + box.clientWidth + ')');
   }
   if (document.documentElement.scrollWidth > window.innerWidth + 1) out.push('page is wider than the screen (' + document.documentElement.scrollWidth + ' > ' + window.innerWidth + ')');
   return out;
@@ -118,7 +128,7 @@ const RUTH = 'ruth.calder@larkfield.example.test';
 const DANIEL = 'daniel.okoro@larkfield.example.test';
 const MEI = 'mei.lin@larkfield.example.test';
 const GRACE = 'grace.whitlock@larkfield.example.test';
-const SAM = 'sam.rivers@actigen-staff.example.test';
+const SAM = 'sam.rivera@platform.example.test';
 
 interface Screen {
   id: string;
@@ -432,19 +442,20 @@ async function adminWalk(s: Session): Promise<void> {
 }
 
 /** Real key presses only (no mouse): Tab, arrows, Enter. Then the reduced-motion setting. Changes one role rule: use a fresh sample database. */
+const pressKey = async (b: Browser, key: string, code: string, vk: number, text?: string): Promise<void> => {
+  for (const type of ['keyDown', 'keyUp'] as const)
+    await b.send('Input.dispatchKeyEvent', {
+      type,
+      key,
+      code,
+      windowsVirtualKeyCode: vk,
+      ...(text && type === 'keyDown' ? { text } : {}),
+    });
+  await wait(80);
+};
 async function keyboardWalk(s: Session): Promise<void> {
   const b = s.b;
-  const press = async (key: string, code: string, vk: number, text?: string): Promise<void> => {
-    for (const type of ['keyDown', 'keyUp'] as const)
-      await b.send('Input.dispatchKeyEvent', {
-        type,
-        key,
-        code,
-        windowsVirtualKeyCode: vk,
-        ...(text && type === 'keyDown' ? { text } : {}),
-      });
-    await wait(80);
-  };
+  const press = (key: string, code: string, vk: number, text?: string): Promise<void> => pressKey(b, key, code, vk, text);
   const tabTo = async (test: string, max = 120): Promise<boolean> => {
     for (let i = 0; i < max; i++) {
       await press('Tab', 'Tab', 9);
@@ -507,6 +518,123 @@ async function keyboardWalk(s: Session): Promise<void> {
   );
   record('reduced motion: the motion switch is off (--m is 0)', m === '0', m);
   record('reduced motion: the whole wall is there at once, no wave', dim === 0, String(dim) + ' tiles still fading');
+  await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+}
+
+/** The Admin screens that must work with the keyboard alone and with reduced motion (the board ids from the canvas). */
+const KEY_SCREENS = ['S10-04', 'S10-05', 'S10-06', 'S10-09', 'S10-10', 'S10-11', 'S10-12', 'S10-13', 'S10-17'];
+/** What a person using only Tab sees on one screen. Starts at the page heading, tabs through the main area, and writes down every stop. Reads only: it changes nothing. */
+const TAB_PASS = `(() => {
+  const el = document.activeElement;
+  const main = document.querySelector('main, .main');
+  if (!el || el === document.body || !main || !main.contains(el)) return null;
+  const by = el.getAttribute('aria-labelledby');
+  const labelled = by ? by.split(' ').map((id) => document.getElementById(id)?.innerText ?? '').join(' ') : '';
+  const name = (el.getAttribute('aria-label') || labelled || el.labels?.[0]?.innerText || el.innerText || el.value || el.getAttribute('title') || '').trim().replace(/\\s+/g, ' ').slice(0, 40);
+  const st = getComputedStyle(el);
+  const mark = (st.outlineStyle !== 'none' && parseFloat(st.outlineWidth) > 0) || st.boxShadow !== 'none';
+  el.setAttribute('data-kv', '1');
+  return { name, mark, tag: el.tagName.toLowerCase() + (el.type ? '[' + el.type + ']' : '') + (el.id ? '#' + el.id : '') };
+})()`;
+const UNREACHED = `(() => {
+  const vis = (e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden';
+  // Items inside tab lists, radio groups and the like are reached with the arrow keys, so Tab stops once in the group.
+  const roving = '[role=tablist],[role=radiogroup],[role=toolbar],[role=listbox],[role=menu],[role=grid],[role=tree]';
+  return [...document.querySelectorAll('main button, main a[href], main input:not([type=hidden]), main select, main textarea')]
+    .filter((e) => vis(e) && !e.disabled && e.getAttribute('aria-disabled') !== 'true' && e.getAttribute('tabindex') !== '-1' && !e.hasAttribute('data-kv') && !e.closest(roving))
+    .map((e) => (e.getAttribute('aria-label') || e.innerText || e.tagName).trim().replace(/\\s+/g, ' ').slice(0, 40));
+})()`;
+async function screensWalk(s: Session): Promise<void> {
+  const b = s.b;
+  const spec = SCREENS.filter((x) => KEY_SCREENS.includes(x.id));
+  await b.viewport(1440, 900);
+  await s.signIn(RUTH);
+  for (const sc of spec) {
+    await b.goto(`${base}/app/home`);
+    await s.settle();
+    await sc.open(s);
+    await wait(900);
+    await b.eval("(() => { const h = document.querySelector('h1'); h.tabIndex = -1; h.focus(); })()"); // Tab then starts from the heading, as a person reading down the page would
+    const stops: { name: string; mark: boolean; tag: string }[] = [];
+    for (let i = 0; i < 160; i++) {
+      await pressKey(b, 'Tab', 'Tab', 9);
+      const x = await b.eval<{ name: string; mark: boolean; tag: string } | null>(TAB_PASS);
+      if (!x) break;
+      stops.push(x);
+    }
+    const noMark = stops.filter((x) => !x.mark).map((x) => `${x.tag} "${x.name}"`);
+    const unnamed = stops.filter((x) => !x.name).length;
+    const left = await b.eval<boolean>("!document.querySelector('main, .main')?.contains(document.activeElement)");
+    const missed = await b.eval<string[]>(UNREACHED);
+    record(
+      `keys ${sc.id}: Tab walks through the page (${stops.length} stops) and leaves it, no trap`,
+      stops.length > 0 && stops.length < 160 && left,
+      `${stops.length} stops`,
+    );
+    record(
+      `keys ${sc.id}: every stop shows a focus mark and has a name`,
+      noMark.length === 0 && unnamed === 0,
+      `${noMark.slice(0, 3).join('; ')}${unnamed ? ` ; ${unnamed} unnamed` : ''}`,
+    );
+    record(`keys ${sc.id}: nothing on the page is missed by Tab`, missed.length === 0, missed.slice(0, 4).join('; '));
+  }
+  // The platform page is for ACTIGEN staff only: an Admin who types the address gets a plain refusal, no way to ask, and no menu item leads there.
+  await s.go('/operator');
+  await b.until("document.querySelector('main, .main')?.innerText.includes('staff only')", 'the plain refusal');
+  const asks = await b.eval<number>(
+    "[...document.querySelectorAll('main button')].filter((x) => /ask|request/i.test(x.textContent)).length",
+  );
+  const links = await b.eval<number>('document.querySelectorAll(\'a[href="/operator"]\').length');
+  record(
+    'platform page: an Admin gets the staff-only page, no ask button and no link to it',
+    asks === 0 && links === 0,
+    `${asks} ask buttons, ${links} links`,
+  );
+  // The browser logs that one deliberate 403 as a console line; take out exactly that one so any other refusal still fails the run.
+  const refused = b.seen.console.findIndex((x) => x.includes('status of 403'));
+  if (refused >= 0) b.seen.console.splice(refused, 1);
+  // The review queue's "Open to answer" link for an Archives catalogue draft must land on that record, not on an older Individual page.
+  await s.go('/studio/review/approvals');
+  await b.until(
+    "[...document.querySelectorAll('main a')].some((x) => x.textContent.trim() === 'Open to answer')",
+    'the Open to answer link',
+  );
+  const link = await b.eval<string>(
+    "[...document.querySelectorAll('main a')].find((x) => x.textContent.trim() === 'Open to answer').getAttribute('href')",
+  );
+  const itemId = new URLSearchParams(link.slice(link.indexOf('?'))).get('item') ?? '';
+  record(
+    'queue link: a catalogue draft opens on its collection with the item named',
+    /^\/studio\/collections\/[^/?]+\?item=/.test(link),
+    link,
+  );
+  await b.eval("[...document.querySelectorAll('main a')].find((x) => x.textContent.trim() === 'Open to answer').click()");
+  await s.settle();
+  const ref = await b.eval<string>(
+    `(async () => { const d = await (await fetch('/api/archive/items/' + ${JSON.stringify(itemId)})).json(); return d.item.reference ?? d.item.name; })()`,
+  );
+  await b.until(
+    `[...document.querySelectorAll('main dl')].some((d) => d.innerText.includes(${JSON.stringify(ref)}))`,
+    'the record named by the queue',
+  );
+  record('queue link: the page shows that record and its Accept button', /Accept/.test(await s.text()), ref);
+
+  await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  for (const sc of spec) {
+    await b.goto(`${base}/app/home`);
+    await s.settle();
+    await sc.open(s);
+    await wait(1500);
+    const m = await b.eval<string>('getComputedStyle(document.documentElement).getPropertyValue("--m").trim()');
+    const moving = await b.eval<string[]>(
+      `document.getAnimations().filter((a) => a.playState === 'running' && (a.effect?.getComputedTiming().iterations === Infinity || (Number(a.effect?.getComputedTiming().duration) > 1 && Number(a.effect?.getComputedTiming().duration) < 1e6))).map((a) => (a.animationName ?? a.transitionProperty ?? 'animation') + ' on ' + (a.effect?.target?.tagName ?? '?').toLowerCase()).slice(0, 5)`,
+    );
+    record(
+      `reduced motion ${sc.id}: motion switch off (--m is 0) and nothing is still moving`,
+      m === '0' && moving.length === 0,
+      `--m=${m}; ${moving.join(', ')}`,
+    );
+  }
   await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
 }
 
@@ -583,8 +711,36 @@ async function enginesWalk(s: Session): Promise<void> {
 
 const only = process.argv.slice(2).filter((a) => a !== 'shots');
 let b: Browser | null = null;
+const own: { proc: ChildProcess | null; dir: string } = { proc: null, dir: '' };
+/** Starts the app on this run's port with a new sample database, unless something already answers there. */
+async function ownServer(): Promise<void> {
+  const up = (): Promise<boolean> =>
+    fetch(`${base}/signin`).then(
+      (r) => r.ok,
+      () => false,
+    );
+  if ((await up()) || process.env.E2E_BASE) return;
+  const root = resolve(import.meta.dirname, '..');
+  own.dir = mkdtempSync(join(tmpdir(), 'actigen-archives-'));
+  const pictures = [
+    resolve(root, '..', '..', 'actigen-screens', 'assets'),
+    resolve(root, '..', '..', '..', 'actigen-screens', 'assets'),
+  ].find((p) => existsSync(p));
+  const env = {
+    ...process.env,
+    ACTIGEN_DATA_DIR: own.dir,
+    ACTIGEN_PORT: new URL(base).port,
+    ACTIGEN_API_PER_MINUTE: '100000',
+    ...(pictures && !process.env.SAMPLE_ASSETS ? { SAMPLE_ASSETS: pictures } : {}),
+  };
+  const seeded = spawnSync(process.execPath, ['server/src/seed/cli.ts', '--sample'], { cwd: root, env, encoding: 'utf8' });
+  record('fresh sample database made', seeded.status === 0, seeded.stderr.slice(0, 200));
+  own.proc = spawn(process.execPath, ['server/src/main.ts'], { cwd: root, env, stdio: 'ignore' });
+  for (let i = 0; i < 50 && !(await up()); i++) await wait(200);
+}
 try {
   if (password.length < 12) throw new Error('Run with the local settings file: node --env-file=.local/env e2e/archives.ts');
+  await ownServer();
   b = await Browser.launch();
   const s = new Session(b);
   let who = '';
@@ -623,6 +779,7 @@ try {
   if (only.length === 0 || only.includes('first')) await first(s);
   if (only.length === 0 || only.includes('admin')) await adminWalk(s);
   if (only.length === 0 || only.includes('keys')) await keyboardWalk(s);
+  if (only.length === 0 || only.includes('screens')) await screensWalk(s);
   if (only.length === 0 || only.includes('views')) await viewsWalk(s);
   if (only.length === 0 || only.includes('engines')) await enginesWalk(s);
   record(
@@ -632,6 +789,12 @@ try {
   );
 } finally {
   await b?.close();
+  if (own.proc) {
+    const gone = new Promise((r) => own.proc?.once('exit', r)); // the database file stays locked until the app has really stopped
+    own.proc.kill();
+    await gone;
+  }
+  if (own.dir) rmSync(own.dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length} of ${results.length} checks passed`);

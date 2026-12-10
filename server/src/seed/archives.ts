@@ -185,11 +185,6 @@ export async function seedArchivesSample(app: App, assets: string, password: str
   const mei = await mk('Checker', 'Mei Lin Tan', 'mei.lin@larkfield.example.test');
   await mk('Viewer', 'Grace Whitlock', 'grace.whitlock@larkfield.example.test');
   const by = { Operator: daniel, Checker: mei } as const;
-  // One ACTIGEN staff person (platform support). They belong to no space, so they can open only the platform page until an Admin opens a pass.
-  const staffEmail = 'sam.rivers@actigen-staff.example.test';
-  made.push(`${staffEmail}  (Support, ACTIGEN staff)`);
-  const staff = await createUser(app, { email: staffEmail, name: 'Sam Rivers', spaceId: null, role: 'Support', password });
-  app.db.run('UPDATE users SET must_change=0 WHERE id=?', staff);
 
   const t0 = Date.parse('2026-11-02T09:00:00Z');
   let tick = 0;

@@ -8,7 +8,7 @@ import { Collection, type Column } from '../../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, msg, useData, useToast, when } from '../data.ts';
+import { call, msg, tableView, useData, useToast, when } from '../data.ts';
 import styles from './admin.module.css';
 
 type Summary = z.output<typeof credits.summary.out>;
@@ -111,7 +111,7 @@ function Body({ d, reload }: { d: Summary; reload: () => void }): ReactNode {
           getKey={(l) => l.subject}
           getLabel={(l) => l.label}
           columns={limits}
-          defaultView="table"
+          defaultView={tableView()}
           mirrorUrl={false}
           renderCard={(l) => (
             <CollectionCard
@@ -144,7 +144,7 @@ function Body({ d, reload }: { d: Summary; reload: () => void }): ReactNode {
           getKey={(e) => String(e.id)}
           getLabel={(e) => `${KIND[e.kind]} ${e.credits}`}
           columns={ledger}
-          defaultView="table"
+          defaultView={tableView()}
           mirrorUrl={false}
           renderCard={(e) => <CollectionCard icon="history" title={`${KIND[e.kind]}: ${e.credits}`} facts={[e.who, when(e.at)]} />}
           renderThumb={(e) => <CollectionThumb icon="history" caption={`${KIND[e.kind]}, ${e.credits}`} />}

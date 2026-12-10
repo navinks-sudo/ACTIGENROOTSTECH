@@ -115,9 +115,10 @@ export function governanceRoutes(r: Routes): void {
       created: string;
       name: string;
       fname: string | null;
+      cid: string | null;
       who: string;
     }>(
-      "SELECT r.id,r.feature_no,r.file_id,r.page,r.created_by,r.created,f.name,fl.name AS fname,u.name AS who FROM results r JOIN features f ON f.no=r.feature_no JOIN users u ON u.id=r.created_by LEFT JOIN files fl ON fl.id=r.file_id WHERE r.space_id=? AND r.state='draft' ORDER BY r.created LIMIT 200",
+      "SELECT r.id,r.feature_no,r.file_id,r.page,r.created_by,r.created,f.name,fl.name AS fname,fl.collection_id AS cid,u.name AS who FROM results r JOIN features f ON f.no=r.feature_no JOIN users u ON u.id=r.created_by LEFT JOIN files fl ON fl.id=r.file_id WHERE r.space_id=? AND r.state='draft' ORDER BY r.created LIMIT 200",
       c.spaceId,
     ))
       items.push({
@@ -128,6 +129,7 @@ export function governanceRoutes(r: Routes): void {
         by: x.who,
         at: x.created,
         fileId: x.file_id,
+        collection: x.cid,
         page: x.page,
         mine: x.created_by === c.user.id,
       });
@@ -143,6 +145,7 @@ export function governanceRoutes(r: Routes): void {
         by: x.who,
         at: x.at,
         fileId: x.file_id,
+        collection: null,
         page: x.page,
         mine: x.by === c.user.id,
       });
@@ -156,6 +159,7 @@ export function governanceRoutes(r: Routes): void {
           by: x.rname,
           at: x.created,
           fileId: null,
+          collection: null,
           page: 0,
           mine: x.requester === c.user.id,
         });

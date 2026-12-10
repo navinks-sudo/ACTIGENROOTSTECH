@@ -11,7 +11,7 @@ import { Tabs } from '../../../ui/Tabs.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
 import { saveText, csvCell } from '../csv.ts';
-import { call, msg, useData, when } from '../data.ts';
+import { call, msg, tableView, useData, when } from '../data.ts';
 import { RoleChip } from './parts.tsx';
 import styles from './admin.module.css';
 import mine from './AuditPage.module.css';
@@ -57,7 +57,13 @@ const COLUMNS: readonly Column<Row>[] = [
     sortWords: ['oldest first', 'newest first'],
   },
   { id: 'actor', header: 'Who', cell: (r) => r.actor || 'The system', sortValue: (r) => r.actor, sortWords: ['A to Z', 'Z to A'] },
-  { id: 'role', header: 'Role then', cell: (r) => (r.role ? <RoleChip name={r.role} /> : null), sortValue: (r) => r.role },
+  {
+    id: 'role',
+    header: 'Role then',
+    cell: (r) => (r.role ? <RoleChip name={r.role} /> : null),
+    sortValue: (r) => r.role,
+    phoneHidden: true,
+  },
   { id: 'what', header: 'What', cell: (r) => words(r.action), sortValue: (r) => words(r.action), sortWords: ['A to Z', 'Z to A'] },
   { id: 'item', header: 'Item', cell: (r) => <span className={styles.hint}>{r.target}</span>, phoneHidden: true },
 ];
@@ -148,7 +154,7 @@ export function AuditPage({ embedded = false }: { embedded?: boolean } = {}): Re
                 getKey={(r) => String(r.seq)}
                 getLabel={(r) => `${words(r.action)} by ${r.actor || 'the system'}`}
                 columns={COLUMNS}
-                defaultView="table"
+                defaultView={tableView()}
                 onOpen={(r) => setOpen(r.seq)}
                 renderCard={(r) => (
                   <CollectionCard

@@ -11,7 +11,7 @@ import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx
 import { Icon } from '../../../ui/Icon.tsx';
 import { Toggle } from '../components/Toggle.tsx';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, msg, useData, useMe, useToast, when } from '../data.ts';
+import { call, msg, tableView, useData, useMe, useToast, when } from '../data.ts';
 import styles from './admin.module.css';
 
 type Key = z.output<typeof KeyRow>;
@@ -143,7 +143,7 @@ export function KeysPage({ embedded = false }: { embedded?: boolean } = {}): Rea
                 getKey={(k) => k.id}
                 getLabel={(k) => k.name}
                 columns={columns}
-                defaultView="table"
+                defaultView={tableView()}
                 renderCard={(k) => (
                   <CollectionCard
                     icon="key"

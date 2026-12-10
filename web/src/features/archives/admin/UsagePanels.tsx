@@ -12,7 +12,7 @@ import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx
 import { Icon } from '../../../ui/Icon.tsx';
 import { Link } from '../../../router.tsx';
 import { Loaded } from '../components/Page.tsx';
-import { call, useData, useMe } from '../data.ts';
+import { call, tableView, useData, useMe } from '../data.ts';
 import styles from './admin.module.css';
 import mine from './UsagePanels.module.css';
 
@@ -144,7 +144,7 @@ function Invoices(): ReactNode {
         getKey={(i) => i.id}
         getLabel={(i) => i.id}
         columns={columns}
-        defaultView="table"
+        defaultView={tableView()}
         mirrorUrl={false}
         renderCard={(i) => <CollectionCard icon="file" title={i.id} facts={[i.date, i.amount]} />}
         renderThumb={(i) => <CollectionThumb icon="file" caption={i.id} />}

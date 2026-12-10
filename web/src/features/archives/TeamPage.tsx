@@ -12,7 +12,7 @@ import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import styles from './admin/admin.module.css';
 import { Loaded, Page } from './components/Page.tsx';
-import { call, msg, useData, useLevel, useMe, useToast, when } from './data.ts';
+import { call, msg, tableView, useData, useLevel, useMe, useToast, when } from './data.ts';
 import mine from './TeamPage.module.css';
 
 const VOLUNTEERS = 154;
@@ -124,7 +124,7 @@ function Volunteers({ rows }: { rows: Helper[] }): ReactNode {
         getKey={(h) => h.id}
         getLabel={(h) => h.name}
         columns={columns}
-        defaultView="table"
+        defaultView={tableView()}
         mirrorUrl={false}
         renderCard={(h) => (
           <CollectionCard icon="user" title={h.name} facts={[h.state, `Checked ${h.checked}`, h.sub, `Last active ${when(h.seen)}`]} />
@@ -242,7 +242,7 @@ function Projects(): ReactNode {
             getKey={(p) => p.id}
             getLabel={(p) => p.title}
             columns={columns}
-            defaultView="table"
+            defaultView={tableView()}
             mirrorUrl={false}
             renderCard={(p) => (
               <CollectionCard

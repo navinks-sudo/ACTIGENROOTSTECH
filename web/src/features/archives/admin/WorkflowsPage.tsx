@@ -9,7 +9,7 @@ import { Collection, type Column } from '../../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx';
 import { Icon, type IconName } from '../../../ui/Icon.tsx';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, msg, useData, useMe, useToast } from '../data.ts';
+import { call, msg, tableView, useData, useMe, useToast } from '../data.ts';
 import styles from './admin.module.css';
 import mine from './WorkflowsPage.module.css';
 
@@ -111,7 +111,7 @@ function Rules({ rules, approvers, can, reload }: { rules: Rule[]; approvers: st
         getKey={(r) => `${r.classKey}:${r.action}`}
         getLabel={(r) => `${r.classLabel}, ${ACTION_WORD(r.action)}`}
         columns={columns}
-        defaultView="table"
+        defaultView={tableView()}
         renderCard={(r) => (
           <CollectionCard
             icon="shield"

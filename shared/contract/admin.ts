@@ -254,6 +254,8 @@ export const admin = {
           by: z.string(),
           at: Iso,
           fileId: Id.nullable(),
+          /** The collection the file sits in, so an Archives draft can open on its own record. Null elsewhere. */
+          collection: Id.nullable(),
           page: z.number().int(),
           mine: z.boolean(),
         }),

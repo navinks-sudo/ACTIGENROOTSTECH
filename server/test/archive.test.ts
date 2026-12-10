@@ -74,7 +74,7 @@ describe('the sample archive (fictional, labelled sample)', () => {
     mkdirSync(assets, { recursive: true });
     PICTURES.forEach((n, i) => writeFileSync(join(assets, `${n}.webp`), pngOf(i + 1)));
     const made = await seedArchivesSample(h.app, assets, STRONG);
-    assert.equal(made.length, 5); // four in the archive plus one ACTIGEN staff sign-in that belongs to no space
+    assert.equal(made.length, 4);
     space = h.app.db.one<{ id: string }>('SELECT id FROM spaces WHERE name=?', ARCHIVE_NAME)?.id ?? '';
     collection =
       h.app.db.one<{ id: string }>('SELECT id FROM collections WHERE space_id=? AND name=?', space, 'Walsh and Adams papers')?.id ?? '';
@@ -183,12 +183,11 @@ describe('the sample archive (fictional, labelled sample)', () => {
     const record = parse(archive.saveRecord.out, saved.body).record;
     assert.equal(record.state, 'draft');
     const queue = z
-      .object({ items: z.array(z.object({ kind: z.string(), id: z.string(), title: z.string() })) })
+      .object({ items: z.array(z.object({ kind: z.string(), id: z.string(), title: z.string(), collection: z.string().nullable() })) })
       .parse((await call(h, mei, 'GET', '/api/admin/approvals')).body);
-    assert.ok(
-      queue.items.some((x) => x.kind === 'result' && x.id === record.resultId && x.title.startsWith('Catalogue record: ')),
-      'the review queue names the item',
-    );
+    const queued = queue.items.find((x) => x.kind === 'result' && x.id === record.resultId);
+    assert.ok(queued?.title.startsWith('Catalogue record: '), 'the review queue names the item');
+    assert.equal(queued?.collection, collection, 'and says which collection it is in, so the link opens the right record');
     const decide = (p: Person): Promise<{ status: number; body: unknown }> =>
       call(h, p, 'POST', `/api/features/159/results/${record.resultId}/decision`, { decision: 'accept' });
     assert.equal((await decide(ruth)).status, 403, 'the person who made the edit cannot accept it');

@@ -10,7 +10,7 @@ import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx
 import { Icon } from '../../../ui/Icon.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, useData, when } from '../data.ts';
+import { call, tableView, useData, when } from '../data.ts';
 import styles from './admin.module.css';
 
 type Item = z.output<typeof admin.queue.out>['items'][number];
@@ -18,7 +18,13 @@ const KIND: Record<Item['kind'], string> = { result: 'Catalogue record', page: '
 
 /** Where the person goes to answer. The answer itself is given on the item's own screen, so the audit log names the thing that changed. */
 const destination = (i: Item): string =>
-  i.kind === 'request' ? '/admin/requests' : i.kind === 'page' && i.fileId ? `/app/files/${i.fileId}` : `/app/tools/${i.featureNo}`;
+  i.kind === 'request'
+    ? '/admin/requests'
+    : i.collection && i.fileId
+      ? `/studio/collections/${i.collection}?item=${i.fileId}` // an Archives draft opens on its own record, where it is accepted or declined
+      : i.kind === 'page' && i.fileId
+        ? `/app/files/${i.fileId}`
+        : `/app/tools/${i.featureNo}`;
 const state = (i: Item): string => (i.mine ? 'Needs a colleague' : 'Needs you');
 
 const COLUMNS: readonly Column<Item>[] = [
@@ -83,7 +89,7 @@ function Items({ rows }: { rows: Item[] }): ReactNode {
           getKey={key}
           getLabel={(i) => `${KIND[i.kind]}: ${i.title}`}
           columns={COLUMNS}
-          defaultView="table"
+          defaultView={tableView()}
           onOpen={(i) => setPick(key(i))}
           renderCard={(i) => (
             <CollectionCard

@@ -9,7 +9,7 @@ import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx
 import { Icon } from '../../../ui/Icon.tsx';
 import { Toggle } from '../components/Toggle.tsx';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, msg, useData, useMe, useToast, when } from '../data.ts';
+import { call, msg, tableView, useData, useMe, useToast, when } from '../data.ts';
 import styles from './admin.module.css';
 
 type Grant = z.output<typeof SupportGrant>;
@@ -78,7 +78,7 @@ export function SupportPage(): ReactNode {
                 getKey={(g) => g.id}
                 getLabel={(g) => g.supportName}
                 columns={columns}
-                defaultView="table"
+                defaultView={tableView()}
                 renderCard={(g) => (
                   <CollectionCard
                     icon="shield"

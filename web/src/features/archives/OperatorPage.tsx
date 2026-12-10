@@ -11,7 +11,7 @@ import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import styles from './admin/admin.module.css';
 import { Loaded, NotConnected, Page } from './components/Page.tsx';
-import { call, useData, useSession, when } from './data.ts';
+import { call, tableView, useData, useSession, when } from './data.ts';
 import mine from './OperatorPage.module.css';
 
 type Overview = z.output<typeof admin.operator.out>;
@@ -119,13 +119,16 @@ function Accounts({ rows }: { rows: Account[] }): ReactNode {
       cell: (a) => (
         <span>
           <b>{a.name}</b>
-          {a.sample ? <span className={styles.sub}>Sample account</span> : null}
+          <span className={styles.sub}>
+            {TYPE[a.accountType]}
+            {a.sample ? ', sample account' : ''}
+          </span>
         </span>
       ),
       sortValue: (a) => a.name,
       sortWords: ['A to Z', 'Z to A'],
     },
-    { id: 'type', header: 'Type', cell: (a) => TYPE[a.accountType], sortValue: (a) => a.accountType },
+    { id: 'type', header: 'Type', cell: (a) => TYPE[a.accountType], sortValue: (a) => a.accountType, phoneHidden: true },
     {
       id: 'files',
       header: 'Files',
@@ -133,6 +136,7 @@ function Accounts({ rows }: { rows: Account[] }): ReactNode {
       sortValue: (a) => a.files,
       sortWords: ['fewest first', 'most first'],
       align: 'end',
+      phoneHidden: true,
     },
     { id: 'people', header: 'People', cell: (a) => String(a.people), sortValue: (a) => a.people, align: 'end', phoneHidden: true },
     { id: 'state', header: 'State', cell: (a) => <Chip tone={STATE[a.state]}>{a.state}</Chip>, sortValue: (a) => a.state },
@@ -148,7 +152,7 @@ function Accounts({ rows }: { rows: Account[] }): ReactNode {
         getKey={(a) => a.id}
         getLabel={(a) => a.name}
         columns={columns}
-        defaultView="table"
+        defaultView={tableView()}
         renderCard={(a) => (
           <CollectionCard icon="layers" title={a.name} facts={[TYPE[a.accountType], `${a.files} files`, a.state]} actions={open(a)} />
         )}

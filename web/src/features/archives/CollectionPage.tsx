@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { archive, CATALOGUE_FEATURE, type RecordFields, type WallItem } from '../../../../shared/contract/archive.ts';
 import { features } from '../../../../shared/contract/features.ts';
+import { useRoute } from '../../router.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { EnginesPanel } from '../engines/index.ts';
 import { Collection, type Column } from '../../ui/Collection.tsx';
@@ -47,7 +48,9 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
   const level = useLevel();
   const wall = useData(() => call(archive.wall, { collection: id, limit: WALL_SIZE, offset: 0 }), `wall-${id}`);
   const abilities = useData(() => call(features.detail, {}, { n: CATALOGUE_FEATURE }), 'catalogue-abilities');
-  const [picked, setPicked] = useState<string | null>(null);
+  const route = useRoute();
+  // The review queue links here with ?item=, so the person lands on the record they were asked to check.
+  const [picked, setPicked] = useState<string | null>(() => route.query.get('item'));
   const [problem, setProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
   const [bulkResult, setBulkResult] = useState<string | null>(null);

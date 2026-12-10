@@ -9,7 +9,7 @@ import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx
 import { Icon } from '../../../ui/Icon.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, msg, useData, useMe, useToast } from '../data.ts';
+import { call, msg, tableView, useData, useMe, useToast } from '../data.ts';
 import { LevelPill, toLevel } from './parts.tsx';
 import styles from './admin.module.css';
 
@@ -98,7 +98,7 @@ function Body({ d, reload }: { d: Sharing; reload: () => void }): ReactNode {
           getKey={(c) => c.id}
           getLabel={(c) => c.name}
           columns={collections}
-          defaultView="table"
+          defaultView={tableView()}
           mirrorUrl={false}
           onOpen={(c) => (setPick(c.id), setWho(''))}
           renderCard={(c) => (
@@ -127,7 +127,7 @@ function Body({ d, reload }: { d: Sharing; reload: () => void }): ReactNode {
             getKey={(a) => a.userId}
             getLabel={(a) => a.name}
             columns={people}
-            defaultView="table"
+            defaultView={tableView()}
             mirrorUrl={false}
             renderCard={(a) => <CollectionCard icon="user" title={a.name} facts={[a.level]} actions={remove(coll, a)} />}
             renderThumb={(a) => <CollectionThumb icon="user" caption={`${a.name}, ${a.level}`} />}

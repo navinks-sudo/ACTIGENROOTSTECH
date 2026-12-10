@@ -10,7 +10,7 @@ import { CollectionCard, CollectionThumb } from '../../../ui/CollectionParts.tsx
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
-import { call, msg, useData, useMe, useToast, when } from '../data.ts';
+import { call, msg, tableView, useData, useMe, useToast, when } from '../data.ts';
 import { LevelPill, toLevel } from './parts.tsx';
 import styles from './admin.module.css';
 import mine from './RequestsPage.module.css';
@@ -104,7 +104,7 @@ function Inbox({ rows, mineTab, reload }: { rows: Row[]; mineTab: boolean; reloa
           getKey={(r) => r.id}
           getLabel={(r) => `${r.mine ? 'Your request' : r.requester} for ${r.featureName}`}
           columns={COLUMNS}
-          defaultView="table"
+          defaultView={tableView()}
           onOpen={(r) => (setPick(r.id), setDays(null), setProblem(null))}
           renderCard={(r) => (
             <CollectionCard

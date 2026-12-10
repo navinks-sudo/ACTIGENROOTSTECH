@@ -67,6 +67,7 @@
   display: block;
   color: var(--mut);
   font-size: 12px;
+  overflow-wrap: anywhere; /* a long e-mail address wraps instead of pushing the table wider than a phone */
 }
 .pill {
   display: inline-flex;
