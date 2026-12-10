@@ -14,6 +14,9 @@ import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
 const AddPage = lazy(() => import('./features/add/AddPage.tsx').then((m) => ({ default: m.AddPage })));
+const FilesPage = lazy(() => import('./features/files/FilesPage.tsx').then((m) => ({ default: m.FilesPage })));
+const PeoplePage = lazy(() => import('./features/people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
+const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx').then((m) => ({ default: m.TimelinesPage })));
 const HomePage = lazy(() => import('./features/home/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
@@ -41,6 +44,12 @@ function Routes(): ReactNode {
   if (path === '/' || path === '/app') return <Redirect to="/app/home" />;
   if (path === '/app/home') return <HomePage />;
   if (path === '/app/add') return <AddPage />;
+  if (path === '/app/library') return <FilesPage area="documents" />;
+  if (path === '/app/photos') return <FilesPage area="photos" />;
+  if (path === '/app/videos') return <FilesPage area="videos" />;
+  if (path === '/app/audio') return <FilesPage area="audio" />;
+  if (path === '/app/tree') return <PeoplePage />;
+  if (path === '/app/history') return <TimelinesPage />;
   if (path === '/app/settings') return <SettingsBoard />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
   if (path === '/app/features') return <AllFeatures />;
