@@ -75,6 +75,19 @@ async function viewsFlow(
 }
 
 /** The reading-engines flow on a project: switch it on, pick an engine, try it, compare, and choose. */
+/** The engine settings sit inside the page (not behind a tab): a Viewer never sees them, an Admin gets the switch. */
+async function enginesInline(b: Browser, role: StudioRole, report: Report, mayBeMany = false): Promise<void> {
+  const text = await b.eval<string>('document.body.innerText');
+  const sw = await b.eval<boolean>("!!document.querySelector('input[role=switch]')");
+  report('Viewer never sees the engine settings', role !== 'Viewer' || (!sw && !/Compare engines/.test(text)));
+  // a batch whose files sit in several projects points to the project settings instead
+  if (role === 'Admin')
+    report(
+      'Admin sees the Compare engines switch',
+      (sw && /Compare engines/.test(text)) || (mayBeMany && /more than one project/.test(text)),
+    );
+}
+
 async function enginesFlow(b: Browser, role: StudioRole, report: Report): Promise<void> {
   const tab = await b.eval<boolean>("[...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Configuration')");
   report('Viewer never sees the engine settings', role !== 'Viewer' || !tab);
@@ -184,6 +197,30 @@ export const STUDIO_CASES: StudioCase[] = [
         await b.eval("document.querySelector('dialog[open] button[aria-label=Close]').click()");
         await b.until("!document.querySelector('dialog[open]')", 'the window to close');
       }
+    },
+  },
+  {
+    board: 'S5-03',
+    path: '/studio/batches/{batch}',
+    roles: ['Admin', 'Operator', 'Checker', 'Viewer'],
+    feature: 156,
+    check: async (b, role, report) => {
+      await viewsFlow(b, role, report, 'S5-03', 'studio-batch-steps', 'Files in the batch of Handwriting reader', 'Table');
+      await enginesInline(b, role, report, true);
+      report('says plainly that worker lanes need a reading engine', /Worker lanes: not connected/.test(await b.text()));
+    },
+  },
+  {
+    board: 'S5-33',
+    path: '/studio/files/{file}/checks',
+    roles: ALL,
+    check: async (b, role, report) => {
+      await b.until("document.body.innerText.includes('Checked twice')", 'the rule list');
+      report(
+        'lists the reading checks with their state',
+        /Unsure words/.test(await b.text()) && /(Working|Preview|Not connected)/.test(await b.text()),
+      );
+      await enginesInline(b, role, report);
     },
   },
   {

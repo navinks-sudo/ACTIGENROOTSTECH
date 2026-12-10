@@ -64,7 +64,9 @@ export function IntakePage(): ReactNode {
       cell: (l) =>
         l.last ? (
           <span>
-            {l.last.files} {l.last.files === 1 ? 'file' : 'files'}, {ago(l.last.created, now)}
+            <Link className={kit.link} to={`/studio/batches/${l.last.id}`}>
+              {l.last.files} {l.last.files === 1 ? 'file' : 'files'}, {ago(l.last.created, now)}
+            </Link>
             <br />
             <span className={kit.mutInline}>{BATCH[l.last.status]}</span>
           </span>

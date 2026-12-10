@@ -26,6 +26,8 @@ const reports = lazy(() => import('./reports/ReportsPage.tsx').then((m) => ({ de
 const batchFiles = lazy(() => import('./files/BatchFilesPage.tsx').then((m) => ({ default: m.BatchFilesPage })));
 const connections = lazy(() => import('./connections/ConnectionsPage.tsx').then((m) => ({ default: m.ConnectionsPage })));
 const intake = lazy(() => import('./intake/IntakePage.tsx').then((m) => ({ default: m.IntakePage })));
+const batch = lazy(() => import('./batches/BatchPage.tsx').then((m) => ({ default: m.BatchPage })));
+const checks = lazy(() => import('./checks/ChecksPage.tsx').then((m) => ({ default: m.ChecksPage })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -36,11 +38,13 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/projects/:id/:tab', board: 'S5-02', Page: project },
   { pattern: '/studio/people', board: 'S5-13', Page: people },
   { pattern: '/studio/reports', board: 'S5-14', Page: reports },
+  { pattern: '/studio/batches/:id', board: 'S5-03', Page: batch },
   { pattern: '/studio/batches/:id/files', board: 'S5-07', Page: batchFiles },
   { pattern: '/studio/connections', board: 'S5-27', Page: connections },
   { pattern: '/studio/intake', board: 'S5-32', Page: intake },
   { pattern: '/studio/review', board: 'S5-10', Page: review },
   { pattern: '/studio/workflows', board: 'S5-11', Page: workflows },
+  { pattern: '/studio/files/:id/checks', board: 'S5-33', Page: checks },
   { pattern: '/studio/files/:id/read', board: 'S5-08', Page: reading },
   { pattern: '/studio/tools/:n', board: 'S12', Page: tool },
   { pattern: '/studio/tools/:n/as/:role', board: 'S13', Page: toolAs },

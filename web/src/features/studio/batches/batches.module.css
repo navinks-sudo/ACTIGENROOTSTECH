@@ -1,0 +1,53 @@
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+/* the step table needs the full width below this, or it would spill out of its card */
+@media (max-width: 1240px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.side {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.big {
+  margin: 0 0 12px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.big span {
+  color: var(--mut);
+  font-size: 14px;
+  font-weight: 400;
+}
+.mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  color: var(--mut);
+}
+.mark[data-mark='done'] {
+  color: var(--ok);
+}
+.mark[data-mark='check'] {
+  color: var(--amber);
+}
+.failed {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border: 1px solid var(--red);
+  border-radius: var(--r2);
+  background: var(--redbg);
+  color: var(--ink);
+}
+.failed p {
+  margin: 4px 0 0;
+}

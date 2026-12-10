@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Out } from '../../../../../shared/api.ts';
 import { library } from '../../../../../shared/contract/library.ts';
 import { ApiError, call } from '../../../api.ts';
+import { navigate } from '../../../router.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
@@ -72,15 +73,20 @@ function Reader({
         title={file.name}
         sub={`${total} ${total === 1 ? 'page' : 'pages'} · ${row ? (row.state === 'checked' ? 'This page is checked' : 'This page is a draft') : 'No text on this page yet'}`}
         actions={
-          total > 1 ? (
-            <Tabs
-              label="Page"
-              idBase="pg"
-              value={String(page)}
-              onChange={(v) => setPage(Number(v))}
-              items={Array.from({ length: Math.min(total, 12) }, (_x, i) => ({ id: String(i + 1), label: `Page ${i + 1}` }))}
-            />
-          ) : undefined
+          <>
+            {total > 1 ? (
+              <Tabs
+                label="Page"
+                idBase="pg"
+                value={String(page)}
+                onChange={(v) => setPage(Number(v))}
+                items={Array.from({ length: Math.min(total, 12) }, (_x, i) => ({ id: String(i + 1), label: `Page ${i + 1}` }))}
+              />
+            ) : null}
+            <Button variant="ghost" icon="flag" onClick={() => navigate(`/studio/files/${file.id}/checks`)}>
+              Reading checks
+            </Button>
+          </>
         }
       />
       <div className={styles.split}>

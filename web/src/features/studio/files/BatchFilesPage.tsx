@@ -91,6 +91,9 @@ export function BatchFilesPage({ params }: { params: StudioParams }): ReactNode 
                         ]}
                       />
                     </div>
+                    <Button variant="ghost" icon="list" onClick={() => navigate(`/studio/batches/${id}`)}>
+                      See each step
+                    </Button>
                     <Button icon="layers" disabled={picked.size === 0} onClick={() => setOpen(true)}>
                       Apply settings{picked.size > 0 ? ` (${picked.size})` : ''}
                     </Button>
