@@ -220,7 +220,17 @@ export const pageById = (id: string): RootsPage => {
 
 const DIARY = 146;
 /** Puts one next search into the real research diary (tool 146). The person presses it; the note says it came from an example. */
-export function DiaryButton({ title, why, label = 'Add to my research diary' }: { title: string; why: string; label?: string }): ReactNode {
+export function DiaryButton({
+  title,
+  why,
+  label = 'Add to my research diary',
+  onAdded,
+}: {
+  title: string;
+  why: string;
+  label?: string;
+  onAdded?: () => void;
+}): ReactNode {
   const [state, setState] = useState<ButtonState>('idle');
   const [failed, setFailed] = useState<string | null>(null);
   const add = async (): Promise<void> => {
@@ -229,6 +239,7 @@ export function DiaryButton({ title, why, label = 'Add to my research diary' }: 
     try {
       await call(people.addItem, { title, body: `${why} (Idea from an example. It is not from your files.)` }, { n: DIARY });
       setState('success');
+      onAdded?.();
     } catch (e) {
       setFailed(msg(e));
       setState('idle');

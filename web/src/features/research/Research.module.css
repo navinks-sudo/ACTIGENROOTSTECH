@@ -1,0 +1,125 @@
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.verdict {
+  margin: 8px 0;
+  padding: 12px 14px;
+  border-radius: var(--r2);
+  background: var(--okbg);
+  font-size: 15px;
+}
+.proof h3 {
+  margin: 14px 0 4px;
+  font-size: 15px;
+}
+.proof p {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--ink2);
+}
+.cites {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.track {
+  position: relative;
+  height: 74px;
+  margin: 18px 8px 14px;
+  border-bottom: 2px solid var(--line2);
+}
+.band {
+  position: absolute;
+  bottom: -2px;
+  left: var(--l);
+  width: var(--w);
+  height: 10px;
+  border-radius: 5px;
+  background: var(--amber);
+  opacity: 0.7;
+}
+.dot {
+  position: absolute;
+  bottom: -5px;
+  left: var(--l);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--teal);
+}
+.dot b {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.sugg {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sugg li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r1);
+  background: var(--surf);
+}
+.sugg small {
+  display: block;
+  margin-top: 2px;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+.num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--tealbg);
+  color: var(--teal2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.clus {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+}
+.clus div {
+  padding: 10px 12px;
+  border-radius: var(--r1);
+  background: var(--surf2);
+}
+.clus small {
+  display: block;
+  color: var(--ink2);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}

@@ -49,6 +49,11 @@ const pick = (t: Run, words: string): Promise<unknown> =>
   t.page.eval(
     `[...document.querySelectorAll('#main label')].find((l) => l.innerText.includes(${JSON.stringify(words)})).querySelector('input').click()`,
   );
+/** How many items a Collection shows, in any of its three views. */
+const rows = (t: Run, label: string): Promise<number> =>
+  t.page.eval<number>(
+    `(() => { const l = ${JSON.stringify(label)}; const tb = [...document.querySelectorAll('#main table')].find((x) => x.caption && x.caption.innerText.trim() === l); return tb ? tb.tBodies[0].rows.length : document.querySelectorAll('#main ul[aria-label="' + l + '"] > li').length; })()`,
+  );
 const count = (t: Run, sel: string): Promise<number> => t.page.eval<number>(`document.querySelectorAll(${JSON.stringify(sel)}).length`);
 
 await scenario({ name: 'roots-pages', port: 8099, email: 'sam.okafor@walsh.example.test' }, async (t) => {
@@ -133,6 +138,136 @@ await scenario({ name: 'roots-pages', port: 8099, email: 'sam.okafor@walsh.examp
   await page.click('Compare faces');
   await page.until("document.querySelector('#main [role=tabpanel] b + span')", 'the bars', 3000);
   check('time-lens: Whose features says it is a hint for fun, not evidence', (await t.text('#main')).includes('not evidence'));
+
+  // ---- Story studio (answers at /app/stories, the older address)
+  await look(t, 'stories', '/app/stories', 'Story studio', "document.querySelectorAll('#main ol li').length >= 5");
+  await t.open('/app/stories', 1440, 900, READY);
+  await wait(800);
+  const st = await t.text('#main');
+  check(
+    'stories: prepared stories are tagged Sample and AI draft',
+    st.includes('Sample') && st.includes('AI draft') && st.includes('not made from your files'),
+  );
+  check(
+    'stories: every line says where it came from',
+    st.includes('From a record') && st.includes('Family memory') && st.includes('Historical background'),
+  );
+  check('stories: the film is a storyboard and making it is Not connected', st.includes('Making the film: not connected'));
+  check(
+    'stories: the eleven stories and the fifteen records are listed',
+    (await rows(t, 'Stories')) === 11 && (await rows(t, 'Records used')) === 15,
+  );
+  await page.fill('Change the story', 'make it shorter');
+  await page.click('Change it');
+  await wait(300);
+  check(
+    'stories: "make it shorter" keeps four lines and says so',
+    (await count(t, '#main ol[aria-label="The script"] li')) === 4 &&
+      (await t.text('#main')).includes('Shortened to the four strongest lines'),
+  );
+  await page.click('Undo');
+  await page.click('Only facts');
+  await wait(300);
+  const facts = await page.eval<boolean>(
+    "[...document.querySelectorAll('#main ol[aria-label=\"The script\"] li')].every((li) => li.innerText.includes('From a record'))",
+  );
+  check('stories: "only facts" keeps only lines with a record behind them', facts);
+  await page.click('Undo');
+  await page.click('For my grandchildren');
+  await wait(300);
+  check('stories: "for my grandchildren" turns it into a picture book with pages', (await t.text('#main')).includes('Page 1 of'));
+  await page.click('Next');
+  check('stories: the picture book turns its page', (await t.text('#main')).includes('Page 2 of'));
+  await page.click('Save this draft to my diary');
+  await wait(1500);
+  await page.until(
+    "[...document.querySelectorAll('#main button')].some((b) => b.innerText.includes('Added to your diary'))",
+    'the diary note',
+    4000,
+  );
+  check('stories: saving the draft to the diary is a real note', true);
+  await look(t, 'stories-podcast', '/app/stories', 'Story studio', READY, 1000, 'Podcast');
+
+  // ---- Memory Fun (answers at /app/memory-fun, the older address)
+  await look(t, 'memory-fun', '/app/memory-fun', 'Memory Fun', "document.querySelector('#main input[type=radio]')");
+  await t.open('/app/memory-fun', 1440, 900, READY);
+  await page.click('Make a preview');
+  await page.until("document.querySelector('#main [aria-label=Preview] [role=status]')", 'the preview', 4000);
+  await wait(1600);
+  const fun = await t.text('#main');
+  check(
+    'memory-fun: a preview is labelled AI imagined and says making it is Not connected',
+    fun.includes('AI imagined') && fun.includes('Making the picture: not connected'),
+  );
+  check(
+    'memory-fun: the guardrails are visible',
+    fun.includes('No cloned voice for a person who has died') && fun.includes('only with their own agreement'),
+  );
+  await page.click('Open Any action');
+  await page.fill('Describe the action', 'kiss the bride');
+  await page.click('Make a preview');
+  await wait(300);
+  check(
+    'memory-fun: a blocked request is refused in plain words',
+    (await t.text('#main')).includes('does not make romantic, political, violent or mocking'),
+  );
+  await page.fill('Describe the action', 'raise a glass and laugh');
+  await page.click('Open Group comes alive');
+  await wait(300);
+  check(
+    'memory-fun: Group comes alive moves to a group photo and says so',
+    (await t.text('#main')).includes('needs a photo with several people'),
+  );
+  check('memory-fun: your own photos are listed', (await count(t, '[aria-labelledby=fun-mine] img')) >= 3);
+  await look(t, 'memory-fun-effect', '/app/memory-fun', 'Memory Fun', READY, 800, 'Make a preview');
+
+  // ---- Research desk (answers at /app/research, the older address)
+  await look(t, 'research', '/app/research', 'Research desk', "document.querySelector('#main table')");
+  await t.open('/app/research', 1440, 900, READY);
+  await wait(600);
+  check(
+    'research: the conflict board lists five sources and an assessment',
+    (await rows(t, 'Sources for Nora’s birth year')) === 5 && (await t.text('#main')).includes('MOST LIKELY'),
+  );
+  await page.click('Proof report');
+  await page.until("[...document.querySelectorAll('#main h3')].some((h) => h.innerText === 'Conclusion')", 'the proof report', 3000);
+  check(
+    'research: the proof report is an AI draft to edit, with numbered sources',
+    (await t.text('#main')).includes('AI draft · edit before sharing') && (await count(t, '#main ol li')) === 5,
+  );
+  await page.click('Gap finder');
+  await page.until("document.querySelector('#main table')", 'the gap list', 3000);
+  check(
+    'research: the gap finder lists records and gaps in words, not only a picture',
+    (await rows(t, 'Records and gaps')) === 8 && (await t.text('#main')).includes('17 years with no record'),
+  );
+  await page.click('Brick-wall breaker');
+  await page.click('Find my next searches');
+  await page.until('document.querySelector(\'#main ol[aria-label="Next searches"]\')', 'the suggestions', 4000);
+  check(
+    'research: the brick-wall suggestions say they come from the example, not your records',
+    (await t.text('#main')).includes('Reading your own records: not connected') &&
+      (await count(t, '#main ol[aria-label="Next searches"] > li')) === 4,
+  );
+  await page.eval('document.querySelector("#main ol[aria-label=\\"Next searches\\"] button").click()');
+  await page.until(
+    "[...document.querySelectorAll('#main button')].some((b) => b.innerText.includes('Added to your diary'))",
+    'the diary note',
+    4000,
+  );
+  await look(t, 'research-brick', '/app/research', 'Research desk', READY, 800, 'Brick-wall breaker');
+  await t.open('/app/research', 1440, 900, READY);
+  await page.click('DNA bridge');
+  await page.click('Link matches to records');
+  await page.until("[...document.querySelectorAll('#main b')].some((b) => b.innerText.includes('Hart cluster'))", 'the clusters', 4000);
+  check(
+    'research: DNA matches cluster, and importing your own list is Not connected',
+    (await t.text('#main')).includes('Importing your own match list: not connected'),
+  );
+  await page.click('My research diary');
+  await page.until("document.querySelector('#main #diary-title')", 'the diary', 3000);
+  await wait(800);
+  check('research: the diary is real and holds the note that was just added', (await t.text('#main')).includes('Search: '));
 
   check('no errors in the console and no refused calls', t.noise().length === 0, JSON.stringify(t.noise()).slice(0, 400));
   void here;
