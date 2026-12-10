@@ -1,0 +1,154 @@
+.gap {
+  margin-top: 16px !important;
+}
+.facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.facts dt {
+  margin: 0;
+}
+.facts dd {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.mine {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+  gap: 18px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.mine img {
+  width: 100%;
+  border-radius: var(--r2);
+  object-fit: cover;
+}
+.chromo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.chromo text {
+  fill: var(--mut);
+  font-size: 9px;
+}
+.bar {
+  fill: var(--paper2);
+}
+.seg {
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.dim .seg {
+  opacity: 0.18;
+}
+.dim .seg.on {
+  opacity: 1;
+}
+.same {
+  fill: none;
+  stroke: var(--amber);
+  stroke-width: 1.5;
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 12px;
+  font-size: 12.5px;
+}
+.key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+.keys {
+  margin: 8px 0 12px;
+  color: var(--mut);
+}
+.origin {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.origin b {
+  text-align: right;
+}
+.origins {
+  display: grid;
+  gap: 8px;
+}
+.scale {
+  position: relative;
+  display: block;
+  height: 6px;
+  margin: 8px 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--paper2), var(--tealln));
+}
+.scale i {
+  position: absolute;
+  top: -3px;
+  left: var(--at);
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surf);
+  border-radius: 50%;
+  background: var(--teal);
+}
+.rel {
+  cursor: pointer;
+}
+.rel.on {
+  border-color: var(--teal);
+}
+.source {
+  display: inline-flex;
+}
+.tape {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 220px;
+  border-radius: var(--r2);
+  background: var(--paper2);
+  color: var(--ink2);
+  text-align: center;
+  padding: 24px;
+}
+.dnazoom {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  border-radius: var(--r2);
+  background: var(--paper2);
+}
+.bio {
+  margin: 12px 0 0;
+  line-height: 1.7;
+}
+.srcs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@media (max-width: 900px) {
+  .mine {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .origin {
+    grid-template-columns: 110px minmax(0, 1fr) 40px;
+  }
+}
+.zoomText {
+  fill: var(--ink2);
+  font-size: 11px;
+}

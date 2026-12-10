@@ -11,6 +11,7 @@ import { TOOL_BOARDS } from './features/toolboards/boards.ts';
 import { navigate, match, useRoute } from './router.tsx';
 import { SessionLoading, SessionProvider, useSession } from './session.tsx';
 import { RouteFrame } from './features/RouteFrame.tsx';
+import { rootsRoute } from './features/roots/routes.tsx';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
@@ -49,6 +50,8 @@ function Routes(): ReactNode {
   const at = (p: string): Record<string, string> | null => match(p, path);
   let m: Record<string, string> | null;
   if (path === '/' || path === '/app') return <Redirect to="/app/home" />;
+  const roots = rootsRoute(path);
+  if (roots) return roots;
   if (path === '/app/home') return <HomePage />;
   if (path === '/app/add') return <AddPage />;
   if (path === '/app/library') return <FilesPage area="documents" />;
