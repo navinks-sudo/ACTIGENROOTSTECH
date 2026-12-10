@@ -9,11 +9,18 @@ import { cx } from '../../ui/cx.ts';
 import { mightBeAlive } from './model.ts';
 import s from './Record.module.css';
 
-const FORMATS: readonly { id: ExportFormat; name: string; ext: string; hint: string }[] = [
-  { id: 'csv', name: 'Spreadsheet', ext: '.csv', hint: 'one line per row' },
-  { id: 'docx', name: 'Word document', ext: '.docx', hint: 'the words, ready to edit' },
-  { id: 'pdf', name: 'PDF', ext: '.pdf', hint: 'ready to print' },
-  { id: 'ged', name: 'Family tree file', ext: '.ged', hint: 'for other tree apps' },
+const FORMATS: readonly { id: ExportFormat; picture: boolean; name: string; ext: string; hint: string }[] = [
+  { id: 'csv', picture: false, name: 'Spreadsheet', ext: '.csv', hint: 'one line per row' },
+  { id: 'docx', picture: false, name: 'Word document', ext: '.docx', hint: 'the words, ready to edit' },
+  { id: 'pdf', picture: false, name: 'PDF', ext: '.pdf', hint: 'ready to print' },
+  {
+    id: 'pdf',
+    picture: true,
+    name: 'Searchable PDF with the page picture',
+    ext: '.pdf',
+    hint: 'the picture, with the typed words hidden on top. JPEG pictures only for now',
+  },
+  { id: 'ged', picture: false, name: 'Family tree file', ext: '.ged', hint: 'for other tree apps' },
 ];
 
 export interface ExportProps {
@@ -39,6 +46,7 @@ function Body({ file, onClose, asks }: { file: FileOut; onClose: () => void; ask
   const me = useMe();
   const toast = useToast();
   const [format, setFormat] = useState<ExportFormat>('csv');
+  const [picture, setPicture] = useState(false);
   const [notes, setNotes] = useState(true);
   const [living, setLiving] = useState(false);
   const [state, setState] = useState<'idle' | 'busy' | 'waiting'>('idle');
@@ -46,11 +54,16 @@ function Body({ file, onClose, asks }: { file: FileOut; onClose: () => void; ask
   const alive = mightBeAlive(file);
   const blocked = alive && format !== 'ged' && !(owner && living);
   const q = useData(
-    () => call(library.exportPreview, { format, notes: notes ? '1' : '0', living: owner && living ? '1' : '0' }, { id: file.id }),
-    `${file.id}-${format}-${String(notes)}-${String(living)}`,
+    () =>
+      call(
+        library.exportPreview,
+        { format, notes: notes ? '1' : '0', living: owner && living ? '1' : '0', picture: picture ? '1' : '0' },
+        { id: file.id },
+      ),
+    `${file.id}-${format}-${String(notes)}-${String(living)}-${String(picture)}`,
   );
   const preview = q.data;
-  const query = `format=${format}&notes=${notes ? '1' : '0'}&living=${owner && living ? '1' : '0'}`;
+  const query = `format=${format}&notes=${notes ? '1' : '0'}&living=${owner && living ? '1' : '0'}&picture=${picture ? '1' : '0'}`;
 
   const download = async (): Promise<void> => {
     setState('busy');
@@ -97,8 +110,16 @@ function Body({ file, onClose, asks }: { file: FileOut; onClose: () => void; ask
       <fieldset className={s.formats}>
         <legend>Format</legend>
         {FORMATS.map((f) => (
-          <label key={f.id} className={cx(s.format, f.id === format && s.on)}>
-            <input type="radio" name="rec-format" checked={f.id === format} onChange={() => setFormat(f.id)} />
+          <label key={`${f.id}-${String(f.picture)}`} className={cx(s.format, f.id === format && f.picture === picture && s.on)}>
+            <input
+              type="radio"
+              name="rec-format"
+              checked={f.id === format && f.picture === picture}
+              onChange={() => {
+                setFormat(f.id);
+                setPicture(f.picture);
+              }}
+            />
             <span>
               <strong>
                 {f.name} <span className={s.small}>{f.ext}</span>

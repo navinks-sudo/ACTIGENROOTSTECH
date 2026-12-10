@@ -207,20 +207,12 @@ export function pdfFromRows(rows: readonly Row[]): Buffer {
   }
 
   // Objects: 1 catalog, 2 pages, 3 regular font, 4 bold font, then a page and its content for each page.
-  const parts: Buffer[] = [Buffer.from('%PDF-1.4\n%âãÏÓ\n', 'latin1')];
-  const offsets: number[] = [];
-  let at = parts[0]?.length ?? 0;
-  const obj = (n: number, body: Buffer): void => {
-    offsets[n] = at;
-    const b = Buffer.concat([Buffer.from(`${n} 0 obj\n`), body, Buffer.from('\nendobj\n')]);
-    parts.push(b);
-    at += b.length;
-  };
-  const kids = pages.map((_p, i) => 5 + i * 2);
-  obj(1, Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'));
-  obj(2, Buffer.from(`<< /Type /Pages /Count ${pages.length} /Kids [${kids.map((k) => `${k} 0 R`).join(' ')}] >>`));
-  obj(3, Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'));
-  obj(4, Buffer.from('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'));
+  const objects: Buffer[] = [
+    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
+    Buffer.from(`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_p, i) => `${5 + i * 2} 0 R`).join(' ')}] >>`),
+    Buffer.from(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica ${WIN} >>`),
+    Buffer.from(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold ${WIN} >>`),
+  ];
   pages.forEach((rowsOnPage, i) => {
     const content: Buffer[] = [];
     for (const { y: base, row } of rowsOnPage)
@@ -229,21 +221,118 @@ export function pdfFromRows(rows: readonly Row[]): Buffer {
         pdfString(row.text),
         Buffer.from(' Tj ET\n'),
       );
-    const stream = Buffer.concat(content);
-    obj(
-      5 + i * 2,
+    objects.push(
       Buffer.from(
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`,
       ),
+      stream('', Buffer.concat(content)),
     );
-    obj(6 + i * 2, Buffer.concat([Buffer.from(`<< /Length ${stream.length} >>\nstream\n`), stream, Buffer.from('endstream')]));
   });
-  const count = 5 + pages.length * 2;
-  const xref = [`xref\n0 ${count}\n`, '0000000000 65535 f \n'];
-  for (let n = 1; n < count; n++) xref.push(`${String(offsets[n] ?? 0).padStart(10, '0')} 00000 n \n`);
+  return writePdf(objects);
+}
+const WIN = '/Encoding /WinAnsiEncoding';
+const stream = (dict: string, data: Buffer): Buffer =>
+  Buffer.concat([Buffer.from(`<< ${dict}/Length ${data.length} >>\nstream\n`), data, Buffer.from('\nendstream')]);
+/** Writes the objects (the first is object 1, the catalog) with a cross-reference table that points at where each one starts. */
+function writePdf(objects: readonly Buffer[]): Buffer {
+  const head = Buffer.from('%PDF-1.4\n%âãÏÓ\n', 'latin1');
+  const parts: Buffer[] = [head];
+  const offsets: number[] = [];
+  let at = head.length;
+  objects.forEach((body, i) => {
+    offsets.push(at);
+    const b = Buffer.concat([Buffer.from(`${i + 1} 0 obj\n`), body, Buffer.from('\nendobj\n')]);
+    parts.push(b);
+    at += b.length;
+  });
+  const count = objects.length + 1;
+  const xref = [`xref\n0 ${count}\n`, '0000000000 65535 f \n', ...offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`)];
   xref.push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${at}\n%%EOF\n`);
   parts.push(Buffer.from(xref.join('')));
   return Buffer.concat(parts);
+}
+
+// ---- PDF with the page picture ----
+export interface Jpeg {
+  bytes: Buffer;
+  width: number;
+  height: number;
+  /** 1 grey, 3 colour, 4 print colours (CMYK). */
+  parts: 1 | 3 | 4;
+}
+/** Reads the size of a JPEG from its frame header (the SOF marker). Null when the bytes are not a JPEG a PDF can show as it is. */
+export function readJpeg(bytes: Buffer): Jpeg | null {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let at = 2;
+  while (at + 4 <= bytes.length) {
+    if (bytes[at] !== 0xff) return null;
+    const m = bytes[at + 1] ?? 0;
+    if (m === 0xff) {
+      at++; // a fill byte
+      continue;
+    }
+    if (m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+      at += 2; // markers with no length
+      continue;
+    }
+    if (m === 0xda || m === 0xd9) return null; // the picture data started before any frame header
+    // Baseline, extended and progressive frames are the ones a PDF reader draws (DCTDecode). Lossless and arithmetic ones are not.
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+      if (m > 0xc2 || at + 10 > bytes.length) return null;
+      const height = bytes.readUInt16BE(at + 5);
+      const width = bytes.readUInt16BE(at + 7);
+      const parts = bytes[at + 9];
+      return width > 0 && height > 0 && (parts === 1 || parts === 3 || parts === 4) ? { bytes, width, height, parts } : null;
+    }
+    at += 2 + bytes.readUInt16BE(at + 2);
+  }
+  return null;
+}
+const SPACE = { 1: '/DeviceGray', 3: '/DeviceRGB', 4: '/DeviceCMYK' } as const;
+/**
+ * One PDF page for each typed page: the picture drawn over the whole page, and the typed words on top of it as invisible text
+ * (render mode 3), so the PDF can be searched and the words copied. A picture used by several pages is stored once.
+ */
+export function picturePdf(pages: readonly { picture: Jpeg; lines: readonly string[] }[]): Buffer {
+  const pics = [...new Set(pages.map((p) => p.picture))];
+  const first = 4 + pics.length; // 1 catalog, 2 pages, 3 font, then the pictures, then a page and its content for each page
+  const objects: Buffer[] = [
+    Buffer.from('<< /Type /Catalog /Pages 2 0 R >>'),
+    Buffer.from(`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_p, i) => `${first + i * 2} 0 R`).join(' ')}] >>`),
+    Buffer.from(`<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica ${WIN} >>`),
+    ...pics.map((j) =>
+      stream(
+        `/Type /XObject /Subtype /Image /Width ${j.width} /Height ${j.height} /ColorSpace ${SPACE[j.parts]} /BitsPerComponent 8 /Filter /DCTDecode `,
+        j.bytes,
+      ),
+    ),
+  ];
+  pages.forEach((p, i) => {
+    // The longer side of the page is as long as A4's; the picture fills the page exactly.
+    const scale = PAGE_H / Math.max(p.picture.width, p.picture.height);
+    const w = Math.round(p.picture.width * scale * 100) / 100;
+    const h = Math.round(p.picture.height * scale * 100) / 100;
+    const content: Buffer[] = [Buffer.from(`q ${w} 0 0 ${h} 0 0 cm /Im${pics.indexOf(p.picture) + 1} Do Q\n`)];
+    // The lines are spread down the page in order, each squeezed to fit its width, so a search lands on roughly the right part.
+    const lead = h / (p.lines.length + 1);
+    const size = Math.max(1, Math.min(12, lead * 0.8));
+    p.lines.forEach((line, n) => {
+      const width = widthOf(line, size, false);
+      const squeeze = width > w - 8 ? Math.max(1, ((w - 8) * 100) / width) : 100;
+      content.push(
+        Buffer.from(`BT 3 Tr /F1 ${size.toFixed(2)} Tf ${squeeze.toFixed(2)} Tz 4 ${(h - lead * (n + 1)).toFixed(2)} Td `),
+        pdfString(line),
+        Buffer.from(' Tj ET\n'),
+      );
+    });
+    objects.push(
+      Buffer.from(
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Resources << /Font << /F1 3 0 R >> /XObject << ${pics.map((_j, k) => `/Im${k + 1} ${4 + k} 0 R`).join(' ')} >> >> /Contents ${first + i * 2 + 1} 0 R >>`,
+      ),
+      stream('', Buffer.concat(content)),
+    );
+  });
+  return writePdf(objects);
 }
 
 /** The tree file with a note added to its header, when the person asked for the source note. */

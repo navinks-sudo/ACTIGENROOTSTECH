@@ -139,4 +139,12 @@ CREATE TABLE workflows(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES sp
 ALTER TABLE passes ADD COLUMN created_by TEXT;
 ALTER TABLE passes ADD COLUMN created TEXT;
 `,
+  // Faces named by hand: a box on a photo (shares of the picture, 0 to 1) and the person it is. No face is ever found by a machine here.
+  `
+CREATE TABLE face_tags(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL,
+  CHECK(x>=0 AND y>=0 AND w>=0.02 AND h>=0.02 AND x+w<=1.000001 AND y+h<=1.000001));
+CREATE INDEX face_tags_file ON face_tags(file_id);
+CREATE INDEX face_tags_person ON face_tags(person_id);
+`,
 ];

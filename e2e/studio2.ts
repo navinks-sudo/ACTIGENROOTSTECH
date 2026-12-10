@@ -367,9 +367,9 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
     "[...document.querySelectorAll('dialog[open] label')].map((l) => l.innerText.replace(/\\s+/g, ' ').trim())",
   );
   check(
-    'S5-09: five choices, one of them Not connected',
+    'S5-09: five choices, all Working',
     opts.length >= 5 &&
-      opts.filter((o) => o.includes('Not connected')).length === 1 &&
+      opts.filter((o) => o.includes('Not connected')).length === 0 &&
       opts.some((o) => o.startsWith('Tags as a spreadsheet') && o.includes('Working')),
     opts.join(' | '),
   );
@@ -378,12 +378,8 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
   );
   await wait(300);
   check(
-    'S5-09: Searchable PDF with the page picture says why it is Not connected and cannot be pressed',
-    /reading engine/.test(await t.text('dialog[open]')) &&
-      (await inPage<boolean>(
-        t,
-        "[...document.querySelectorAll('dialog[open] button')].some((b) => b.textContent.trim() === 'Export' && b.disabled)",
-      )),
+    'S5-09: Searchable PDF with the page picture says plainly that only JPEG pictures can be placed',
+    /Only JPEG pictures can be placed/.test(await t.text('dialog[open]')),
   );
   await page.eval(
     "[...document.querySelectorAll('dialog[open] label')].find((l) => l.innerText.startsWith('Tags as a spreadsheet')).querySelector('input').click()",

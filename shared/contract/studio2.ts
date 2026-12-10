@@ -112,12 +112,14 @@ export const studio2 = {
       withWords: z.number().int(),
       leftOut: z.number().int(),
       bytes: z.number().int(),
+      /** JPEG pictures with typed words: what the searchable PDF with the page picture can hold. */
+      pictures: z.number().int(),
     }),
   ),
   exportProject: ep(
     'GET',
     '/api/studio/export',
-    z.object({ format: z.enum(['zip', 'csv', 'pdf']), project: Id, living: z.enum(['0', '1']).default('0') }),
+    z.object({ format: z.enum(['zip', 'csv', 'pdf', 'search']), project: Id, living: z.enum(['0', '1']).default('0') }),
     z.void(),
   ),
 

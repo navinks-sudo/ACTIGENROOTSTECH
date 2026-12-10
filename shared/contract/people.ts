@@ -43,6 +43,8 @@ export const PersonDetail = z.object({
   events: z.array(EventOut),
   spellings: z.array(z.string()),
   files: z.array(z.object({ id: Id, name: z.string() })),
+  /** Photos this person is named in, by a box someone drew around their face. */
+  photos: z.array(z.object({ id: Id, name: z.string() })),
 });
 export const PersonIn = z.object({
   name: Name,

@@ -124,7 +124,8 @@ export const FOUND: Record<Variant, Partial<Record<TabId, Found>>> = {
       tool: 77,
       toolName: 'Face finder',
       what: 'The faces found in the photo, boxed, so you can say who each one is. Names are only ever added by you.',
-      instead: 'Write who is in the photo in Notes. Nothing is matched to a face without the person’s permission.',
+      instead:
+        'Draw a box around a face under Names on this photo and say who it is, or write it in Notes. Nothing is matched to a face without the person’s permission.',
     },
     clues: {
       sampleNo: 71,

@@ -1,0 +1,114 @@
+.wrap {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surf);
+}
+.title {
+  margin: 0;
+  font-size: 16px;
+}
+.frame {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+  line-height: 0;
+  user-select: none;
+}
+/* Drawing a box: the finger draws instead of scrolling the page. */
+.frame[data-draw] {
+  cursor: crosshair;
+  touch-action: none;
+}
+.pic {
+  display: block;
+  max-width: 100%;
+  max-height: 520px;
+  border-radius: var(--r2);
+  pointer-events: none;
+}
+.box {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  border: 2px solid var(--teal);
+  border-radius: var(--r1);
+  box-shadow: 0 0 0 1px var(--surf);
+}
+.draft {
+  border-style: dashed;
+  border-color: var(--amber);
+}
+.draft:focus-visible {
+  outline: 3px solid var(--teal2);
+  outline-offset: 2px;
+}
+.tagName {
+  position: absolute;
+  top: 100%;
+  left: -2px;
+  margin-top: 2px;
+  padding: 2px 6px;
+  border-radius: var(--r1);
+  background: var(--teal);
+  color: var(--surf);
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.hint,
+.small {
+  margin: 0;
+  color: var(--mut);
+  font-size: 13px;
+}
+.form {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+}
+.field select,
+.field input {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+}
+.check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13.5px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.problem {
+  margin: 0;
+  color: var(--red);
+  font-size: 13.5px;
+}
+.list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+}
+.list li > span {
+  margin-right: 8px;
+}

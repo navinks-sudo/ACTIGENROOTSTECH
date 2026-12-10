@@ -1,7 +1,7 @@
-import { rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { z } from 'zod';
 import { FileOut, library } from '../../../shared/contract/library.ts';
-import { sourceNote } from '../../../shared/recordText.ts';
+import { sourceNote, splitLines } from '../../../shared/recordText.ts';
 import { audit } from '../audit.ts';
 import type { App } from '../context.ts';
 import { newId, now } from '../db.ts';
@@ -10,7 +10,8 @@ import { HttpError, securityHeaders } from '../http.ts';
 import { limitFor } from '../limits.ts';
 import type { Ctx, Routes } from '../router.ts';
 import { token } from '../crypto.ts';
-import { csv, docx, gedWithNote, MIME, pdf, plainText, type RecordDoc } from '../recordExport.ts';
+import { csv, docx, gedWithNote, MIME, pdf, picturePdf, plainText, readJpeg, type RecordDoc } from '../recordExport.ts';
+import { stripJpegExif } from '../sniff.ts';
 import { fileVisible } from './features.ts';
 import { gedcomFor } from './people.ts';
 
@@ -242,6 +243,20 @@ export function libraryRoutes(r: Routes): void {
       );
     return f;
   };
+  /** The searchable PDF with the page picture can place a JPEG only, for now. Other files say so plainly. */
+  const withPicture = (f: FileRow, format: string, picture: string): boolean => {
+    if (format !== 'pdf' || picture !== '1') return false;
+    if (f.mime !== 'image/jpeg')
+      throw new HttpError(
+        400,
+        'Only JPEG pictures can be placed in a PDF for now. The PDF of the typed words works for this file.',
+        'not_jpeg',
+      );
+    return true;
+  };
+  /** The typed lines of each page, as they are hidden behind the picture. One PDF page for each typed page. */
+  const hiddenLines = (d: RecordDoc): { page: number; lines: string[] }[] =>
+    (d.pages.length ? d.pages : [{ page: 1, text: '' }]).map((p) => ({ page: p.page, lines: splitLines(p.text).map((l) => l.text) }));
   const baseName = (f: FileRow): string => f.name.replace(/\.[A-Za-z0-9]{1,5}$/, '').replace(/[^A-Za-z0-9._ -]/g, '_') || 'record';
 
   r.add(library.exportPreview, { guard: { feature: 151, action: 'view' } }, async (c, i) => {
@@ -255,7 +270,11 @@ export function libraryRoutes(r: Routes): void {
       text = gedWithNote(g.text, d.source);
       people = g.people;
       leftOut = g.leftOut;
-    } else text = i.format === 'csv' ? csv(d).replace('\uFEFF', '').replace(/\r\n/g, '\n') : plainText(d);
+    } else if (withPicture(f, i.format, i.picture))
+      text = hiddenLines(d)
+        .map((p) => [`Page ${p.page}: the picture, with these words hidden on top`, ...p.lines].join('\n'))
+        .join('\n\n');
+    else text = i.format === 'csv' ? csv(d).replace('\uFEFF', '').replace(/\r\n/g, '\n') : plainText(d);
     const cap = 200_000;
     return {
       format: i.format,
@@ -277,7 +296,12 @@ export function libraryRoutes(r: Routes): void {
     let leftOut: number | null = null;
     if (i.format === 'csv') bytes = Buffer.from(csv(d), 'utf8');
     else if (i.format === 'docx') bytes = await docx(d);
-    else if (i.format === 'pdf') bytes = pdf(d);
+    else if (withPicture(f, i.format, i.picture)) {
+      // The place the picture was taken is removed from the copy that leaves the space.
+      const jpeg = readJpeg(stripJpegExif(await readFile(filePath(app, c.spaceId, f.id))));
+      if (!jpeg) throw new HttpError(400, 'This JPEG could not be read, so it cannot be placed in a PDF.', 'not_jpeg');
+      bytes = picturePdf(hiddenLines(d).map((p) => ({ picture: jpeg, lines: p.lines })));
+    } else if (i.format === 'pdf') bytes = pdf(d);
     else {
       const g = gedcomFor(app, c.spaceId, false);
       bytes = Buffer.from(gedWithNote(g.text, d.source), 'utf8');
@@ -290,7 +314,14 @@ export function libraryRoutes(r: Routes): void {
       role: c.actor.baseRole,
       action: 'export.record',
       target: f.id,
-      detail: { format: i.format, pages: d.pages.length, notes: i.notes === '1', people, leftOut },
+      detail: {
+        format: i.format,
+        picture: i.format === 'pdf' && i.picture === '1',
+        pages: d.pages.length,
+        notes: i.notes === '1',
+        people,
+        leftOut,
+      },
       rid: c.rid,
     });
     c.res.writeHead(200, {

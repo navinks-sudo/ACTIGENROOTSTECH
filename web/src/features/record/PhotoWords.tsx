@@ -22,7 +22,7 @@ const NOT: Partial<Record<Command, string>> = {
   spots: `Removing spots is not connected: no photo-repair engine is switched on. ${NOTHING}`,
   cutout: `Cutting a person out is not connected: no picture engine is switched on. ${NOTHING}`,
   date: `Dating a photo from how it looks is not connected, so nothing was guessed. ${NOTHING} If you know when it was taken, write it in Notes.`,
-  name: `Names are only ever added by you, never matched to a face. ${NOTHING} Write who is in the photo in Notes.`,
+  name: `Names are only ever added by you, never matched to a face. ${NOTHING} Draw a box around the face under Names on this photo, or write who is in it in Notes.`,
 };
 
 /** Change the photo by typing what you want. Mirror and brighter-and-less-yellow really run, on a copy in this browser; the rest say Not connected and change nothing. */
