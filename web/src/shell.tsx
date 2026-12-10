@@ -13,6 +13,8 @@ import island from './shell/Island.module.css';
 import { RootsBar } from './shell/RootsBar.tsx';
 import { useTheme } from './shell/theme.ts';
 import { TrialMeter } from './shell/TrialMeter.tsx';
+import { useBrand } from './features/spacetools/useBrand.ts';
+import { cssVars } from './ui/cssVars.ts';
 import { label, t } from './messages.ts';
 import { Link, navigate, useRoute } from './router.tsx';
 import { useLevel, useMe, useSession } from './session.tsx';
@@ -110,6 +112,9 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const th = useTheme();
   const roots = inRootsShell(me);
   const dark = roots && th.theme === 'dark';
+  // The space's own brand (feature 158). Its colour is checked to be readable on the light pages only, so the dark theme keeps its own.
+  const brand = useBrand(me.spaceId ?? '');
+  const accent = brand.accent && !dark ? cssVars({ '--teal': brand.accent, '--teal2': brand.accent, '--teal3': brand.accent }) : undefined;
   const canSearch = me.nav.some((n) => n.key === 'nav.search' || n.key === 'nav.searchShort');
   const canCredits = me.nav.some((n) => n.key === 'nav.credits');
   // The "Add anything" button is shown only if the server would let this person add something.
@@ -139,7 +144,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const tabs = me.nav.filter((n) => n.group !== 'admin').slice(0, 5);
   return (
     <FrameCtx.Provider value={{ frame, set: setFrame }}>
-      <div className={`fr app shell${dark ? ' dark' : ''}`}>
+      <div className={`fr app shell${dark ? ' dark' : ''}`} style={accent}>
         <a className="skip" href="#main">
           {t('shell.skip')}
         </a>
@@ -241,6 +246,12 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
                 <img src="/brand/actigen-logo.png" alt="ACTIGEN" className="lg-l" style={{ height: 84 }} />
                 <img src="/brand/actigen-logo-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 84 }} />
               </Link>
+              {brand.logo || brand.name ? (
+                <div className="space-brand">
+                  {brand.logo ? <img src={brand.logo} alt={brand.name || me.spaceName} /> : null}
+                  {brand.name ? <span>{brand.name}</span> : null}
+                </div>
+              ) : null}
             </div>
             <NavLinks items={me.nav} account={me.accountType} />
             {inRootsShell(me) && hasMenu(me, '/app/features') ? <TrialMeter /> : null}

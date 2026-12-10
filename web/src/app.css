@@ -41,6 +41,20 @@
   border-bottom: 1px solid var(--line);
   margin-bottom: 8px;
 }
+.app .side .space-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--ink2);
+  font-weight: 600;
+  font-size: 14px;
+}
+.app .side .space-brand img {
+  max-width: 120px;
+  max-height: 40px;
+  object-fit: contain;
+}
 .app .side [role='group'] {
   display: flex;
   flex-direction: column;

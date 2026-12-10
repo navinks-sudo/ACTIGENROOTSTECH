@@ -139,4 +139,11 @@ CREATE TABLE workflows(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES sp
 ALTER TABLE passes ADD COLUMN created_by TEXT;
 ALTER TABLE passes ADD COLUMN created TEXT;
 `,
+  // Connect your systems (157): outgoing addresses per space, their signing secret (sealed with the data key) and every attempt to send.
+  `
+CREATE TABLE webhooks(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), url TEXT NOT NULL, events TEXT NOT NULL, secret TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX webhooks_space ON webhooks(space_id);
+CREATE TABLE webhook_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT, webhook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE, space_id TEXT NOT NULL, event TEXT NOT NULL, sent INTEGER NOT NULL, reason TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX webhook_attempts_space ON webhook_attempts(space_id, id);
+`,
 ];

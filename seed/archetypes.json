@@ -51,8 +51,7 @@
     },
     {
       "nos": [
-        2,
-        11
+        2
       ],
       "archetype": "device",
       "component": "task",
@@ -68,18 +67,41 @@
     },
     {
       "nos": [
+        11
+      ],
+      "archetype": "device",
+      "component": "handsfree",
+      "ai": false,
+      "status": "built",
+      "note": "Type and check pages by voice: next, previous, save, mark checked, new file. Uses the speech recognition built into the browser; where the browser has none, the page says so and the same steps work with keyboard keys.",
+      "endpoints": [
+        "GET /api/files",
+        "GET /api/files/:id",
+        "PUT /api/files/:id/pages/:page",
+        "POST /api/files/:id/pages/:page/check"
+      ],
+      "tests": [
+        "server/test/library.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
         6,
         7
       ],
       "archetype": "device",
-      "component": "task",
+      "component": "recorder",
       "ai": true,
-      "status": "not_built",
-      "note": "Needs recording in the browser. The screen is here; recording is not built yet (upload a recording with Add anything).",
+      "status": "built_except_ai",
+      "note": "Record in the browser with a timer, a sound meter, pause and stop; the interview has a list of questions to ask. The recording is saved as a tape, checked from its contents like every upload. Writing the words out needs the speech engine, which is not connected: the screen says so.",
       "endpoints": [
-        "GET /api/features/:n"
+        "POST /api/features/:n/upload",
+        "GET /api/files/:id"
       ],
       "tests": [
+        "server/test/capture.test.ts",
+        "server/test/space-tools.test.ts",
         "server/test/roles.test.ts"
       ]
     },
@@ -88,36 +110,79 @@
         143
       ],
       "archetype": "mail",
-      "component": "task",
+      "component": "onthisday",
       "ai": false,
-      "status": "not_built",
-      "note": "Needs an e-mail service, which is not connected to this build.",
+      "status": "built",
+      "note": "The Owner turns it on, picks the day and who receives it. The preview is made from the dated births, deaths and files of this space for today, leaving out anyone who might be alive. Sending needs an e-mail service, which is not connected: the attempt is recorded as not sent, with the reason.",
       "endpoints": [
-        "GET /api/features/:n"
+        "GET /api/on-this-day",
+        "PUT /api/on-this-day",
+        "POST /api/on-this-day/send"
       ],
       "tests": [
+        "server/test/space-tools.test.ts",
         "server/test/roles.test.ts"
       ]
     },
     {
       "nos": [
-        157,
-        158,
+        157
+      ],
+      "archetype": "connect",
+      "component": "webhooks",
+      "ai": false,
+      "status": "built",
+      "note": "Addresses (https only) that would be told when chosen things happen, each with a signing secret shown once and kept sealed. A test is recorded as not sent, because this build makes no calls to outside addresses.",
+      "endpoints": [
+        "GET /api/webhooks",
+        "POST /api/webhooks",
+        "DELETE /api/webhooks/:id",
+        "POST /api/webhooks/:id/test"
+      ],
+      "tests": [
+        "server/test/space-tools.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        158
+      ],
+      "archetype": "connect",
+      "component": "brand",
+      "ai": false,
+      "status": "built",
+      "note": "The Owner sets a display name, a colour that stays readable on the page, and a PNG or SVG logo (an SVG that could run code is refused). Everyone in the space sees it in the menu.",
+      "endpoints": [
+        "GET /api/brand",
+        "PUT /api/brand",
+        "PUT /api/brand/logo",
+        "DELETE /api/brand/logo"
+      ],
+      "tests": [
+        "server/test/space-tools.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
         160,
         161
       ],
       "archetype": "connect",
-      "component": "task",
-      "ai": false,
-      "status": "not_built",
-      "note": "Needs outside connections, which this build does not make. The screen and the permission are here.",
+      "component": "ai",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "The Owner records which AI service and address the space would use, and keeps its key sealed: only the last four characters are ever shown, and it can be replaced or removed. Nothing calls the service: this build does not call outside AI services, and the screen says so.",
       "endpoints": [
-        "GET /api/features/:n",
-        "GET /api/admin/api-keys"
+        "GET /api/ai-settings",
+        "PUT /api/ai-settings",
+        "PUT /api/ai-settings/key",
+        "DELETE /api/ai-settings/key"
       ],
       "tests": [
-        "server/test/roles.test.ts",
-        "server/test/governance.test.ts"
+        "server/test/space-tools.test.ts",
+        "server/test/roles.test.ts"
       ]
     },
     {
