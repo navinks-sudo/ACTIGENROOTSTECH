@@ -4,6 +4,7 @@
 // It starts its own copy of the app on port 8099 with a fresh sample database (signed in as the sample owner).
 // Run:  node --env-file=.local/env e2e/roots-pages.ts        (the app must be built first: npm run build)
 import { join, resolve } from 'node:path';
+import { picture } from './fixtures.ts';
 import { root, scenario, wait, type Run } from './harness.ts';
 
 const SHOTS = resolve(root, '..', '..', 'evidence', 'screens', 'roots-pages');
@@ -33,10 +34,15 @@ async function look(t: Run, name: string, path: string, title: string, ready = R
   await t.move(5, 5);
   await page.shot(join(SHOTS, `${name}-1440.png`));
   await go(390, 844);
-  check(`${name}: nothing runs off the side at 390`, await t.fits());
+  check(`${name}: nothing runs off the side at 390`, (await t.fits()) && (await inside(t)));
   await page.shot(join(SHOTS, `${name}-390.png`));
   await page.viewport(1440, 900);
 }
+/** The page's own content stays inside the window (the shell can hide an overflow that document width does not show). */
+const inside = (t: Run): Promise<boolean> =>
+  t.page.eval<boolean>(
+    "[...document.querySelectorAll('#page-title, #main section, #main h2')].every((e) => e.getBoundingClientRect().right <= window.innerWidth + 1)",
+  );
 const here = (t: Run): Promise<string> => t.page.eval<string>('location.pathname + location.search');
 /** Chooses a picture in a Thumbs group (real radio buttons) by its words. */
 const pick = (t: Run, words: string): Promise<unknown> =>
@@ -83,6 +89,50 @@ await scenario({ name: 'roots-pages', port: 8099, email: 'sam.okafor@walsh.examp
   );
   check('profiles: everything together builds one profile with sources', (await t.text('#main')).includes('Facts and how sure we are'));
   check('profiles: your own people are listed as yours', (await t.text('#main')).includes('Your own people'));
+
+  // ---- Time Lens
+  await look(t, 'time-lens', '/app/time-lens', 'Time Lens', "document.querySelector('#main input[type=range]')");
+  await t.open('/app/time-lens', 1440, 900, READY);
+  await page.click('Show Edward in this year');
+  await page.until("document.querySelector('#main [role=status]')", 'the preview', 4000);
+  await wait(1500);
+  const lens = await t.text('#main');
+  check(
+    'time-lens: a result is labelled AI imagined and says making the picture is Not connected',
+    lens.includes('AI imagined') && lens.includes('Making the picture: not connected'),
+  );
+  check('time-lens: it shows exactly what would be asked', lens.includes('Exactly what would be asked'));
+  check(
+    'time-lens: the guardrails are on the page',
+    lens.includes('Never added to the tree') && lens.includes('only with their own agreement'),
+  );
+  await page.click('Me through the years');
+  const off = await page.eval<boolean>(
+    "[...document.querySelectorAll('#main button')].find((b) => b.innerText.includes('Show me in this year')).disabled",
+  );
+  check('time-lens: Me through the years waits for a photo and the consent box', off);
+  await page.setFiles('#main input[type=file]', [picture(t.dir)]);
+  await page.eval("document.querySelector('#main input[type=checkbox]').click()");
+  await wait(400);
+  const on = await page.eval<boolean>(
+    "![...document.querySelectorAll('#main button')].find((b) => b.innerText.includes('Show me in this year')).disabled",
+  );
+  check(
+    'time-lens: with a photo and consent it can go, and the photo is not uploaded',
+    on &&
+      !(await page.eval<boolean>(
+        "performance.getEntriesByType('resource').some((r) => r.name.includes('/api/features/') && r.name.includes('upload'))",
+      )),
+  );
+  await page.click('Family face timeline');
+  await page.until("document.querySelector('#main #agreed-title')", 'the agreed list', 4000);
+  check('time-lens: the family timeline lists who has agreed, as yours', (await t.text('#main')).includes('Who can join a face timeline'));
+  await look(t, 'time-lens-timeline', '/app/time-lens', 'Time Lens', READY, 1600, 'Family face timeline');
+  await t.open('/app/time-lens', 1440, 900, READY);
+  await page.click('Whose features?');
+  await page.click('Compare faces');
+  await page.until("document.querySelector('#main [role=tabpanel] b + span')", 'the bars', 3000);
+  check('time-lens: Whose features says it is a hint for fun, not evidence', (await t.text('#main')).includes('not evidence'));
 
   check('no errors in the console and no refused calls', t.noise().length === 0, JSON.stringify(t.noise()).slice(0, 400));
   void here;
