@@ -130,6 +130,11 @@ const SCREENS: Screen[] = [
     },
   },
   { id: 'S3-02', as: RUTH, open: viaMenu('/welcome') },
+  { id: 'S10-01', as: RUTH, open: viaMenu('/admin/roles') },
+  { id: 'S10-02', as: RUTH, open: viaMenu('/admin/users/invite') },
+  { id: 'S10-03', as: RUTH, open: viaMenu('/admin/roles/new') },
+  { id: 'S10-08', as: RUTH, open: viaMenu('/admin/audit/events') },
+  { id: 'S10-07', as: RUTH, open: viaMenu('/admin/requests') },
   { id: 'reading-room', as: GRACE, open: viaMenu('/studio/reading-room') },
   { id: 'access-rules', as: RUTH, open: viaMenu('/admin/access-rules') },
 ];
@@ -269,6 +274,122 @@ async function first(s: Session): Promise<void> {
   record('all four steps show as done', (await text()).includes('Open my archive'));
 }
 
+/** The real actions on the people and roles screens. Changes a role rule and makes an invite: use a fresh sample database. */
+async function adminWalk(s: Session): Promise<void> {
+  const b = s.b;
+  await b.viewport(1440, 900);
+  await s.signIn(RUTH);
+  await s.go('/admin/roles');
+  const sel = 'select[aria-label^="Operator: "]';
+  await b.until(`document.querySelectorAll('${sel}').length > 3`, 'editable cells for Operator');
+  const first = await b.eval<string>(
+    `(() => { const el = document.querySelector('${sel}'); const to = el.value === 'Hidden' ? 'View only' : 'Hidden'; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, to); el.dispatchEvent(new Event('change', { bubbles: true })); return el.getAttribute('aria-label') + ' -> ' + to; })()`,
+  );
+  await b.until("document.querySelector('main').innerText.includes('to ')", 'the change to be listed');
+  record('a staged role change is listed before saving', (await s.text()).includes('Before you save'), first);
+  await b.click('Save roles');
+  await b.until("document.querySelector('main').innerText.includes('Nothing has changed yet')", 'the save to finish');
+  record('Save roles writes the change to the server', true);
+  await b.click('Preview as');
+  await b.until('document.querySelector(\'ul[aria-label^=\\"Menu for\\"]\')', 'the preview menu');
+  record('Preview as shows the role menu', true);
+  await s.go('/admin/roles/new');
+  await b.fill('Role name', 'Volunteer transcriber');
+  await b.click('Save role');
+  await b.until("location.pathname === '/admin/roles'", 'the roles page after saving');
+  await b.until("document.querySelector('main').innerText.includes('Volunteer transcriber')", 'the custom role in the list');
+  record('a custom role is made on its own page and listed on Roles', true);
+  await s.go('/admin/users/invite');
+  await b.fill('E-mail addresses', 'a.reader@larkfield.example.test, b.reader@larkfield.example.test');
+  await b.click('Make 2 invitation links');
+  await b.until('document.querySelectorAll(\'input[aria-label=\\"Invitation link\\"]\').length === 2', 'two links');
+  record('two addresses make two invitation links', true);
+  await b.click('Invitations');
+  await b.until("document.querySelector('main').innerText.includes('a.reader@')", 'the invitations tab');
+  record('the Invitations tab lists them', true);
+  await s.go('/admin/audit/events');
+  await b.click('Check the log is intact');
+  await b.until("document.querySelector('main').innerText.includes('The log is intact')", 'the log check');
+  record('the audit log checks itself and finds it intact', true);
+  await b.click('Role changes');
+  await b.until("document.querySelector('main').innerText.includes('Changed a role rule')", 'role changes tab');
+  record('the Role changes tab shows the rule just changed', true);
+}
+
+/** Real key presses only (no mouse): Tab, arrows, Enter. Then the reduced-motion setting. Changes one role rule: use a fresh sample database. */
+async function keyboardWalk(s: Session): Promise<void> {
+  const b = s.b;
+  const press = async (key: string, code: string, vk: number, text?: string): Promise<void> => {
+    for (const type of ['keyDown', 'keyUp'] as const)
+      await b.send('Input.dispatchKeyEvent', {
+        type,
+        key,
+        code,
+        windowsVirtualKeyCode: vk,
+        ...(text && type === 'keyDown' ? { text } : {}),
+      });
+    await wait(80);
+  };
+  const tabTo = async (test: string, max = 120): Promise<boolean> => {
+    for (let i = 0; i < max; i++) {
+      await press('Tab', 'Tab', 9);
+      if (await b.eval<boolean>(`Boolean((() => { const el = document.activeElement; return el && (${test}); })())`)) return true;
+    }
+    return false;
+  };
+  await b.viewport(1440, 900);
+  await s.signIn(RUTH);
+  await s.go('/admin/roles');
+  await b.until('document.querySelectorAll(\'select[aria-label^=\\"Operator: \\"]\').length > 3', 'cells');
+  await b.eval('document.body.focus()');
+  record('keys: Tab reaches an editable role cell', await tabTo('el.matches(\'select[aria-label^=\\"Operator: \\"]\')'));
+  const before = await b.eval<string>('document.activeElement.value');
+  await press('ArrowDown', 'ArrowDown', 40);
+  // On the last option ArrowDown has nowhere to go, so go up instead.
+  if ((await b.eval<string>('document.activeElement.value')) === before) await press('ArrowUp', 'ArrowUp', 38);
+  await b.until(
+    "document.querySelector('main').innerText.includes('Before you save') && !document.querySelector('main').innerText.includes('Nothing has changed')",
+    'the change to be listed',
+  );
+  record('keys: the arrow keys change the cell and it is listed', (await b.eval<string>('document.activeElement.value')) !== before);
+  record('keys: Tab reaches Save roles', await tabTo("el.textContent.trim() === 'Save roles'"));
+  await press('Enter', 'Enter', 13, '\r');
+  await b.until("document.querySelector('main').innerText.includes('Nothing has changed yet')", 'the save');
+  record('keys: Enter on Save roles saves', true);
+
+  await s.go('/studio/collections');
+  await b.click('Walsh and Adams papers');
+  await s.settle();
+  await b.until('document.querySelectorAll(\'ul[aria-label^=\\"Items in\\"] button\').length > 20', 'the wall');
+  await b.eval('document.body.focus()');
+  record('keys: Tab reaches the picture wall', await tabTo('el.closest(\'ul[aria-label^=\\"Items in\\"]\')'));
+  const at = await b.eval<string>('document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent');
+  await press('ArrowRight', 'ArrowRight', 39);
+  const to = await b.eval<string>('document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent');
+  record('keys: the arrow keys move along the wall', at !== to, at + ' -> ' + to);
+  await press('Enter', 'Enter', 13, '\r');
+  await b.until('document.querySelector(\'ul[aria-label^=\\"Items in\\"] button[aria-pressed=true]\')', 'a selected item');
+  record('keys: Enter picks the item', true);
+  const outline = await b.eval<string>(
+    'getComputedStyle(document.activeElement).outlineStyle + " " + getComputedStyle(document.activeElement).boxShadow',
+  );
+  record('keys: the focused tile shows a focus mark', !/^none none/.test(outline), outline);
+
+  await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await b.goto(`${base}/studio/collections`);
+  await s.settle();
+  await b.click('Walsh and Adams papers');
+  await s.settle();
+  await wait(250);
+  const m = await b.eval<string>('getComputedStyle(document.documentElement).getPropertyValue("--m").trim()');
+  const dim = await b.eval<number>(
+    '[...document.querySelectorAll(\'ul[aria-label^="Items in"] button\')].filter((x) => Number(getComputedStyle(x).opacity) < 0.99).length',
+  );
+  record('reduced motion: the motion switch is off (--m is 0)', m === '0', m);
+  record('reduced motion: the whole wall is there at once, no wave', dim === 0, String(dim) + ' tiles still fading');
+  await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+}
+
 const only = process.argv.slice(2).filter((a) => a !== 'shots');
 let b: Browser | null = null;
 try {
@@ -309,6 +430,8 @@ try {
   }
   if (only.length === 0 || only.includes('walk')) await walk(s);
   if (only.length === 0 || only.includes('first')) await first(s);
+  if (only.length === 0 || only.includes('admin')) await adminWalk(s);
+  if (only.length === 0 || only.includes('keys')) await keyboardWalk(s);
   record(
     'no failed requests or console errors',
     b.seen.console.length === 0 && b.seen.failed.length === 0,

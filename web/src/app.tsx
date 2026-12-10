@@ -20,6 +20,11 @@ const CollectionsPage = lazy(() => import('./features/archives/CollectionsPage.t
 const ReadingRoomPage = lazy(() => import('./features/archives/ReadingRoomPage.tsx').then((m) => ({ default: m.ReadingRoomPage })));
 const AccessRulesPage = lazy(() => import('./features/archives/AccessRulesPage.tsx').then((m) => ({ default: m.AccessRulesPage })));
 const FirstRunArchives = lazy(() => import('./features/archives/FirstRunArchives.tsx').then((m) => ({ default: m.FirstRunArchives })));
+const RolesPage = lazy(() => import('./features/archives/admin/RolesPage.tsx').then((m) => ({ default: m.RolesPage })));
+const CustomRolePage = lazy(() => import('./features/archives/admin/CustomRolePage.tsx').then((m) => ({ default: m.CustomRolePage })));
+const PeoplePage = lazy(() => import('./features/archives/admin/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
+const AuditPage = lazy(() => import('./features/archives/admin/AuditPage.tsx').then((m) => ({ default: m.AuditPage })));
+const RequestsPage = lazy(() => import('./features/archives/admin/RequestsPage.tsx').then((m) => ({ default: m.RequestsPage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
@@ -56,13 +61,14 @@ function Routes(): ReactNode {
   if (path === '/admin/access-rules') return <AccessRulesPage />;
   if ((m = at('/studio/collections/:id'))) return <CollectionPage id={m.id ?? ''} />;
   if (path === '/admin/credits-by-role') return <A.credits />;
-  if (path === '/admin/roles') return <A.roles />;
-  if (path === '/admin/users/invite') return <A.members />;
+  if (path === '/admin/roles') return <RolesPage />;
+  if (path === '/admin/roles/new') return <CustomRolePage />;
+  if (path === '/admin/users/invite') return <PeoplePage />;
   if (path === '/admin/sharing') return <A.sharing />;
   if (path === '/admin/approvals/workflows') return <A.workflows />;
   if (path === '/studio/review/approvals') return <A.approvals />;
-  if (path === '/admin/requests') return <A.requests />;
-  if (path === '/admin/audit/events') return <A.audit />;
+  if (path === '/admin/requests') return <RequestsPage />;
+  if (path === '/admin/audit/events') return <AuditPage />;
   if (path === '/admin/sessions') return <A.sessions />;
   if (path === '/admin/api-keys') return <A.keys />;
   if (path === '/admin/export-gate') return <A.gate />;
