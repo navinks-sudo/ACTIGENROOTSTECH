@@ -142,8 +142,8 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
     id: string;
     name: string;
   }[];
-  // Nothing in the sample waits for a check, so a few typed pages are put in the queue the way typing them would.
-  const addPage = db.prepare('INSERT INTO transcripts(file_id,page,space_id,text,state,by,at) VALUES(?,?,?,?,?,?,?)');
+  // A few typed pages are put in the queue as waiting for a check (replacing any the Enterprise sample already typed for the same page).
+  const addPage = db.prepare('INSERT OR REPLACE INTO transcripts(file_id,page,space_id,text,state,by,at) VALUES(?,?,?,?,?,?,?)');
   for (const [i, f] of files.slice(0, 4).entries())
     addPage.run(f.id, 1, space, `Words typed for ${f.name}, line ${i + 1}`, 'draft', helen, new Date().toISOString());
   check('test pages are waiting for a check', files.length >= 4, `${files.length} files`);
