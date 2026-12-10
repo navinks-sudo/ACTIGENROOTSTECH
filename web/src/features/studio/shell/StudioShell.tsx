@@ -4,6 +4,8 @@ import { SlidingPill } from '../../../motion/SlidingPill.tsx';
 import { Link, navigate, useRoute } from '../../../router.tsx';
 import { useMe, useSession } from '../../../session.tsx';
 import { cx } from '../../../ui/cx.ts';
+import { cssVars } from '../../../ui/cssVars.ts';
+import { useBrand } from '../../spacetools/useBrand.ts';
 import { useStudio } from '../context.tsx';
 import styles from './StudioShell.module.css';
 
@@ -22,6 +24,8 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
   const me = useMe();
   const { signOut } = useSession();
   const { level, crumb, dark } = useStudio();
+  // The space's own brand (feature 158); its colour is checked for the light pages only, so the dark theme keeps its own.
+  const brand = useBrand(me.spaceId ?? '');
   const { path } = useRoute();
   const [q, setQ] = useState('');
   const [menu, setMenu] = useState(false);
@@ -114,7 +118,10 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
     if (q.trim().length >= 2) navigate(`/app/search?q=${encodeURIComponent(q.trim())}`);
   };
   return (
-    <div className={cx(styles.shell, dark && 'dark')}>
+    <div
+      className={cx(styles.shell, dark && 'dark')}
+      style={brand.accent && !dark ? cssVars({ '--teal': brand.accent, '--teal2': brand.accent, '--teal3': brand.accent }) : undefined}
+    >
       <a className={styles.skip} href="#studio-main">
         Skip to the page
       </a>
@@ -124,8 +131,8 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
         </Link>
         <span className={styles.studio}>Studio</span>
         <span className={styles.ws}>
-          <Icon name="building" size={13} />
-          {me.spaceName}
+          {brand.logo ? <img className={styles.wsLogo} src={brand.logo} alt="" /> : <Icon name="building" size={13} />}
+          {brand.name || me.spaceName}
         </span>
         {crumb ? (
           <span className={styles.crumb} aria-label="You are here">

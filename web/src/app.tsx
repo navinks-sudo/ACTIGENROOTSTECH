@@ -14,6 +14,7 @@ import { RouteFrame } from './features/RouteFrame.tsx';
 import { hasMenu } from './shell/access.ts';
 import { personRoute } from './features/person/route.tsx';
 import { rootsRoute } from './features/roots/routes.tsx';
+import { ownToolPage } from './features/spacetools/routes.tsx';
 import { isStudioPath } from './features/studio/index.ts';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
@@ -151,6 +152,8 @@ function Routes(): ReactNode {
 /** A feature's own page. A family account gets the typed page; any other account type still gets the board it had. */
 function FeaturePageFor({ n }: { n: number }): ReactNode {
   const me = useMe();
+  const own = ownToolPage(n);
+  if (own) return own;
   const fallback = <FeaturePage n={n} />;
   return me.accountType === 'individual' ? <ToolPage n={n} fallback={fallback} /> : <FeatureBoard n={n} fallback={fallback} />;
 }

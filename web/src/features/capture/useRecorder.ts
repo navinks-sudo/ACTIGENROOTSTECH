@@ -4,8 +4,8 @@ import { levelOf, mediaSupported, pickRecordingType, recorderSupported, troubleO
 export const BARS = 40;
 /** A story longer than this is stopped by the page; at the voice quality used here that is still a small file. */
 export const MAX_SECONDS = 90 * 60;
-/** off: ready. asking: waiting for the person to allow the microphone. recording: listening. stopped: a take is ready to hear. unavailable: cannot be used. */
-export type RecorderState = 'off' | 'asking' | 'recording' | 'stopped' | 'unavailable';
+/** off: ready. asking: waiting for the person to allow the microphone. recording: listening. paused: on hold, the clock waits. stopped: a take is ready to hear. unavailable: cannot be used. */
+export type RecorderState = 'off' | 'asking' | 'recording' | 'paused' | 'stopped' | 'unavailable';
 
 export interface Take {
   blob: Blob;
@@ -21,6 +21,9 @@ export interface Recorder {
   take: Take | null;
   start: () => Promise<void>;
   stop: () => void;
+  /** Holds the recording and the clock; resume carries on in the same take. Does nothing where the browser cannot pause. */
+  pause: () => void;
+  resume: () => void;
   /** Throws the take away so another can be made. */
   discard: () => void;
 }
@@ -38,6 +41,10 @@ export function useRecorder(): Recorder {
   const audio = useRef<AudioContext | null>(null);
   const url = useRef<string | null>(null);
   const alive = useRef(true);
+  // Seconds kept from the parts before a pause, and when the part being recorded now began (null while paused).
+  const kept = useRef(0);
+  const since = useRef<number | null>(null);
+  const elapsed = (): number => kept.current + (since.current === null ? 0 : (performance.now() - since.current) / 1000);
 
   const release = useCallback((): void => {
     timers.current.forEach((t) => window.clearInterval(t));
@@ -61,7 +68,7 @@ export function useRecorder(): Recorder {
   }, [release]);
 
   const start = useCallback(async (): Promise<void> => {
-    if (state === 'asking' || state === 'recording') return;
+    if (state === 'asking' || state === 'recording' || state === 'paused') return;
     if (!recorderSupported()) {
       setWhy(troubleWords('microphone', 'unsupported'));
       setState('unavailable');
@@ -82,12 +89,14 @@ export function useRecorder(): Recorder {
       // 32 kbit/s is plenty for a voice and keeps an hour under 15 MB.
       const r = new MediaRecorder(s, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32000 });
       const chunks: Blob[] = [];
-      const began = performance.now();
+      kept.current = 0;
+      since.current = performance.now();
       r.ondataavailable = (ev): void => {
         if (ev.data.size > 0) chunks.push(ev.data);
       };
       r.onstop = (): void => {
-        const took = (performance.now() - began) / 1000;
+        const took = elapsed();
+        since.current = null;
         release();
         if (!alive.current) return;
         const blob = new Blob(chunks, { type: r.mimeType || type || 'audio/webm' });
@@ -107,9 +116,9 @@ export function useRecorder(): Recorder {
       setState('recording');
       timers.current.push(
         window.setInterval(() => {
-          const sec = (performance.now() - began) / 1000;
+          const sec = elapsed();
           setSeconds(sec);
-          if (sec >= MAX_SECONDS && r.state === 'recording') r.stop();
+          if (sec >= MAX_SECONDS && r.state !== 'inactive') r.stop();
         }, 250),
       );
       try {
@@ -140,6 +149,21 @@ export function useRecorder(): Recorder {
   const stop = useCallback((): void => {
     if (rec.current && rec.current.state !== 'inactive') rec.current.stop();
   }, []);
+  const pause = useCallback((): void => {
+    const r = rec.current;
+    if (!r || r.state !== 'recording' || typeof r.pause !== 'function') return;
+    r.pause();
+    kept.current = elapsed();
+    since.current = null;
+    setState('paused');
+  }, []);
+  const resume = useCallback((): void => {
+    const r = rec.current;
+    if (!r || r.state !== 'paused') return;
+    r.resume();
+    since.current = performance.now();
+    setState('recording');
+  }, []);
   const discard = useCallback((): void => {
     if (url.current) URL.revokeObjectURL(url.current);
     url.current = null;
@@ -148,5 +172,5 @@ export function useRecorder(): Recorder {
     setState('off');
   }, []);
 
-  return { state, why, seconds, levels, take, start, stop, discard };
+  return { state, why, seconds, levels, take, start, stop, pause, resume, discard };
 }

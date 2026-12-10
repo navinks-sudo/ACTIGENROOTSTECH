@@ -147,4 +147,11 @@ CREATE TABLE face_tags(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES sp
 CREATE INDEX face_tags_file ON face_tags(file_id);
 CREATE INDEX face_tags_person ON face_tags(person_id);
 `,
+  // Connect your systems (157): outgoing addresses per space, their signing secret (sealed with the data key) and every attempt to send.
+  `
+CREATE TABLE webhooks(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), url TEXT NOT NULL, events TEXT NOT NULL, secret TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX webhooks_space ON webhooks(space_id);
+CREATE TABLE webhook_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT, webhook_id TEXT NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE, space_id TEXT NOT NULL, event TEXT NOT NULL, sent INTEGER NOT NULL, reason TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX webhook_attempts_space ON webhook_attempts(space_id, id);
+`,
 ];
