@@ -1,4 +1,5 @@
 import { lazy, type ReactNode } from 'react';
+import { FeatureGate } from '../../pages/feature.tsx';
 
 const RecordPage = lazy(() => import('./RecordPage.tsx').then((m) => ({ default: m.RecordPage })));
 const HandsFreePage = lazy(() => import('./HandsFreePage.tsx').then((m) => ({ default: m.HandsFreePage })));
@@ -9,6 +10,11 @@ const AiPage = lazy(() => import('./AiPage.tsx').then((m) => ({ default: m.AiPag
 
 /** The features at /app/tools/<n> that have a working screen of their own, for every kind of account. Null for the rest. */
 export function ownToolPage(n: number): ReactNode {
+  const page = ownPage(n);
+  return page ? <FeatureGate n={n}>{page}</FeatureGate> : null;
+}
+
+function ownPage(n: number): ReactNode {
   if (n === 6 || n === 7) return <RecordPage n={n} />;
   if (n === 11) return <HandsFreePage />;
   if (n === 143) return <OnThisDayPage />;

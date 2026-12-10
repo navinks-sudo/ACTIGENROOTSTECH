@@ -70,6 +70,25 @@ export function FeaturePage({ n }: { n: number }): ReactNode {
   );
 }
 
+/** A feature screen of its own opens only when the server says the person's role may open that feature; otherwise the usual refusal. */
+export function FeatureGate({ n, children }: { n: number; children: ReactNode }): ReactNode {
+  const q = useData(() => call(features.detail, {}, { n }), n);
+  return (
+    <StateView
+      q={q}
+      rows={4}
+      denied={(e) => (
+        <>
+          <PageHead title={t('feature.denied')} />
+          <RequestAccessCard error={e} feature={n} />
+        </>
+      )}
+    >
+      {() => children}
+    </StateView>
+  );
+}
+
 const STATUS = {
   built: { tone: 'ok' as const, icon: CheckCircle2, text: () => t('status.built') },
   built_except_ai: { tone: 'info' as const, icon: PlugZap, text: () => t('status.builtExceptAi') },
