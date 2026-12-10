@@ -14,8 +14,43 @@ const ICON: Record<FileOut['kind'], IconName> = { paper: 'file', text: 'file', p
 const pic = (f: FileOut): string | null => (f.mime.startsWith('image/') ? contentUrl(f.id) : null);
 const flag = (f: FileOut): ReactNode => (f.sample ? <Chip>Sample</Chip> : null);
 
-/** Every file that an event of this person points at, as a grid, thumbnails or a table. A file is linked by giving an event a source. */
+/** The photos this person is named in (a box drawn round their face), then every file that mentions them. */
 export function MediaTab({ data }: Pick<Part, 'data'>): ReactNode {
+  return (
+    <>
+      <InPhotos data={data} />
+      <Linked data={data} />
+    </>
+  );
+}
+
+/** Photos where someone drew a box around this person's face and named them. Nothing is found by a machine. */
+function InPhotos({ data }: Pick<Part, 'data'>): ReactNode {
+  const { photos, person } = data.detail;
+  const name = firstName(person.name);
+  return (
+    <section className={s.card} aria-labelledby="person-in-photos">
+      <h2 id="person-in-photos">In photos</h2>
+      {photos.length === 0 ? (
+        <p className={s.muted}>
+          {name} is not named on any photo yet. Open a photo, draw a box around their face and choose them. Only people who agreed can be
+          named.
+        </p>
+      ) : (
+        <ul className={s.names}>
+          {photos.map((f) => (
+            <li key={f.id}>
+              <Link to={`/app/files/${f.id}`}>{f.name}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Every file that an event of this person points at, as a grid, thumbnails or a table. A file is linked by giving an event a source. */
+function Linked({ data }: Pick<Part, 'data'>): ReactNode {
   const { detail, files } = data;
   const name = firstName(detail.person.name);
   const mine = linkedFiles(detail.files, files);

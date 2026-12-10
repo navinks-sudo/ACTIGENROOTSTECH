@@ -9,7 +9,6 @@ import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from '../../../ui/index.ts';
 import { useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
-import { NotConnected } from '../kit/NotConnected.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { StatusWord } from '../kit/StatusWord.tsx';
 import kit from '../kit/kit.module.css';
@@ -45,7 +44,7 @@ async function download(url: string): Promise<{ say: string; waiting: boolean } 
   return null;
 }
 
-/** S5-09: what has been exported from this project, and a window to make a new export of it: a zip, the tags as a spreadsheet, or a PDF of the typed pages. */
+/** S5-09: what has been exported from this project, and a window to make a new export of it: a zip, the tags as a spreadsheet, a PDF of the typed pages, or a searchable PDF of its JPEG pictures. */
 export function ExportsPanel({ id, name }: { id: string; name: string }): ReactNode {
   const me = useMe();
   const { level } = useStudio();
@@ -66,7 +65,7 @@ export function ExportsPanel({ id, name }: { id: string; name: string }): ReactN
       !open
         ? Promise.resolve(null)
         : whole
-          ? call(misc.exportPreview, { living: living ? '1' : '0' })
+          ? call(misc.exportPreview, { living: living ? '1' : '0' }).then((p) => ({ ...p, pictures: -1 }))
           : call(studio2.exportPreview, { project: id, living: living ? '1' : '0' }).then((p) => ({ ...p, people: -1 })),
     `studio-export-preview-${open}-${living}-${whole}`,
   );
@@ -143,7 +142,12 @@ export function ExportsPanel({ id, name }: { id: string; name: string }): ReactN
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button icon="download" state={busy ? 'loading' : 'idle'} disabled={format === 'search'} onClick={() => void make()}>
+            <Button
+              icon="download"
+              state={busy ? 'loading' : 'idle'}
+              disabled={format === 'search' && preview.data?.pictures === 0}
+              onClick={() => void make()}
+            >
               Export
             </Button>
           </>
@@ -180,12 +184,12 @@ export function ExportsPanel({ id, name }: { id: string; name: string }): ReactN
               [
                 'search',
                 'Searchable PDF with the page picture',
-                'The picture of each page with the words hidden behind it.',
-                'Not connected',
+                'Each JPEG picture with typed words, one page for each typed page, with the words hidden on top so the PDF can be searched.',
+                'Working',
               ],
             ] as const
           ).map(([key, title, line, word]) => (
-            <label key={key} className={layout.choice} data-off={word === 'Not connected' || undefined}>
+            <label key={key} className={layout.choice}>
               <input type="radio" name="format" checked={format === key} onChange={() => setFormat(key)} />
               <span>
                 <b>{title}</b> <StatusWord word={word} />
@@ -195,11 +199,12 @@ export function ExportsPanel({ id, name }: { id: string; name: string }): ReactN
           ))}
         </fieldset>
         {format === 'search' ? (
-          <NotConnected
-            what="Searchable PDF with the page picture"
-            why="The words behind each page come from a reading engine, and none is switched on for this workspace yet. The PDF of the typed pages above works now."
-          />
-        ) : me.baseRole === 'Admin' ? (
+          <p className={kit.mutInline}>
+            {preview.data?.pictures === 0 ? 'No JPEG picture in this project has typed words yet, so there is nothing to put in it. ' : ''}
+            Only JPEG pictures can be placed for now. Other files are left out; the PDF of the typed pages above holds their words.
+          </p>
+        ) : null}
+        {me.baseRole === 'Admin' ? (
           <label className={layout.choice}>
             <input type="checkbox" checked={living} onChange={(e) => setLiving(e.target.checked)} />
             <span>

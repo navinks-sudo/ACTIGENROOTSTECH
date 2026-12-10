@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { z } from 'zod';
 import { studio2, WorkflowStep, type WorkflowIn } from '../../../shared/contract/studio2.ts';
 import { audit } from '../audit.ts';
@@ -13,7 +13,10 @@ import { HttpError, securityHeaders } from '../http.ts';
 import { limitFor } from '../limits.ts';
 import { notify } from '../notices.ts';
 import { isPrivate } from '../privacy.ts';
+import { picturePdf, readJpeg, type Jpeg } from '../recordExport.ts';
+import { stripJpegExif } from '../sniff.ts';
 import { csvTable, typedPagesPdf, type BookFile } from '../studioExport.ts';
+import { splitLines } from '../../../shared/recordText.ts';
 import type { UserRow } from '../session.ts';
 import { ZipWriter } from '../zip.ts';
 import { roleLabel } from './admin.ts';
@@ -334,6 +337,7 @@ function exportRoutes(r: Routes): void {
       withWords: pages.size,
       leftOut: p.leftOut,
       bytes: p.files.reduce((n, f) => n + f.size, 0),
+      pictures: p.files.filter((f) => f.mime === 'image/jpeg' && pages.has(f.id)).length,
     };
   });
 
@@ -374,6 +378,31 @@ function exportRoutes(r: Routes): void {
       });
       done();
       head('application/pdf', `${base}.pdf`, bytes.length);
+      c.res.end(bytes);
+      return;
+    }
+
+    if (i.format === 'search') {
+      // Each typed page of each JPEG picture becomes a PDF page: the picture, with its words hidden on top. Other files cannot be placed yet.
+      const out: { picture: Jpeg; lines: string[] }[] = [];
+      let held = 0;
+      for (const f of p.files.filter((x) => x.mime === 'image/jpeg' && pages.has(x.id))) {
+        held += f.size;
+        // shortcut: the pictures are held in memory while the PDF is made; stream them when projects get bigger than this.
+        if (held > 200 * 1024 * 1024)
+          throw new HttpError(413, 'The pictures in this project are too large for one PDF. Export them one file at a time.', 'too_large');
+        const jpeg = readJpeg(stripJpegExif(await readFile(filePath(app, c.spaceId, f.id))));
+        if (jpeg) for (const pg of pages.get(f.id) ?? []) out.push({ picture: jpeg, lines: splitLines(pg.text).map((l) => l.text) });
+      }
+      if (out.length === 0)
+        throw new HttpError(
+          400,
+          'No JPEG picture in this project has typed words yet. Only JPEG pictures can be placed in the PDF for now.',
+          'not_jpeg',
+        );
+      const bytes = picturePdf(out);
+      done();
+      head('application/pdf', `${base}-searchable.pdf`, bytes.length);
       c.res.end(bytes);
       return;
     }

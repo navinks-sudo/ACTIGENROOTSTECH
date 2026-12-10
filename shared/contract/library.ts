@@ -43,6 +43,8 @@ const ExportAsk = z.object({
   notes: z.enum(['0', '1']).default('1'),
   /** "1" lets an Owner include a file that might show someone alive. The tree file never includes people who might be alive. */
   living: z.enum(['0', '1']).default('0'),
+  /** PDF only: "1" puts the picture of the file on each page, with the typed words hidden on top so it can be searched. JPEG pictures only. */
+  picture: z.enum(['0', '1']).default('0'),
 });
 export const ExportPreview = z.object({
   format: ExportFormat,

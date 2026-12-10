@@ -14,6 +14,7 @@ import { AiLab } from './AiLab.tsx';
 import { Census } from './Census.tsx';
 import { Compare, type Mark } from './Compare.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
+import { FaceBoxes } from './FaceBoxes.tsx';
 import { FoundPanel } from './FoundTabs.tsx';
 import { PhotoWords } from './PhotoWords.tsx';
 import { Scenes } from './Scenes.tsx';
@@ -200,6 +201,7 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
           {media === 'image' && variant === 'photo' ? (
             <PhotoWords file={file} onResult={(url, label) => setCleaned(url ? { url, label } : null)} onNotes={() => setTab('words')} />
           ) : null}
+          {media === 'image' && variant === 'photo' ? <FaceBoxes file={file} /> : null}
         </div>
 
         <section className={s.found} aria-label="What ACTIGEN found">

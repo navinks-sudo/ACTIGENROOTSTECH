@@ -63,7 +63,7 @@ export function outPerson(app: App, a: Actor, p: PRow): PersonOut {
     sample: !!p.sample,
   };
 }
-const find = (app: App, space: string, id: string): PRow | undefined =>
+export const find = (app: App, space: string, id: string): PRow | undefined =>
   app.db.one<PRow>(`${SELECT} WHERE id=? AND space_id=? AND merged_into IS NULL`, id, space);
 const one = (app: App, space: string, id: string): PRow => {
   const p = find(app, space, id);
@@ -71,7 +71,14 @@ const one = (app: App, space: string, id: string): PRow => {
   return p;
 };
 /** A cap per space on rows anyone can add, so one member cannot fill the database (finding 14). */
-function room(app: App, space: string, table: 'people' | 'events' | 'links' | 'items', key: string, fallback: number, adding = 1): void {
+export function room(
+  app: App,
+  space: string,
+  table: 'people' | 'events' | 'links' | 'items',
+  key: string,
+  fallback: number,
+  adding = 1,
+): void {
   const n = app.db.one<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE space_id=?`, space)?.n ?? 0;
   if (n + adding > limitFor(app, space, key, fallback))
     throw new HttpError(413, 'This space has reached its limit for that. Ask the Admin.', 'space_limit');
@@ -223,6 +230,18 @@ export function peopleRoutes(r: Routes): void {
         : app.db
             .all<{ id: string; name: string; living: string; collection_id: string | null }>(
               "SELECT DISTINCT f.id,f.name,f.living,f.collection_id FROM files f JOIN events e ON e.file_id=f.id WHERE e.person_id=? AND f.status='active'",
+              p.id,
+            )
+            .filter((f) => fileVisible(app, c.actor, f))
+            .map((f) => ({ id: f.id, name: f.name })),
+      // Photos where someone drew a box around this person's face and named them (also under a name merged into this one).
+      photos: me.masked
+        ? []
+        : app.db
+            .all<{ id: string; name: string; living: string; collection_id: string | null }>(
+              "SELECT DISTINCT f.id,f.name,f.living,f.collection_id FROM face_tags t JOIN files f ON f.id=t.file_id WHERE t.space_id=? AND t.person_id IN (SELECT id FROM people WHERE id=? OR merged_into=?) AND f.status='active' ORDER BY f.name",
+              c.spaceId,
+              p.id,
               p.id,
             )
             .filter((f) => fileVisible(app, c.actor, f))
@@ -462,6 +481,7 @@ export function peopleRoutes(r: Routes): void {
       app.db.run('INSERT OR IGNORE INTO spellings(person_id,space_id,variant) VALUES(?,?,?)', keep.id, c.spaceId, gone.name);
       app.db.run('UPDATE OR IGNORE events SET person_id=? WHERE person_id=?', keep.id, gone.id);
       app.db.run('UPDATE OR IGNORE spellings SET person_id=? WHERE person_id=?', keep.id, gone.id);
+      app.db.run('UPDATE face_tags SET person_id=? WHERE person_id=?', keep.id, gone.id);
       app.db.run('UPDATE OR IGNORE links SET from_id=? WHERE from_id=?', keep.id, gone.id);
       app.db.run('UPDATE OR IGNORE links SET to_id=? WHERE to_id=?', keep.id, gone.id);
       app.db.run('DELETE FROM links WHERE from_id=to_id');
