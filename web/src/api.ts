@@ -71,7 +71,7 @@ export const contentUrl = (id: string, inline = true): string => `/api/files/${i
 export function upload(
   feature: number,
   file: File,
-  o: { living: 'yes' | 'no' | 'unsure'; collection?: string },
+  o: { living: 'yes' | 'no' | 'unsure'; collection?: string; kind?: 'paper' },
   onProgress: (pct: number) => void,
 ): Promise<FileOut> {
   return new Promise((resolve, reject) => {
@@ -81,6 +81,7 @@ export function upload(
     x.setRequestHeader('x-file-name', encodeURIComponent(file.name));
     x.setRequestHeader('x-living', o.living);
     if (o.collection) x.setRequestHeader('x-collection', o.collection);
+    if (o.kind) x.setRequestHeader('x-kind', o.kind);
     x.upload.onprogress = (ev): void => {
       if (ev.lengthComputable) onProgress(Math.round((ev.loaded / ev.total) * 100));
     };

@@ -11,6 +11,22 @@ const starts = (b: Buffer, ...bytes: number[]): boolean => bytes.every((v, i) =>
 
 const SCRIPTY = /<\s*(script|html|!doctype|svg|iframe|\?xml|\?php)|^#!|javascript:/i;
 
+/**
+ * A recording made in a browser (MediaRecorder) is a WebM or MP4 with sound only. Such a file is a tape, not a film.
+ * Sound only means: the track list near the start names a sound codec and no picture codec. Anything else stays a film.
+ * shortcut: reads only the first 8 KB (WebM) or the first 64 KB (MP4); an MP4 whose track list is at the end is a film until it is looked at in full.
+ */
+function webmHasOnlySound(head: Buffer): boolean {
+  const top = ascii(head, 0, Math.min(head.length, 8192));
+  return /A_(OPUS|VORBIS|FLAC|AAC|PCM)/.test(top) && !/V_[A-Z0-9]/.test(top);
+}
+function mp4HasOnlySound(head: Buffer): boolean {
+  const kinds = new Set<string>();
+  for (let at = head.indexOf('hdlr'); at >= 0 && at + 16 <= head.length; at = head.indexOf('hdlr', at + 4))
+    kinds.add(ascii(head, at + 12, at + 16));
+  return kinds.has('soun') && !kinds.has('vide');
+}
+
 export function detect(head: Buffer, isTextWhole: (b: Buffer) => boolean = () => true): Detected | null {
   if (head.length < 4) return null;
   if (starts(head, 0xff, 0xd8, 0xff)) return { ext: 'jpg', mime: 'image/jpeg', kind: 'photo', inline: true };
@@ -28,10 +44,13 @@ export function detect(head: Buffer, isTextWhole: (b: Buffer) => boolean = () =>
   if (ascii(head, 0, 4) === 'fLaC') return { ext: 'flac', mime: 'audio/flac', kind: 'tape', inline: true };
   if (ascii(head, 4, 8) === 'ftyp') {
     const brand = ascii(head, 8, 12);
-    if (brand === 'M4A ') return { ext: 'm4a', mime: 'audio/mp4', kind: 'tape', inline: true };
+    if (brand === 'M4A ' || mp4HasOnlySound(head)) return { ext: 'm4a', mime: 'audio/mp4', kind: 'tape', inline: true };
     return { ext: 'mp4', mime: 'video/mp4', kind: 'film', inline: true };
   }
-  if (starts(head, 0x1a, 0x45, 0xdf, 0xa3)) return { ext: 'webm', mime: 'video/webm', kind: 'film', inline: true };
+  if (starts(head, 0x1a, 0x45, 0xdf, 0xa3))
+    return webmHasOnlySound(head)
+      ? { ext: 'weba', mime: 'audio/webm', kind: 'tape', inline: true }
+      : { ext: 'webm', mime: 'video/webm', kind: 'film', inline: true };
   // Plain text: UTF-8, no NUL, nothing that looks like a web page or a script. Family-tree files are recognised by their first line.
   if (head.includes(0) || !isTextWhole(head)) return null;
   const text = head.toString('utf8');

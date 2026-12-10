@@ -65,6 +65,8 @@ export interface UploadInput {
   living: 'yes' | 'no' | 'unsure';
   collectionId: string | null;
   guestFileCap: number | null;
+  /** "paper": the picture is a page (a scan), so it is filed with the papers, not the photos. Ignored for anything that is not a picture. */
+  kindHint?: 'paper' | null;
   rid: string;
 }
 
@@ -129,6 +131,7 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
     }
     if (scan.state === 'error' && app.cfg.scanRequired)
       throw new HttpError(503, 'The virus check could not finish. Try again.', 'scan_error');
+    const kind = u.kindHint === 'paper' && det.kind === 'photo' && det.inline ? 'paper' : det.kind;
     const pages = det.ext === 'pdf' ? countPdfPages(await readFile(tmp).then((b) => b.subarray(0, 20 * 1024 * 1024))) : 1;
     const id = randomUUID();
     const dest = filePath(app, u.spaceId, id);
@@ -142,7 +145,7 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
       name,
       ext: det.ext,
       mime: det.mime,
-      kind: det.kind,
+      kind,
       size: received,
       sha256: hash.digest('hex'),
       uploaded_by: u.userId,
@@ -187,7 +190,7 @@ export async function storeUpload(app: App, u: UploadInput): Promise<FileRow> {
         role: u.role,
         action: 'file.add',
         target: name,
-        detail: { bytes: received, kind: det.kind, scan: row.scan },
+        detail: { bytes: received, kind, scan: row.scan },
         rid: u.rid,
       });
     });

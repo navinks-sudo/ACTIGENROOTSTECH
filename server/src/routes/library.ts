@@ -126,6 +126,7 @@ export function libraryRoutes(r: Routes): void {
       suppliedName: decode(c.req.headers['x-file-name']) || 'upload',
       living,
       collectionId: col || null,
+      kindHint: decode(c.req.headers['x-kind']) === 'paper' ? 'paper' : null,
       guestFileCap: guestCap,
       rid: c.rid,
     });

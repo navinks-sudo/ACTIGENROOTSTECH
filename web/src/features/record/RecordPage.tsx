@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { library, type FileOut } from '../../../../shared/contract/library.ts';
 import { longDate, sourceNote, splitLines } from '../../../../shared/recordText.ts';
 import { call, contentUrl } from '../../api.ts';
@@ -11,16 +11,21 @@ import { Icon } from '../../ui/Icon.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { SampleTags } from '../roots/kit.tsx';
 import { AiLab } from './AiLab.tsx';
+import { Census } from './Census.tsx';
 import { Compare, type Mark } from './Compare.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
 import { FoundPanel } from './FoundTabs.tsx';
+import { PhotoWords } from './PhotoWords.tsx';
+import { Scenes } from './Scenes.tsx';
 import {
   BACK,
+  CENSUS_TAB,
   FOUND,
   KIND_CHIP,
   TABS,
   aboutRows,
   exampleFor,
+  isCensus,
   mediaOf,
   mightBeAlive,
   variantOf,
@@ -62,8 +67,27 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
   const row = pages.find((p) => p.page === page) ?? null;
   const readLines = postcard ? POSTCARD.lines.map((l) => l.text) : splitLines(row?.text ?? '').map((l) => l.text.replace(SAY, '$1'));
   const listen = useListen(readLines);
+  // A tape or a film: where it is now, so the transcript can follow it, and a way to jump to a time.
+  const player = useRef<HTMLMediaElement | null>(null);
+  const timed = media === 'audio' || media === 'video';
+  const [time, setTime] = useState<number | null>(null);
+  useEffect(() => {
+    const el = player.current;
+    if (!el) return;
+    const now = (): void => setTime(el.currentTime);
+    const on = ['timeupdate', 'seeked', 'loadedmetadata'] as const;
+    on.forEach((e) => el.addEventListener(e, now));
+    return () => on.forEach((e) => el.removeEventListener(e, now));
+  }, [file.id]);
+  const seek = (seconds: number): void => {
+    const el = player.current;
+    if (!el) return;
+    el.currentTime = seconds;
+    void el.play().catch(() => undefined);
+  };
 
-  const items = TABS[variant].filter((t) => t.id === 'words' || FOUND[variant][t.id]);
+  const base = TABS[variant].filter((t) => t.id === 'words' || t.id === 'scenes' || FOUND[variant][t.id]);
+  const items = isCensus(file) ? [...base.slice(0, 1), CENSUS_TAB, ...base.slice(1)] : base;
   const shown = items.some((t) => t.id === tab) ? tab : 'words';
 
   const copy = async (): Promise<void> => {
@@ -159,7 +183,7 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
 
       <div className={s.layout}>
         <div className={s.media}>
-          <Original file={file} media={media} after={after} afterLabel={afterLabel} marks={marks} />
+          <Original file={file} media={media} after={after} afterLabel={afterLabel} marks={marks} player={player} />
           {media === 'image' && after !== null ? (
             <p className={s.hint}>
               {cleaned
@@ -172,6 +196,9 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
           ) : null}
           {media === 'image' && (variant === 'paper' || variant === 'photo') ? (
             <AiLab file={file} onResult={(url, label) => setCleaned(url ? { url, label } : null)} />
+          ) : null}
+          {media === 'image' && variant === 'photo' ? (
+            <PhotoWords file={file} onResult={(url, label) => setCleaned(url ? { url, label } : null)} onNotes={() => setTab('words')} />
           ) : null}
         </div>
 
@@ -189,7 +216,7 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
           <div role="tabpanel" id={`rec-panel-${shown}`} aria-labelledby={`rec-tab-${shown}`} className={s.panelBody}>
             {shown === 'words' ? (
               <>
-                {postcard ? <SampleReading speaking={listen.speaking} /> : null}
+                {postcard ? <SampleReading speaking={listen.speaking} word={listen.word} /> : null}
                 {postcard ? <h3 className={s.sub}>Words saved for this file</h3> : null}
                 <WordsTab
                   file={file}
@@ -201,8 +228,15 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
                   canCheck={canEdit}
                   reload={reload}
                   speaking={postcard ? null : listen.speaking}
+                  word={postcard ? null : listen.word}
+                  time={timed ? time : null}
+                  onSeek={timed && (variant === 'tape' || variant === 'film') ? seek : null}
                 />
               </>
+            ) : shown === 'scenes' ? (
+              <Scenes pages={pages} time={time} onSeek={seek} />
+            ) : shown === 'census' ? (
+              <Census pages={pages} sample={example !== null} onWords={() => setTab('words')} />
             ) : (
               <FoundPanel file={file} variant={variant} tab={shown} example={example} pages={pages} />
             )}
@@ -233,8 +267,10 @@ function Original({
   after,
   afterLabel,
   marks,
+  player,
 }: {
   file: FileOut;
+  player: { current: HTMLMediaElement | null };
   media: ReturnType<typeof mediaOf>;
   after: string | null;
   afterLabel: string;
@@ -246,14 +282,14 @@ function Original({
     return (
       <figure className={s.player}>
         <Icon name="wave" size={28} />
-        <audio controls preload="metadata" src={src} aria-label={`The recording ${file.name}`} />
+        <audio ref={(el) => void (player.current = el)} controls preload="metadata" src={src} aria-label={`The recording ${file.name}`} />
         <figcaption className={s.small}>The original recording, exactly as it was added.</figcaption>
       </figure>
     );
   if (media === 'video')
     return (
       <figure className={s.player}>
-        <video controls preload="metadata" src={src} aria-label={`The film ${file.name}`} />
+        <video ref={(el) => void (player.current = el)} controls preload="metadata" src={src} aria-label={`The film ${file.name}`} />
         <figcaption className={s.small}>The original film, exactly as it was added.</figcaption>
       </figure>
     );

@@ -22,7 +22,21 @@ export interface PageRow {
 }
 
 export type TabId =
-  'words' | 'links' | 'keep' | 'facts' | 'how' | 'restore' | 'explain' | 'who' | 'clues' | 'sound' | 'insights' | 'understand' | 'living';
+  | 'words'
+  | 'scenes'
+  | 'census'
+  | 'links'
+  | 'keep'
+  | 'facts'
+  | 'how'
+  | 'restore'
+  | 'explain'
+  | 'who'
+  | 'clues'
+  | 'sound'
+  | 'insights'
+  | 'understand'
+  | 'living';
 export interface TabDef {
   id: TabId;
   label: string;
@@ -52,6 +66,7 @@ export const TABS: Record<Variant, readonly TabDef[]> = {
   ],
   film: [
     { id: 'words', label: 'Notes', icon: 'list' },
+    { id: 'scenes', label: 'Key scenes', icon: 'cal' },
     { id: 'restore', label: 'Restore', icon: 'wand' },
     { id: 'understand', label: 'Understand', icon: 'eye' },
     { id: 'living', label: 'Living portraits', icon: 'face' },
@@ -68,6 +83,10 @@ export interface Found {
   instead: string;
 }
 const TYPE_IT = 'Type the words yourself in the first tab. They are saved with the original, and a second person can check them.';
+/** The census table tab: only for a page of paper whose name says it is a census. */
+export const CENSUS_TAB: TabDef = { id: 'census', label: 'Census table', icon: 'list' };
+export const isCensus = (f: FileOut): boolean => variantOf(f) === 'paper' && /census/i.test(f.name);
+
 export const FOUND: Record<Variant, Partial<Record<TabId, Found>>> = {
   paper: {
     facts: {
