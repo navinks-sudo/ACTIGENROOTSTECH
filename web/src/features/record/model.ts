@@ -21,7 +21,8 @@ export interface PageRow {
   at: string;
 }
 
-export type TabId = 'words' | 'facts' | 'how' | 'restore' | 'explain' | 'who' | 'clues' | 'sound' | 'insights' | 'understand' | 'living';
+export type TabId =
+  'words' | 'links' | 'keep' | 'facts' | 'how' | 'restore' | 'explain' | 'who' | 'clues' | 'sound' | 'insights' | 'understand' | 'living';
 export interface TabDef {
   id: TabId;
   label: string;
@@ -40,11 +41,14 @@ export const TABS: Record<Variant, readonly TabDef[]> = {
     { id: 'who', label: 'Who’s here', icon: 'face' },
     { id: 'clues', label: 'Date and clues', icon: 'search' },
     { id: 'restore', label: 'Repair', icon: 'wand' },
+    { id: 'insights', label: 'People insights', icon: 'users' },
+    { id: 'links', label: 'Linked records', icon: 'link' },
   ],
   tape: [
     { id: 'words', label: 'Transcript', icon: 'list' },
     { id: 'sound', label: 'Sound lab', icon: 'sound' },
     { id: 'insights', label: 'Insights', icon: 'bars' },
+    { id: 'keep', label: 'Share and keep', icon: 'share' },
   ],
   film: [
     { id: 'words', label: 'Notes', icon: 'list' },
@@ -117,6 +121,20 @@ export const FOUND: Record<Variant, Partial<Record<TabId, Found>>> = {
       what: 'Spots and scratches found and repaired, with the face left alone.',
       instead: 'The AI lab below works on your own picture, in your browser, and never changes the original.',
     },
+    insights: {
+      sampleNo: 92,
+      tool: 92,
+      toolName: 'Who’s missing',
+      what: 'Who in your tree is not in the photo, family resemblance hints, and who might be the people nobody has named.',
+      instead: 'Write who you know is in the photo in Notes. Nothing is guessed about a face without the person’s permission.',
+    },
+    links: {
+      sampleNo: 93,
+      tool: 93,
+      toolName: 'Photo to record link',
+      what: 'The letters, census pages and other records that match this photo, each with the reason for the match.',
+      instead: 'Add the names, places and dates you know to the file’s note. Search finds them in your own records.',
+    },
   },
   tape: {
     sound: {
@@ -132,6 +150,13 @@ export const FOUND: Record<Variant, Partial<Record<TabId, Found>>> = {
       toolName: 'Names & places heard',
       what: 'Names and places heard on the tape, linked to your tree, and what was said compared with the records.',
       instead: TYPE_IT,
+    },
+    keep: {
+      sampleNo: 139,
+      tool: 139,
+      toolName: 'Audio postcard',
+      what: 'A short audio postcard or family podcast cut from the tape, and the voice kept safe with the family’s permission.',
+      instead: 'The original recording is kept unchanged. Export the typed transcript, or share it from the Sharing page.',
     },
   },
   film: {

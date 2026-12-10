@@ -67,6 +67,21 @@ describe('the lab sums', () => {
     const r = localContrast(p);
     assert.ok(r.after > r.before * 1.5, `${r.before} to ${r.after}`);
   });
+  it('works on a real ImageData, whose width and height are not plain properties', () => {
+    const p = lines(80, 80, 225, 205);
+    class Fake {
+      readonly data = p.data;
+      get width(): number {
+        return p.width;
+      }
+      get height(): number {
+        return p.height;
+      }
+    }
+    const r = localContrast(new Fake());
+    assert.ok(r.before > 1 && r.after > r.before, `${r.before} to ${r.after}`);
+    assert.ok(inkOnly(new Fake()).after > 1);
+  });
   it('never changes the picture it was given', () => {
     const p = band(30, 30, 200, 100);
     const before = Uint8ClampedArray.from(p.data);

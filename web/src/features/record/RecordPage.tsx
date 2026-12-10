@@ -57,6 +57,7 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
   const exp = level(151);
   const canExport = exp === 'Full' || exp === 'Limited' || exp === 'Request approval';
   const media = mediaOf(file);
+  const title = file.name.replace(/\.[a-z0-9]{2,5}$/i, '');
 
   const row = pages.find((p) => p.page === page) ?? null;
   const readLines = postcard ? POSTCARD.lines.map((l) => l.text) : splitLines(row?.text ?? '').map((l) => l.text.replace(SAY, '$1'));
@@ -105,10 +106,10 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
         <nav className={s.crumb} aria-label="You are here">
           <Link to={BACK[variant]}>{me.spaceName}</Link>
           <Icon name="chev" size={14} />
-          <span aria-current="page">{file.name}</span>
+          <span aria-current="page">{title}</span>
         </nav>
         <div className={s.between}>
-          <h1 className={s.title}>{file.name}</h1>
+          <h1 className={s.title}>{title}</h1>
           <div className={s.row}>
             <Button variant="ghost" size="sm" icon="link" onClick={() => void copy()}>
               Copy source note
@@ -176,13 +177,15 @@ function Record({ file, pages, reload }: { file: FileOut; pages: readonly PageRo
 
         <section className={s.found} aria-label="What ACTIGEN found">
           <h2 className={s.foundTitle}>What ACTIGEN found</h2>
-          <Tabs
-            items={items}
-            value={shown}
-            onChange={(t) => setTab(items.find((i) => i.id === t)?.id ?? 'words')}
-            label="What ACTIGEN found"
-            idBase="rec"
-          />
+          <div className={s.tabsWrap}>
+            <Tabs
+              items={items}
+              value={shown}
+              onChange={(t) => setTab(items.find((i) => i.id === t)?.id ?? 'words')}
+              label="What ACTIGEN found"
+              idBase="rec"
+            />
+          </div>
           <div role="tabpanel" id={`rec-panel-${shown}`} aria-labelledby={`rec-tab-${shown}`} className={s.panelBody}>
             {shown === 'words' ? (
               <>

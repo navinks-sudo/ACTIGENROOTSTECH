@@ -96,7 +96,12 @@ export function inkOnly(p: Pixels): LabResult {
     for (let c = 0; c < 3; c++) out[j + c] = 255 - a * (255 - (p.data[j + c] ?? 0));
     out[j + 3] = 255;
   }
-  return { out, inkPct: (ink / (g.length || 1)) * 100, before: spread(g), after: spread(light({ ...p, data: out })) };
+  return {
+    out,
+    inkPct: (ink / (g.length || 1)) * 100,
+    before: spread(g),
+    after: spread(light({ data: out, width: p.width, height: p.height })),
+  };
 }
 
 /**
@@ -117,7 +122,7 @@ export function localContrast(p: Pixels, gain = 2.8): LabResult {
     for (let c = 0; c < 3; c++) out[j + c] = clamp((p.data[j + c] ?? 0) * k);
     out[j + 3] = 255;
   }
-  return { out, inkPct: 0, before: spread(g), after: spread(light({ ...p, data: out })) };
+  return { out, inkPct: 0, before: spread(g), after: spread(light({ data: out, width: p.width, height: p.height })) };
 }
 
 /** The size to draw at so the longest side is at most `max`, keeping the shape. Big scans are made smaller for the lab only; the file stays as it is. */

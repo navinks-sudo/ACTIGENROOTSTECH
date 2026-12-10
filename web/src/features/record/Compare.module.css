@@ -119,13 +119,14 @@
   bottom: 100%;
   left: -2px;
   padding: 1px 6px;
+  border: 1px solid var(--teal);
   border-radius: 4px;
-  background: var(--teal);
-  color: #fff;
+  background: var(--tealbg);
+  color: var(--ink);
   font: 600 11px/1.4 var(--sans);
   white-space: nowrap;
 }
 .mark[data-tone='unsure'] .markLabel {
-  background: var(--amber);
-  color: #1d1d1d;
+  border-color: var(--amber);
+  background: var(--amberbg);
 }

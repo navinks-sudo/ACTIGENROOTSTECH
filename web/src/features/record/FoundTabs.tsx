@@ -99,7 +99,7 @@ function PostcardFacts({ file }: { file: FileOut }): ReactNode {
   return (
     <div className={s.stack}>
       <SampleStrip>These facts are a prepared example for the sample postcard. They are not a reading of your file.</SampleStrip>
-      <div className={s.two}>
+      <div className={s.stack}>
         <dl className={s.facts}>
           {POSTCARD.facts.map(([k, v]) => (
             <div key={k}>
@@ -200,7 +200,7 @@ function PostcardRestore({ file }: { file: FileOut }): ReactNode {
           ))}
         </div>
       </section>
-      <div className={s.two}>
+      <div className={s.stack}>
         <Compare
           key={`${page.id}-${String(applied)}`}
           before={applied && page.single ? page.after : page.before}
