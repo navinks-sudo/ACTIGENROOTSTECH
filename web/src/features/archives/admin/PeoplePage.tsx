@@ -101,7 +101,24 @@ type Members = Awaited<ReturnType<typeof admin.members.out.parseAsync>>;
 
 type Person = Members['members'][number];
 
-function People({ d, reload, roles }: { d: Members; reload: () => void; roles: { key: string; label: string }[] }): ReactNode {
+/** The people list with its own loading. Used by the Admin area (S5-15), where `area` adds the Sign-in column and keeps the table narrow. */
+export function PeopleCard({ area = false }: { area?: boolean }): ReactNode {
+  const q = useData(() => call(admin.members, {}), 'members');
+  const roles = useData(() => call(admin.roles, {}).catch(() => null), 'members-roles');
+  return <Loaded q={q}>{(d) => <People d={d} reload={q.reload} roles={roles.data?.roles ?? []} area={area} />}</Loaded>;
+}
+
+function People({
+  d,
+  reload,
+  roles,
+  area = false,
+}: {
+  d: Members;
+  reload: () => void;
+  roles: { key: string; label: string }[];
+  area?: boolean;
+}): ReactNode {
   const me = useMe();
   const toast = useToast();
   const can = me.platform['members.invite'] === 'Full' || me.platform['members.invite'] === 'Limited';
@@ -155,7 +172,7 @@ function People({ d, reload, roles }: { d: Members; reload: () => void; roles: {
         <span className={mine.who}>
           <i aria-hidden="true">{initials(m.name)}</i>
           <span>
-            <b>{m.name}</b>
+            <b>{m.name}</b> {area && m.status !== 'active' ? <Chip>Turned off</Chip> : null}
             <span className={styles.sub}>{m.email}</span>
           </span>
         </span>
@@ -184,6 +201,17 @@ function People({ d, reload, roles }: { d: Members; reload: () => void; roles: {
           <RoleChip name={m.roleLabel} />
         ),
     },
+    ...(area
+      ? [
+          {
+            id: 'signin',
+            header: 'Sign-in',
+            cell: (m: Person) => (m.mfa ? 'Password and second check' : 'Password'),
+            sortValue: (m: Person) => (m.mfa ? 'b' : 'a'),
+            phoneHidden: true,
+          },
+        ]
+      : []),
     {
       id: 'seen',
       header: 'Last active',
@@ -192,12 +220,18 @@ function People({ d, reload, roles }: { d: Members; reload: () => void; roles: {
       sortWords: ['longest ago first', 'most recent first'],
       phoneHidden: true,
     },
-    {
-      id: 'status',
-      header: 'Status',
-      cell: (m) => <Chip tone={m.status === 'active' ? 'ok' : 'neutral'}>{m.status === 'active' ? 'Active' : 'Turned off'}</Chip>,
-      sortValue: (m) => m.status,
-    },
+    ...(area
+      ? []
+      : [
+          {
+            id: 'status',
+            header: 'Status',
+            cell: (m: Person) => (
+              <Chip tone={m.status === 'active' ? 'ok' : 'neutral'}>{m.status === 'active' ? 'Active' : 'Turned off'}</Chip>
+            ),
+            sortValue: (m: Person) => m.status,
+          },
+        ]),
     { id: 'actions', header: 'Actions', cell: buttons },
   ];
   return (

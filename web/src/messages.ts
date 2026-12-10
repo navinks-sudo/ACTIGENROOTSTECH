@@ -130,6 +130,7 @@ const en = {
   'admin.exportgate': 'Export permission',
   'admin.invite': 'People and invitations',
   'admin.limited': 'You can do part of this page. Anything you cannot change says why.',
+  'admin.overview': 'Admin overview',
   'admin.privacy': 'Living people and privacy',
   'admin.readOnly': 'You can look at this page but not change it. Ask an Admin if something needs to change.',
   'admin.requests': 'Access requests',

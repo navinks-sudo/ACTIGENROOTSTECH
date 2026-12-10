@@ -34,6 +34,7 @@ const ExportGatePage = lazy(() => import('./features/archives/admin/ExportGatePa
 const SupportPage = lazy(() => import('./features/archives/admin/SupportPage.tsx').then((m) => ({ default: m.SupportPage })));
 const PrivacyPage = lazy(() => import('./features/archives/admin/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })));
 const CreditsPage = lazy(() => import('./features/archives/admin/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
+const AdminAreaPage = lazy(() => import('./features/archives/admin/AdminAreaPage.tsx').then((m) => ({ default: m.AdminAreaPage })));
 const ComparePage = lazy(() => import('./features/archives/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
@@ -62,6 +63,9 @@ function Routes(): ReactNode {
   if (path === '/admin/access-rules') return <AccessRulesPage />;
   if ((m = at('/studio/collections/:id/compare'))) return <ComparePage id={m.id ?? ''} />;
   if ((m = at('/studio/collections/:id'))) return <CollectionPage id={m.id ?? ''} />;
+  if (path === '/admin/users') return <AdminAreaPage section="users" />;
+  if (path === '/admin/audit') return <AdminAreaPage section="audit" />;
+  if (path === '/admin/usage') return <AdminAreaPage section="usage" />;
   if (path === '/admin/credits-by-role') return <CreditsPage />;
   if (path === '/admin/roles') return <RolesPage />;
   if (path === '/admin/roles/new') return <CustomRolePage />;

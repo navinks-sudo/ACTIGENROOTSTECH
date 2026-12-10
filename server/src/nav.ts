@@ -6,6 +6,7 @@ import { balanceOf } from './credits.ts';
 import type { UserRow } from './session.ts';
 
 const ADMIN_PAGES: { key: string; to: string; platform: string }[] = [
+  { key: 'admin.overview', to: '/admin/users', platform: 'members.invite' },
   { key: 'admin.roles', to: '/admin/roles', platform: 'roles.manage' },
   { key: 'admin.invite', to: '/admin/users/invite', platform: 'members.invite' },
   { key: 'admin.sharing', to: '/admin/sharing', platform: 'spaces.share' },

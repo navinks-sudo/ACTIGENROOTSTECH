@@ -10,6 +10,7 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
+import { saveText, csvCell } from '../csv.ts';
 import { call, msg, useData, when } from '../data.ts';
 import { RoleChip } from './parts.tsx';
 import styles from './admin.module.css';
@@ -62,8 +63,9 @@ const COLUMNS: readonly Column<Row>[] = [
 ];
 const words = (action: string): string => WORDS[action] ?? action;
 
-/** S10-08: who did what, when, in which role. Nobody can edit the log or switch it off; it can be checked for gaps. */
-export function AuditPage(): ReactNode {
+/** S10-08: who did what, when, in which role. Nobody can edit the log or switch it off; it can be checked for gaps.
+ *  `embedded` (S5-16) draws only the log card, without its own heading or the event detail, so the Admin area can put the API keys beside it. */
+export function AuditPage({ embedded = false }: { embedded?: boolean } = {}): ReactNode {
   const [tab, setTab] = useState('all');
   const [page, setPage] = useState(0);
   const [who, setWho] = useState('');
@@ -92,16 +94,13 @@ export function AuditPage(): ReactNode {
       (e: unknown) => setCheck({ ok: false, text: msg(e) }),
     );
   };
-  return (
-    <Page
-      title="Audit log"
-      sub="Who did what, when, in which role. Nobody can edit the log or switch it off."
-      actions={
-        <Button variant="ghost" icon="shield" onClick={verify}>
-          Check the log is intact
-        </Button>
-      }
-    >
+  const checkButton = (
+    <Button variant="ghost" icon="shield" onClick={verify}>
+      Check the log is intact
+    </Button>
+  );
+  const body = (
+    <>
       {check ? (
         <p className={cx(styles.note, check.ok && styles.teal)} role="status">
           <Icon name={check.ok ? 'check' : 'alert'} size={18} />
@@ -125,42 +124,67 @@ export function AuditPage(): ReactNode {
       <Loaded q={q}>
         {(d) => {
           const row = d.rows.find((r) => r.seq === open) ?? d.rows[0];
-          return (
-            <div className={styles.split}>
-              <Card as="section" className={styles.card}>
-                <Collection<Row>
-                  id="audit-log"
-                  label="Audit events"
-                  items={d.rows}
-                  getKey={(r) => String(r.seq)}
-                  getLabel={(r) => `${words(r.action)} by ${r.actor || 'the system'}`}
-                  columns={COLUMNS}
-                  defaultView="table"
-                  onOpen={(r) => setOpen(r.seq)}
-                  renderCard={(r) => (
-                    <CollectionCard
-                      icon="history"
-                      title={words(r.action)}
-                      facts={[r.actor || 'The system', when(r.at), r.role].filter(Boolean)}
-                    />
-                  )}
-                  renderThumb={(r) => <CollectionThumb icon="history" caption={`${words(r.action)}, ${r.actor || 'the system'}`} />}
-                  empty={<p>Nothing matches.</p>}
-                />
+          const download = (): void =>
+            saveText(
+              'audit-log-page.csv',
+              `${['When', 'Who', 'Role then', 'What', 'Item'].map(csvCell).join(',')}\r\n${d.rows
+                .map((r) => [r.at, r.actor || 'The system', r.role, words(r.action), r.target].map(csvCell).join(','))
+                .join('\r\n')}\r\n`,
+            );
+          const list = (
+            <Card as="section" className={styles.card}>
+              {embedded ? (
                 <div className={styles.actions}>
-                  <Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
-                    Newer
-                  </Button>
-                  <span className={styles.hint}>
-                    {d.total === 0
-                      ? '0 events'
-                      : `${page * LIMIT + 1} to ${Math.min(d.total, (page + 1) * LIMIT)} of ${d.total.toLocaleString('en')}`}
-                  </span>
-                  <Button size="sm" variant="ghost" disabled={(page + 1) * LIMIT >= d.total} onClick={() => setPage(page + 1)}>
-                    Older
+                  {checkButton}
+                  <Button variant="ghost" icon="download" disabled={d.rows.length === 0} onClick={download}>
+                    Download this page
                   </Button>
                 </div>
-              </Card>
+              ) : null}
+              <Collection<Row>
+                id="audit-log"
+                label="Audit events"
+                items={d.rows}
+                getKey={(r) => String(r.seq)}
+                getLabel={(r) => `${words(r.action)} by ${r.actor || 'the system'}`}
+                columns={COLUMNS}
+                defaultView="table"
+                onOpen={(r) => setOpen(r.seq)}
+                renderCard={(r) => (
+                  <CollectionCard
+                    icon="history"
+                    title={words(r.action)}
+                    facts={[r.actor || 'The system', when(r.at), r.role].filter(Boolean)}
+                  />
+                )}
+                renderThumb={(r) => <CollectionThumb icon="history" caption={`${words(r.action)}, ${r.actor || 'the system'}`} />}
+                empty={<p>Nothing matches.</p>}
+              />
+              <div className={styles.actions}>
+                <Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>
+                  Newer
+                </Button>
+                <span className={styles.hint}>
+                  {d.total === 0
+                    ? '0 events'
+                    : `${page * LIMIT + 1} to ${Math.min(d.total, (page + 1) * LIMIT)} of ${d.total.toLocaleString('en')}`}
+                </span>
+                <Button size="sm" variant="ghost" disabled={(page + 1) * LIMIT >= d.total} onClick={() => setPage(page + 1)}>
+                  Older
+                </Button>
+              </div>
+              {embedded ? (
+                <p className={styles.hint}>
+                  {d.limitedToYou ? 'You see your own entries only. An Admin sees everyone’s.' : 'The log cannot be edited.'}
+                </p>
+              ) : null}
+            </Card>
+          );
+          return embedded ? (
+            list
+          ) : (
+            <div className={styles.split}>
+              {list}
               <div className={styles.stack}>
                 {row ? (
                   <Reveal as="div" key={row.seq}>
@@ -194,6 +218,12 @@ export function AuditPage(): ReactNode {
           );
         }}
       </Loaded>
+    </>
+  );
+  if (embedded) return <div className={styles.stack}>{body}</div>;
+  return (
+    <Page title="Audit log" sub="Who did what, when, in which role. Nobody can edit the log or switch it off." actions={checkButton}>
+      {body}
     </Page>
   );
 }

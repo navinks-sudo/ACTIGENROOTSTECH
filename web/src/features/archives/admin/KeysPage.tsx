@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { z } from 'zod';
 import { admin, SCOPES, type KeyRow } from '../../../../../shared/contract/admin.ts';
 import { label } from '../../../messages.ts';
+import { navigate } from '../../../router.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Card } from '../../../ui/Card.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
@@ -16,8 +17,9 @@ import styles from './admin.module.css';
 type Key = z.output<typeof KeyRow>;
 const scopeWords = (k: Key): string => k.scopes.map((s) => label(`scope.${s}`)).join(', ');
 
-/** S10-10: keys for other programs, each limited to what you choose. Signing in with a key is not built, so a key opens nothing yet. */
-export function KeysPage(): ReactNode {
+/** S10-10: keys for other programs, each limited to what you choose. Signing in with a key is not built, so a key opens nothing yet.
+ *  `embedded` (S5-16) draws only the list of keys as a side card; "New key" opens the full page where a key is made. */
+export function KeysPage({ embedded = false }: { embedded?: boolean } = {}): ReactNode {
   const q = useData(() => call(admin.keys), 'keys');
   const me = useMe();
   const toast = useToast();
@@ -77,6 +79,52 @@ export function KeysPage(): ReactNode {
     { id: 'used', header: 'Last used', cell: (k) => (k.lastUsed ? when(k.lastUsed) : 'Never'), sortValue: (k) => k.lastUsed ?? '' },
     { id: 'stop', header: 'Actions', cell: stop },
   ];
+  if (embedded)
+    return (
+      <Loaded q={q}>
+        {(d) => (
+          <Card as="section" className={styles.card}>
+            <div className={styles.between}>
+              <h2 className={styles.h2}>API keys</h2>
+              {can ? (
+                <Button size="sm" variant="ghost" icon="plus" onClick={() => navigate('/admin/api-keys')}>
+                  New key
+                </Button>
+              ) : null}
+            </div>
+            <Collection<Key>
+              id="archive-keys-area"
+              label="API keys"
+              items={d.keys}
+              getKey={(k) => k.id}
+              getLabel={(k) => k.name}
+              columns={columns}
+              defaultView="grid"
+              mirrorUrl={false}
+              renderCard={(k) => (
+                <CollectionCard
+                  icon="key"
+                  title={k.name}
+                  facts={[
+                    scopeWords(k),
+                    `${k.prefix}…`,
+                    k.revoked ? 'Stopped' : k.lastUsed ? `Last used ${when(k.lastUsed)}` : 'Never used',
+                  ]}
+                  badge={k.revoked ? 'Stopped' : undefined}
+                  actions={stop(k)}
+                />
+              )}
+              renderThumb={(k) => <CollectionThumb icon="key" caption={k.name} />}
+              empty={<p>No keys.</p>}
+            />
+            <p className={styles.hint}>
+              A new key is shown once. Keys never carry more rights than their role. Signing in with a key is not built yet, so a key opens
+              nothing for now.
+            </p>
+          </Card>
+        )}
+      </Loaded>
+    );
   return (
     <Page title="API keys and scopes" sub="Keys for other programs, each limited to what you choose.">
       <p className={styles.note} role="note">

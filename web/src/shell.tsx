@@ -31,6 +31,7 @@ const ICON_FOR: Record<string, string> = {
   'nav.features': 'grid',
   'nav.check': 'check',
   'nav.history': 'history',
+  'admin.overview': 'users',
   'admin.roles': 'shield',
   'admin.invite': 'users',
   'admin.sharing': 'share',
@@ -56,6 +57,9 @@ function NavLinks({ items }: { items: NavItem[] }): ReactNode {
     ['yours', t('nav.yours')],
     ['admin', t('nav.admin')],
   ];
+  // Two menu items can match one address (/admin/users and /admin/users/invite): only the longest one is marked.
+  const hit = (to: string): boolean => path === to || (to.length > 8 && path.startsWith(to + '/'));
+  const longest = items.filter((i) => hit(i.to)).reduce((n, i) => Math.max(n, i.to.length), 0);
   return (
     <>
       {groups.map(([g, title]) => {
@@ -65,7 +69,7 @@ function NavLinks({ items }: { items: NavItem[] }): ReactNode {
           <div key={g} role="group" aria-label={title || t('nav.main')}>
             {title ? <div className="lbl">{title}</div> : null}
             {list.map((i) => {
-              const on = frame.navOn ? label(i.key) === frame.navOn : path === i.to || (i.to.length > 8 && path.startsWith(i.to + '/'));
+              const on = frame.navOn ? label(i.key) === frame.navOn : hit(i.to) && i.to.length === longest;
               return (
                 <Link key={i.key} to={i.to} className={`nav${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}>
                   <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={18} />
