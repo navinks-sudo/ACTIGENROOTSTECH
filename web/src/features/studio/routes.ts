@@ -38,6 +38,7 @@ const audio = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.A
 const video = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.VideoPage })));
 const stones = lazy(() => import('./stones/StonesPage.tsx').then((m) => ({ default: m.StonesPage })));
 const transcription = lazy(() => import('./stones/TranscriptionPage.tsx').then((m) => ({ default: m.TranscriptionPage })));
+const help = lazy(() => import('./help/StudioHelp.tsx').then((m) => ({ default: m.StudioHelp })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -55,6 +56,7 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/intake', board: 'S5-32', Page: intake },
   { pattern: '/studio/review', board: 'S5-10', Page: review },
   { pattern: '/studio/workflows', board: 'S5-11', Page: workflows },
+  { pattern: '/studio/help', board: 'none', Page: help },
   { pattern: '/studio/files/:id/checks', board: 'S5-33', Page: checks },
   { pattern: '/studio/files/:id/read', board: 'S5-08', Page: reading },
   { pattern: '/studio/files/:id/edit', board: 'S5-04', Page: editor('PageSlider') },

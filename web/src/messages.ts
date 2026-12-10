@@ -123,6 +123,7 @@ const en = {
   'nav.photos': 'Photos & albums',
   'nav.readingroom': 'Reading room',
   'nav.search': 'Ask & search',
+  'nav.help': 'Help',
   'nav.settings': 'Settings & privacy',
   'nav.share': 'Sharing',
   'nav.timelines': 'Timelines',

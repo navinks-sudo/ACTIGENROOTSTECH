@@ -32,6 +32,8 @@ const NoticesPage = lazy(() => import('./features/notices/NoticesPage.tsx').then
 const ToolBoard = lazy(() => import('./features/toolboards/ToolBoard.tsx').then((m) => ({ default: m.ToolBoard })));
 const WhoCanLookPage = lazy(() => import('./features/space/WhoCanLookPage.tsx').then((m) => ({ default: m.WhoCanLookPage })));
 const RequestAccessPage = lazy(() => import('./features/space/RequestAccessPage.tsx').then((m) => ({ default: m.RequestAccessPage })));
+const HelpPage = lazy(() => import('./features/help/HelpPage.tsx').then((m) => ({ default: m.HelpPage })));
+const HelpCorner = lazy(() => import('./features/help/HelpPage.tsx').then((m) => ({ default: m.HelpCorner })));
 const CreditsPage = lazy(() => import('./features/credits/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
 const SettingsRoute = lazy(() => import('./features/settings/SettingsPage.tsx').then((m) => ({ default: m.SettingsRoute })));
 const ToolPage = lazy(() => import('./features/tools/ToolPage.tsx').then((m) => ({ default: m.ToolPage })));
@@ -99,6 +101,7 @@ function Routes(): ReactNode {
   if (path === '/app/space/who-can-look') return <WhoCanLookPage />;
   if ((m = at('/app/request-access/:item'))) return <RequestAccessPage item={m.item ?? ''} />;
   if (path === '/app/credits') return <CreditsPage />;
+  if (path === '/app/help') return <HelpPage />;
   if (path === '/app/settings') return <SettingsRoute />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
   if (path === '/app/plan') return me.accountType === 'individual' && hasMenu(me, '/app/plan') ? <PlanPage /> : <NotFound />;
@@ -222,12 +225,19 @@ function Gate(): ReactNode {
     );
   if (PUBLIC_PAGES.includes(path)) return <Redirect to="/app/home" />;
   if (path === '/welcome')
-    return me.accountType === 'archives' ? (
-      <RouteFrame name="the first steps" resetKey={path}>
-        <FirstRunArchives />
-      </RouteFrame>
-    ) : (
-      <FirstRun />
+    return (
+      <>
+        {me.accountType === 'archives' ? (
+          <RouteFrame name="the first steps" resetKey={path}>
+            <FirstRunArchives />
+          </RouteFrame>
+        ) : (
+          <FirstRun />
+        )}
+        <Suspense fallback={null}>
+          <HelpCorner />
+        </Suspense>
+      </>
     );
   const open = bareBoard(path);
   if (open) return <OpenPage id={open} />;

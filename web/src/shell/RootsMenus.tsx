@@ -84,6 +84,15 @@ export function HelpMenu({ open }: { open: (d: Dialog) => void }): ReactNode {
     <Popover wide label="Help" icon="book" text="Help">
       {(close) => (
         <>
+          <MenuItem
+            icon="book"
+            onSelect={() => {
+              close();
+              navigate('/app/help');
+            }}
+          >
+            Help and first steps
+          </MenuItem>
           <MenuItem icon="key" onSelect={pick('keys', close)}>
             Keyboard shortcuts
           </MenuItem>

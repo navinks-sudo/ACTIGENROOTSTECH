@@ -252,7 +252,7 @@ describe('Studio, second pass: review assignments, workflows, project exports, c
       const r = await bytes(h, admin, q('csv'));
       assert.equal(r.status, 200);
       const text = r.body.toString('utf8');
-      assert.match(text, /^﻿File,Kind,Project,Pages,Pages typed,Pages checked/);
+      assert.ok(text.startsWith(`${String.fromCharCode(0xfeff)}File,Kind,Project,Pages,Pages typed,Pages checked`));
       assert.match(text, /register-a\.png,photo,'=Parish registers,/, 'a project name that starts with = is made safe');
       assert.ok(!text.includes('register-b.png'), 'the file that might show someone alive is left out');
       assert.ok(!text.includes('SUM('), 'the typed words are not in the tags sheet');

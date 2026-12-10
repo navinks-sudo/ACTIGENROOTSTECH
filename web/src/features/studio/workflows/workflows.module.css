@@ -1,0 +1,105 @@
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.steps {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  align-items: start;
+  padding: 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surf);
+}
+.num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--tealbg);
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 13px;
+}
+.body {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.hint {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 13.5px;
+}
+.field {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+}
+.field:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+.nameRow {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  max-width: 480px;
+}
+.nameRow label {
+  font-weight: 600;
+}
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.when input[type='number'] {
+  width: 90px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .step {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+  .buttons {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

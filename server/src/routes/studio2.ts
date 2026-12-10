@@ -610,7 +610,7 @@ function guestRoutes(r: Routes): void {
         })),
       guest: {
         credits: limitFor(app, null, 'guest.credits', 0),
-        files: limitFor(app, null, 'guest.files', 0),
+        files: limitFor(app, null, 'guest.files', 3),
         hours: limitFor(app, null, 'guest.hours', 24),
       },
     };

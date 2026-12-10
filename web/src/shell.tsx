@@ -1,4 +1,4 @@
-import { LogOut, Moon, Settings as SettingsIcon, Sun } from 'lucide-react';
+import { LifeBuoy, LogOut, Moon, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { admin } from '../../shared/contract/admin.ts';
 import { notices } from '../../shared/contract/home.ts';
@@ -206,6 +206,10 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
                     {t('support.leave')}
                   </Button>
                 ) : null}
+                <Link to="/app/help" className="btn g">
+                  <LifeBuoy size={16} aria-hidden />
+                  {t('nav.help')}
+                </Link>
                 <Link to="/app/settings" className="btn g">
                   <SettingsIcon size={16} aria-hidden />
                   {t('nav.settings')}

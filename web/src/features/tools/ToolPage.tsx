@@ -1,7 +1,7 @@
 // One feature's page (S11-001 to S11-161, at /app/tools/<n>) for a person with a family account. The parts every page has are typed components made
 // from the feature ledger and the role matrix (Parts.tsx). The Task card and the example cards are data: they are read from the feature's board into
 // typed parts (task/parse.ts) and drawn by task/TaskView.tsx. No feature has a component of its own: SPECIAL_CARDS lists the ones that would need it.
-import { useMemo, type ReactNode } from 'react';
+import { Fragment, useMemo, type ReactNode } from 'react';
 import { boards, type Board } from '../../../../shared/contract/boards.ts';
 import { features, type FeatureDetail, type Result } from '../../../../shared/contract/features.ts';
 import { RequestAccessCard } from '../../access.tsx';
@@ -10,6 +10,7 @@ import { useFrame } from '../../canvasView.tsx';
 import { t } from '../../messages.ts';
 import { useMe } from '../../session.tsx';
 import { PageHead, StateView, useData } from '../../ui.tsx';
+import { SampleResult, sampleFor } from '../samples/index.ts';
 import { ResultsCard } from './Results.tsx';
 import { BuildNote, Header, IfWrong, Key, Recorded, ViewingAs, WhoCanDo } from './Parts.tsx';
 import { compareWith, isRoleKey, readBoard, withLevel, type CardLetter } from './model.ts';
@@ -59,7 +60,17 @@ function Page({ d, board, n, results }: { d: FeatureDetail; board: Board; n: num
       if (head !== undefined && said !== undefined && note !== undefined) return <IfWrong key={letter} lines={[head, said, note]} />;
     }
     const el = b.cards[letter];
-    return el ? <TaskView key={letter} nodes={[withLevel(el, d.cells)]} /> : null;
+    if (!el) return null;
+    const view = <TaskView key={letter} nodes={[withLevel(el, d.cells)]} />;
+    // the prepared example sits right under the Task card, so what the tool shows and what it would make read together
+    return letter === 'M' && sampleFor(n) ? (
+      <Fragment key={letter}>
+        {view}
+        <SampleResult no={n} />
+      </Fragment>
+    ) : (
+      view
+    );
   };
   const below = useMemo(() => (b.deniedBelow && b.cards.D ? [withLevel(b.cards.D, d.cells)] : []), [b, d.cells]);
   return (
