@@ -1,0 +1,72 @@
+.empty {
+  margin: 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+.wall {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  aspect-ratio: 1;
+  opacity: 0;
+}
+.in .tile {
+  animation: wave var(--dur-slow) var(--ease-out) calc(var(--delay, 0ms) * var(--m)) both;
+}
+.face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r2, 12px);
+  background: var(--paper2);
+  cursor: default;
+}
+button.face {
+  cursor: pointer;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+button.face:hover {
+  transform: scale(calc(1 + 0.04 * var(--m)));
+  box-shadow: var(--sh2);
+}
+button.face:active {
+  transform: scale(calc(1 - 0.02 * var(--m)));
+}
+button.face:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ph {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font: 700 18px/1 var(--sans, system-ui);
+  color: var(--teal2);
+  background: var(--tealbg);
+}
+@keyframes wave {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+  }
+}

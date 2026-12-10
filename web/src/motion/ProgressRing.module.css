@@ -1,0 +1,32 @@
+.ring {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+.ring svg {
+  display: block;
+  transform: rotate(-90deg);
+}
+.back,
+.front {
+  fill: none;
+}
+.back {
+  stroke: var(--tone-bg);
+}
+.front {
+  stroke: var(--tone);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: var(--off);
+  transition: stroke-dashoffset var(--dur-slow) var(--ease-out);
+}
+.mid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 13px/1 var(--sans, system-ui);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}

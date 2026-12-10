@@ -1,0 +1,110 @@
+.panel {
+  padding: 22px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.h2 {
+  min-width: 0;
+  margin: 0;
+  font: 600 18px/1.2 var(--sans);
+}
+.chip {
+  flex: none;
+  white-space: nowrap;
+  animation: chipin var(--dur-slow) var(--ease-spring) both;
+}
+.fields {
+  display: grid;
+  margin: 12px 0 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.fields[data-stale] {
+  opacity: 0.45;
+}
+.fld {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  font-size: 14px;
+  animation: fswap var(--dur-slow) var(--ease-out) calc(var(--q) * 50ms * var(--m)) both;
+}
+.fld dt {
+  color: var(--mut);
+}
+.fld dd {
+  justify-self: end;
+  margin: 0;
+  padding-bottom: 1px;
+  font: 400 13px/1.4 var(--mono);
+  text-align: right;
+  border-bottom: 1.5px dashed var(--line2);
+  transition:
+    border-color var(--dur-slow) var(--ease-out),
+    color var(--dur-slow) var(--ease-out);
+}
+[data-state='accepted'] .fld dd {
+  color: var(--teal2);
+  border-bottom: 1.5px solid var(--teal);
+}
+.form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.field input {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surf);
+  color: var(--ink);
+  font: 400 14px var(--sans);
+}
+.field input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 10px;
+}
+.note {
+  margin: 0;
+  color: var(--mut);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.problem {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--r1);
+  background: var(--redbg);
+  color: var(--red);
+  font-size: 13px;
+}
+@keyframes fswap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes chipin {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}

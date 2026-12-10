@@ -1,0 +1,74 @@
+.empty {
+  margin: 0;
+  color: var(--mut);
+  font-size: 14px;
+}
+.tree {
+  position: relative;
+  min-height: 260px;
+}
+.tree svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.branch {
+  fill: none;
+  stroke: var(--line2);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke var(--dur-base) var(--ease-out);
+}
+.in .branch {
+  animation: draw var(--dur-hero) var(--ease-out) calc(var(--delay, 0ms) * var(--m)) both;
+}
+.branch[data-lit='true'] {
+  stroke: var(--teal);
+}
+.node {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  padding: 6px 12px;
+  border: 1px solid var(--line2);
+  border-radius: 999px;
+  background: var(--surf);
+  color: var(--ink);
+  font: 600 13px/1.2 var(--sans, system-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+.tree:not(.in) .node {
+  opacity: 0;
+}
+.in .node {
+  animation: pop var(--dur-slow) var(--ease-spring) calc(var(--delay, 0ms) * var(--m)) backwards;
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+.tree[data-dim='true'] .node:not([data-lit='true']) {
+  opacity: 0.45;
+}
+.node[data-lit='true'] {
+  border-color: var(--teal);
+}
+.node:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

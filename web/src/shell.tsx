@@ -1,0 +1,273 @@
+import { LogOut, Moon, Settings as SettingsIcon, Sun } from 'lucide-react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
+import { admin } from '../../shared/contract/admin.ts';
+import { notices } from '../../shared/contract/home.ts';
+import type { NavItem } from '../../shared/contract/auth.ts';
+import { call } from './api.ts';
+import { BreakGlassBanner } from './access.tsx';
+import { FrameCtx, NO_FRAME, parseStyle, type Frame } from './canvasView.tsx';
+import { Icon } from './Icon.tsx';
+import { hasMenu, inRootsShell } from './shell/access.ts';
+import './shell/dark.css';
+import island from './shell/Island.module.css';
+import { RootsBar } from './shell/RootsBar.tsx';
+import { useTheme } from './shell/theme.ts';
+import { TrialMeter } from './shell/TrialMeter.tsx';
+import { label, t } from './messages.ts';
+import { Link, navigate, useRoute } from './router.tsx';
+import { useLevel, useMe, useSession } from './session.tsx';
+import { Button, useData } from './ui.tsx';
+
+/** One icon per menu item, from the canvas icon set. */
+const ICON_FOR: Record<string, string> = {
+  'nav.home': 'home',
+  'nav.documents': 'file',
+  'nav.photos': 'image',
+  'nav.videos': 'video',
+  'nav.audio': 'mic',
+  'nav.team': 'users',
+  'nav.tree': 'tree',
+  'nav.timelines': 'clock',
+  'nav.tools': 'grid',
+  'nav.search': 'search',
+  'nav.searchShort': 'search',
+  'nav.share': 'share',
+  'nav.shareView': 'share',
+  'nav.credits': 'card',
+  'nav.settings': 'shield',
+  'nav.features': 'grid',
+  'nav.catalogue': 'grid',
+  'nav.plan': 'card',
+  'nav.research': 'book',
+  'nav.profiles': 'user',
+  'nav.stories': 'play',
+  'nav.memoryfun': 'sparkle',
+  'nav.lens': 'zoom',
+  'nav.capture': 'upload',
+  'nav.connect': 'link',
+  'nav.check': 'check',
+  'nav.history': 'history',
+  'admin.overview': 'users',
+  'admin.roles': 'shield',
+  'admin.invite': 'users',
+  'admin.sharing': 'share',
+  'admin.workflows': 'list',
+  'admin.approvals': 'list',
+  'admin.requests': 'flag',
+  'admin.audit': 'history',
+  'admin.sessions': 'pin',
+  'admin.apikeys': 'key',
+  'admin.exportgate': 'shield',
+  'admin.support': 'lock',
+  'admin.privacy': 'eyeoff',
+  'admin.credits': 'bars',
+};
+/** The bottom bar on a phone uses the short names the canvas uses. */
+const SHORT: Record<string, string> = { 'nav.photos': 'Photos' };
+
+function NavLinks({ items, account }: { items: NavItem[]; account: string | null }): ReactNode {
+  const { path } = useRoute();
+  const { frame } = useContext(FrameCtx);
+  const groups: ['main' | 'yours' | 'admin', string][] = [
+    ['main', ''],
+    ['yours', t('nav.yours')],
+    ['admin', t('nav.admin')],
+  ];
+  // Two menu items can match one address (/admin/users and /admin/users/invite): only the longest one is marked.
+  const hit = (to: string): boolean => path === to || (to.length > 8 && path.startsWith(to + '/'));
+  const longest = items.filter((i) => hit(i.to)).reduce((n, i) => Math.max(n, i.to.length), 0);
+  return (
+    <>
+      {groups.map(([g, title]) => {
+        const list = items.filter((i) => i.group === g);
+        if (!list.length) return null;
+        return (
+          <div key={g} role="group" aria-label={title || t('nav.main')}>
+            {title ? <div className="lbl">{title}</div> : null}
+            {list.map((i) => {
+              const on = frame.navOn ? label(i.key) === frame.navOn : hit(i.to) && i.to.length === longest;
+              return (
+                <Link key={i.key} to={i.to} className={`nav${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}>
+                  <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={18} />
+                  {label(i.key, account)}
+                </Link>
+              );
+            })}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }): ReactNode {
+  const me = useMe();
+  const { signOut, enterSpace } = useSession();
+  const { path } = useRoute();
+  const [menu, setMenu] = useState(false);
+  const [frame, setFrame] = useState<Frame>(NO_FRAME);
+  const [q, setQ] = useState('');
+  const th = useTheme();
+  const roots = inRootsShell(me);
+  const dark = roots && th.theme === 'dark';
+  const canSearch = me.nav.some((n) => n.key === 'nav.search' || n.key === 'nav.searchShort');
+  const canCredits = me.nav.some((n) => n.key === 'nav.credits');
+  // The "Add anything" button is shown only if the server would let this person add something.
+  const level = useLevel();
+  const canAdd = !['Hidden', 'View only', undefined].includes(level(1));
+  const bell = useData(() => call(notices.list, { limit: 1, offset: 0 }).catch(() => null), `${me.id}-${path}`);
+  // The Notifications screen says when it marks something read, so the dot on the bell goes at once.
+  const { reload: reloadBell } = bell;
+  useEffect(() => {
+    window.addEventListener('actigen:notices', reloadBell);
+    return () => window.removeEventListener('actigen:notices', reloadBell);
+  }, [reloadBell]);
+  useEffect(() => {
+    [...document.querySelectorAll<HTMLElement>('h1')].find((h) => h.offsetParent !== null)?.focus({ preventScroll: true });
+    setMenu(false);
+  }, [path]);
+  const submit = (e: React.SyntheticEvent): void => {
+    e.preventDefault();
+    if (q.trim().length >= 2) navigate(`/app/search?q=${encodeURIComponent(q.trim())}`);
+  };
+  const initials = me.name
+    .split(/\s+/)
+    .map((w) => w[0] ?? '')
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  const tabs = me.nav.filter((n) => n.group !== 'admin').slice(0, 5);
+  return (
+    <FrameCtx.Provider value={{ frame, set: setFrame }}>
+      <div className={`fr app shell${dark ? ' dark' : ''}`}>
+        <a className="skip" href="#main">
+          {t('shell.skip')}
+        </a>
+        <header className="topbar">
+          <span className="m-only">
+            <Link to="/app/home" className="logo glow" aria-label={t('shell.home')}>
+              <img src="/brand/actigen-symbol.png" alt="ACTIGEN" className="lg-l" style={{ height: 48 }} />
+              <img src="/brand/actigen-symbol-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 48 }} />
+            </Link>
+          </span>
+          <span className="sp hide-m" style={{ flex: 0.2 }} />
+          {canSearch ? (
+            <form className="search" onSubmit={submit} role="search">
+              <Icon name="search" size={17} />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
+                aria-label={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
+                maxLength={100}
+              />
+            </form>
+          ) : null}
+          <span className="sp" />
+          {roots ? <RootsBar theme={th} /> : null}
+          {canCredits && me.balance ? (
+            <Link to="/app/credits" className="badge ai hide-m" aria-label={t('shell.credits', { n: me.balance.available })}>
+              <Icon name="sparkle" size={12} />
+              {t('shell.creditsChip', { n: me.balance.available })}
+            </Link>
+          ) : null}
+          {canAdd ? (
+            <Link to="/app/add" className="btn p sm hide-m">
+              <Icon name="plus" size={15} />
+              {t('shell.add')}
+            </Link>
+          ) : null}
+          <Link to="/app/notifications" className="icon-btn" aria-label={t('shell.bell')}>
+            <Icon name="bell" size={21} />
+            {bell.data && bell.data.unread > 0 ? <i /> : null}
+          </Link>
+          <span style={{ position: 'relative' }} className="row">
+            <button
+              type="button"
+              className="avatar"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              aria-label={t('shell.account', { name: me.name })}
+              onClick={() => setMenu((v) => !v)}
+            >
+              {initials}
+            </button>
+            {menu ? (
+              <div className="menu" role="menu">
+                <div style={{ padding: '4px 8px' }}>
+                  <b>{me.name}</b>
+                  <p className="mut sm">
+                    {me.roleLabel} · {me.spaceName}
+                  </p>
+                </div>
+                {me.roleKind === 'support' ? (
+                  <Button kind="quiet" onClick={() => void enterSpace(null)}>
+                    {t('support.leave')}
+                  </Button>
+                ) : null}
+                <Link to="/app/settings" className="btn g">
+                  <SettingsIcon size={16} aria-hidden />
+                  {t('nav.settings')}
+                </Link>
+                {roots ? (
+                  <>
+                    <Button kind="quiet" icon={dark ? Sun : Moon} onClick={th.toggle}>
+                      {dark ? 'Use the light theme' : 'Use the dark theme'}
+                    </Button>
+                    {th.follows ? null : (
+                      <Button kind="quiet" onClick={() => th.set(null)}>
+                        Use the device setting
+                      </Button>
+                    )}
+                    {dark ? <p className="mut sm">Screens drawn as pictures stay light for now.</p> : null}
+                  </>
+                ) : null}
+                <Button kind="quiet" icon={LogOut} onClick={() => void signOut()}>
+                  {t('shell.signOut')}
+                </Button>
+              </div>
+            ) : null}
+          </span>
+        </header>
+        <div className="app-body">
+          <nav className="side" aria-label={t('shell.nav')}>
+            <div className="logo-block">
+              <Link to="/app/home" className="logo glow" aria-label={t('shell.home')}>
+                <img src="/brand/actigen-logo.png" alt="ACTIGEN" className="lg-l" style={{ height: 84 }} />
+                <img src="/brand/actigen-logo-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 84 }} />
+              </Link>
+            </div>
+            <NavLinks items={me.nav} account={me.accountType} />
+            {inRootsShell(me) && hasMenu(me, '/app/features') ? <TrialMeter /> : null}
+          </nav>
+          <main
+            id="main"
+            className={`main ${frame.mainClass}${dark && frame !== NO_FRAME ? ` actigen ${island.island}` : ''}`.trim()}
+            style={frame.mainStyle ? parseStyle(frame.mainStyle) : undefined}
+          >
+            {me.roleKind === 'support' && me.spaceId ? <SupportBanner /> : null}
+            {children}
+          </main>
+        </div>
+        {me.sample ? <span className="sample sampletag">{t('shell.sampleContent')}</span> : null}
+        <nav className="tabbar" aria-label={t('shell.tabs')}>
+          {tabs.map((i) => (
+            <Link key={i.key} to={i.to} className={path === i.to ? 'on' : ''} aria-current={path === i.to ? 'page' : undefined}>
+              <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={22} />
+              {SHORT[i.key] ?? label(i.key, me.accountType)}
+            </Link>
+          ))}
+        </nav>
+      </div>
+    </FrameCtx.Provider>
+  );
+}
+
+function SupportBanner(): ReactNode {
+  const me = useMe();
+  const { enterSpace } = useSession();
+  const q = useData(() => call(admin.supportSpaces), me.spaceId ?? '');
+  const until = q.data?.spaces.find((s) => s.id === me.spaceId)?.until ?? null;
+  return <BreakGlassBanner until={until} onEnd={() => void enterSpace(null)} />;
+}

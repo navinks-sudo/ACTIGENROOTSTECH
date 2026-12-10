@@ -1,0 +1,11 @@
+.reveal {
+  opacity: 0;
+  transform: translateY(calc(14px * var(--m)));
+}
+.in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-slow) var(--ease-out) calc(var(--delay, 0ms) * var(--m)),
+    transform var(--dur-slow) var(--ease-out) calc(var(--delay, 0ms) * var(--m));
+}

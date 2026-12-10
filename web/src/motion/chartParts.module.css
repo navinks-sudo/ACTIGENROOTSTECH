@@ -1,0 +1,19 @@
+.tip {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 2;
+  padding: 4px 8px;
+  border-radius: var(--r1, 8px);
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 12px/1.3 var(--sans, system-ui);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 8px));
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.tip[data-show='true'] {
+  opacity: 1;
+}

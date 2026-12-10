@@ -1,0 +1,88 @@
+.page {
+  display: grid;
+  gap: 20px;
+  max-width: 1280px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 20px;
+}
+.crumbs {
+  margin-bottom: 6px;
+  color: var(--mut);
+  font-size: 14px;
+}
+.crumbs a {
+  color: var(--mut);
+  text-decoration: none;
+}
+.crumbs a:hover {
+  color: var(--teal);
+  text-decoration: underline;
+}
+.crumbs b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.h1 {
+  margin: 0;
+  font: 600 28px/1.15 var(--sans);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.h1:focus {
+  outline: none;
+}
+.sub {
+  margin: 4px 0 0;
+  color: var(--mut);
+  font-size: 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.loading {
+  min-height: 160px;
+  border-radius: var(--r3);
+  background: linear-gradient(90deg, var(--paper2), var(--surf2), var(--paper2));
+  background-size: 200% 100%;
+  animation: pulse calc(1.4s * var(--m)) linear infinite;
+}
+.fail {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surf);
+  color: var(--ink);
+}
+.fail p {
+  margin: 0;
+}
+.notConnected {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--amberbg);
+  color: var(--amber);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.notConnected b {
+  font-weight: 700;
+}
+@keyframes pulse {
+  to {
+    background-position: -200% 0;
+  }
+}

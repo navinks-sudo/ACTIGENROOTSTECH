@@ -1,0 +1,34 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cards li > div {
+  display: grid;
+  gap: 8px;
+  height: 100%;
+  align-content: start;
+}
+.bars {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.add {
+  display: inline-grid;
+  gap: 4px;
+  justify-items: end;
+}
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .add {
+    justify-items: start;
+  }
+}

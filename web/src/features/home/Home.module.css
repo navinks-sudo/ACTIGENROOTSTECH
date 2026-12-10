@@ -1,0 +1,315 @@
+.page {
+  --cyan: #00aeef; /* the ACTIGEN logo's blue */
+  display: block;
+}
+
+/* the heading */
+.hello {
+  margin-bottom: 4px;
+}
+.h1 {
+  position: relative;
+  display: inline-block;
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.h1::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -3px;
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--teal), var(--cyan), transparent);
+  transform-origin: left;
+  transform: scaleX(calc(1 - var(--m)));
+  animation: draw calc(1100ms * var(--m)) calc(500ms * var(--m)) var(--ease-out) forwards;
+}
+@keyframes draw {
+  to {
+    transform: scaleX(1);
+  }
+}
+.h1:focus {
+  outline: none;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 11px 0 0;
+  color: var(--mut);
+}
+.tag {
+  font: 500 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px dashed var(--line2);
+  border-radius: 5px;
+  padding: 3px 8px;
+  color: var(--mut);
+}
+
+/* the grid of cards */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+.h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+}
+
+/* Waiting for you */
+.waiting {
+  padding: 20px 22px;
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  box-shadow: var(--sh1);
+}
+.waitHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 12px;
+}
+.seeAll {
+  color: var(--teal);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.seeAll:hover {
+  text-decoration: underline;
+}
+.list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  animation: slide calc(600ms * var(--m)) var(--ease-out) backwards;
+}
+.item:nth-child(2) {
+  animation-delay: calc(90ms * var(--m));
+}
+.item:nth-child(3) {
+  animation-delay: calc(180ms * var(--m));
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background var(--dur-slow);
+}
+.row:hover {
+  background: color-mix(in srgb, var(--teal) 6%, transparent);
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.chev {
+  display: none;
+  color: var(--mut);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.amber {
+  background: var(--amberbg);
+  color: var(--amber);
+}
+.mint {
+  background: var(--tealbg);
+  color: var(--teal2);
+}
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--teal);
+  animation: pulse calc(1600ms * var(--m)) ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    transform: scale(1.7);
+    opacity: 0.45;
+  }
+}
+.none {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+/* Recently added */
+.recent {
+  margin-top: 30px;
+}
+.recentHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+.recentHead h2 {
+  font-size: 17px;
+}
+.recentHead small {
+  color: var(--mut);
+}
+.strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stripItem {
+  min-width: 0;
+}
+.photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 1 / 1.02;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #222;
+  transition:
+    transform calc(450ms * var(--m)) var(--ease-out),
+    box-shadow calc(450ms * var(--m)) var(--ease-out);
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform calc(700ms * var(--m)) var(--ease-out);
+}
+.photo:is(:hover, :focus-visible) {
+  transform: translateY(calc(-6px * var(--m))) rotate(calc(-0.6deg * var(--m)));
+  box-shadow: 0 18px 30px -16px rgba(0, 0, 0, 0.55);
+  z-index: 2;
+}
+.photo:is(:hover, :focus-visible) img {
+  transform: scale(calc(1 + 0.07 * var(--m)));
+}
+.photo:focus-visible {
+  outline: 3px solid var(--teal);
+  outline-offset: 2px;
+}
+.cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 22px 10px 8px;
+  font-size: 12px;
+  color: #fff;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72));
+  transform: translateY(calc(100% * var(--m)));
+  opacity: calc(1 - var(--m));
+  transition: transform calc(400ms * var(--m)) var(--ease-out);
+}
+.photo:is(:hover, :focus-visible) .cap {
+  transform: none;
+  opacity: 1;
+}
+.fresh {
+  outline: 3px solid var(--cyan);
+  outline-offset: -3px;
+  animation: settle calc(1600ms * var(--m)) 600ms ease-out forwards;
+}
+@keyframes settle {
+  to {
+    outline-color: transparent;
+  }
+}
+
+@media (max-width: 1100px) {
+  .strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A phone: the canvas's phone layout (S4-16). The greeting sits small above the name, one waiting row, two cards across, no strip. */
+@media (max-width: 700px) {
+  .grid {
+    gap: 12px;
+    margin-top: 14px;
+  }
+  .hello {
+    margin-bottom: 0;
+  }
+  .h1 {
+    display: block;
+    font-size: 28px;
+  }
+  .h1::after {
+    display: none;
+  }
+  .hi {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--mut);
+  }
+  .comma,
+  .line {
+    display: none;
+  }
+  .waiting {
+    grid-column: 1 / -1;
+    padding: 12px 14px;
+    border-radius: var(--r2);
+  }
+  .waitHead,
+  .item:nth-child(n + 2) {
+    display: none;
+  }
+  .chev {
+    display: block;
+  }
+  .none {
+    font-size: 13px;
+  }
+  .recent {
+    display: none;
+  }
+}

@@ -1,0 +1,626 @@
+/* App-only additions on top of canvas.css. Same tokens, same naming style; nothing here changes a canvas rule. */
+
+/* Root: the canvas frame, but the page itself scrolls and fixed parts are tied to the window, not to a frame. */
+.fr.app {
+  container-type: normal;
+  overflow: visible;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.app .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.app-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.app .side {
+  position: sticky;
+  top: 72px;
+  height: calc(100dvh - 72px);
+  overflow-y: auto;
+  align-self: flex-start;
+}
+.app .main {
+  min-height: calc(100dvh - 72px);
+}
+@media (min-width: 701px) {
+  .app .main.clip {
+    height: calc(100dvh - 72px);
+  }
+}
+.app .side .logo-block {
+  padding: 4px 8px 14px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.app .side [role='group'] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav:hover {
+  background: var(--paper2);
+}
+.nav.on:hover {
+  background: var(--tealbg);
+}
+.nav .badge {
+  margin-left: auto;
+}
+.app .tabbar {
+  position: fixed;
+}
+.app .tabbar a,
+.app .tabbar button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font: 600 11px var(--sans);
+  color: var(--mut);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.app .tabbar a.on {
+  color: var(--teal);
+}
+/* The tag in the shell keeps to the window; the look is the canvas's own .sample. A board's own tag is not changed. */
+.app > .sampletag {
+  position: fixed;
+  z-index: 25;
+  pointer-events: none;
+}
+
+/* Home tiles on a phone (S4-16). */
+@media (max-width: 700px) {
+  .mt .tile {
+    padding: 14px;
+  }
+  .mt .tile .row {
+    gap: 8px;
+  }
+  .mt .tile .h5 {
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+}
+
+/* Search in the top bar: the pill is a real form. */
+.search input {
+  padding: 0;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--ink);
+  outline: none;
+  height: 100%;
+}
+.search input::placeholder {
+  color: var(--mut);
+}
+.search:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--tealbg);
+}
+.icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 21px;
+  height: 21px;
+  color: var(--ink);
+}
+.icon-btn i {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  border: 2px solid var(--surf);
+}
+button.avatar {
+  border: 0;
+  cursor: pointer;
+  font-family: var(--sans);
+}
+.menu {
+  position: absolute;
+  right: 0;
+  top: 44px;
+  min-width: 230px;
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  box-shadow: var(--sh2);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 40;
+}
+.menu .btn {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+/* Accessibility */
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.fr .skip {
+  position: absolute;
+  left: -999px;
+  top: 8px;
+  background: var(--teal);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: var(--r1);
+  z-index: 100;
+}
+.fr .skip:focus {
+  left: 8px;
+}
+h1:focus {
+  outline: none;
+}
+
+/* Layout helpers used across pages (spacing is the canvas rhythm: 12 / 22). */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stack-lg {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.scroll-x {
+  overflow-x: auto;
+}
+.crumbs {
+  font-size: 12.5px;
+  color: var(--mut);
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.crumbs a:hover {
+  text-decoration: underline;
+}
+.err {
+  color: var(--red);
+  font-size: 12.5px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.fld select.inp,
+.fld textarea.inp {
+  height: auto;
+  min-height: 46px;
+  padding: 10px 14px;
+}
+.fld textarea.inp {
+  display: block;
+  resize: vertical;
+}
+.fld select.inp {
+  height: 46px;
+}
+input.inp:focus,
+select.inp:focus,
+textarea.inp:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--tealbg);
+  outline: none;
+}
+.inp[aria-invalid='true'] {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px var(--redbg);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn.g {
+  box-shadow: none;
+}
+.btn .spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Segmented, chips and switches made of real buttons / inputs */
+.seg button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font: 600 13px var(--sans);
+  color: var(--mut);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--surf);
+  color: var(--ink);
+  box-shadow: var(--sh1);
+}
+button.chipf {
+  cursor: pointer;
+  font-family: var(--sans);
+}
+button.chipf[aria-pressed='true'] {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+label.sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+label.sw input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+label.sw input:focus-visible + .tg {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.badge.bad {
+  background: var(--redbg);
+  color: var(--red);
+}
+.ban.err,
+.ban.bad {
+  background: var(--redbg);
+  border-color: transparent;
+  color: var(--red);
+}
+.ban b {
+  font-weight: 600;
+}
+.pc.locked svg:last-child {
+  opacity: 0.8;
+}
+
+/* The five states */
+.skeleton {
+  background: linear-gradient(90deg, var(--paper2), var(--surf2), var(--paper2));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: var(--r1);
+  height: 18px;
+}
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 24px;
+  border: 1px dashed var(--line2);
+  border-radius: var(--r2);
+  background: var(--surf2);
+  color: var(--ink2);
+}
+.state svg {
+  color: var(--mut);
+}
+.toast-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 44px;
+  display: grid;
+  gap: 8px;
+  z-index: 60;
+}
+.toast {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 16px;
+  border-radius: var(--r1);
+  box-shadow: var(--sh2);
+  font-size: 13.5px;
+  max-width: 360px;
+  animation: rise var(--d-base) var(--e-out);
+}
+.blade-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(29, 35, 33, 0.35);
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+.blade {
+  width: min(520px, 100%);
+  height: 100%;
+  background: var(--paper);
+  box-shadow: var(--sh3);
+  display: flex;
+  flex-direction: column;
+  animation: slide var(--d-slow) var(--e-out);
+}
+.blade > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surf);
+}
+.blade .body {
+  padding: 20px;
+  overflow: auto;
+}
+@keyframes slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+/* Phone: the bottom bar replaces the side menu; leave room for it. */
+@media (max-width: 700px) {
+  .app .main {
+    padding-bottom: 92px;
+  }
+  .app > .sampletag {
+    bottom: 76px;
+  }
+  .toast-wrap {
+    bottom: 80px;
+  }
+  .grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Shown on a phone only (the canvas's own m-only is a plain hidden span; these are blocks that are also rows or columns). */
+.fr .mb {
+  display: none;
+}
+.fr .mbi {
+  display: none;
+}
+@media (max-width: 700px) {
+  .fr .mb {
+    display: flex;
+  }
+  .fr .mbi {
+    display: inline;
+  }
+  .app > .sampletag {
+    display: none;
+  }
+}
+
+/* Fields the board draws as a box with sample text: the real input sits in the box, without a look of its own. */
+.inp input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  outline: none;
+  padding: 0;
+  height: 100%;
+}
+.inp button.bare {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.inp:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--tealbg);
+}
+.fr .otp {
+  position: relative;
+}
+button.btn {
+  font-family: inherit;
+}
+
+/* A board shown on its own, with no menus: the page scrolls, the board is not cut off. */
+.fr.bare {
+  container-type: normal;
+  overflow: visible;
+  min-height: 100dvh;
+}
+/* sign-in and sign-up motion (S2-08): a wrong password shakes the field 6 px, twice; a wrong code does the same to the boxes */
+@keyframes shk {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.inp.shk,
+.otp.bad {
+  animation: shk 280ms var(--e-io);
+}
+.otp.bad span {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+/* the example value the board draws in a box is the box's hint, in the board's own ink */
+.inp input::placeholder {
+  color: var(--ink);
+  opacity: 1;
+}
+
+/* The sign-in screens: the approved split (the logo film on deep teal, the form on cream). */
+.fr.as {
+  container-type: normal;
+  overflow: visible;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+}
+.as-art {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  background: #041a19;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 28px;
+  padding: 32px 40px;
+}
+.as-stage {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+}
+.as-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.as-trust {
+  list-style: none;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.as-trust li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.as-trust li::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00aeef;
+}
+.as-form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: var(--paper);
+}
+.as-strip {
+  background: #041a19;
+  padding: 16px 24px 4px;
+}
+.as-strip .as-stage {
+  max-width: 340px;
+}
+@media (max-width: 700px) {
+  .fr.as {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .as-art {
+    position: static;
+    height: auto;
+    padding: 16px 24px 4px;
+    gap: 0;
+  }
+  .as-art .as-stage {
+    max-width: 340px;
+  }
+  .as-trust {
+    display: none;
+  }
+  .as-form {
+    padding: 24px 22px 40px;
+    align-items: flex-start;
+  }
+  /* the boards draw their form 400 px wide; on a phone it takes the room there is */
+  .as-form > * {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+/* The social sign-in marks sit where the board draws a 24 px circle. */
+.brand {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+}
+.brand svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+/* The bar under the first-run guide that leads on to Home. */
+.fr.firstrun {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  background: var(--surf);
+  border-top: 1px solid var(--line2);
+  box-shadow: var(--sh2);
+  overflow: visible;
+}

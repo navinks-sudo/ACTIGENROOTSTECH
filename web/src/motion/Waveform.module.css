@@ -1,0 +1,36 @@
+.wave {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 56px;
+  border-radius: var(--r1, 8px);
+}
+.seek {
+  cursor: pointer;
+}
+.wave:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.empty {
+  font-size: 13px;
+  color: var(--mut);
+}
+.bar {
+  flex: 1 1 0;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--line2);
+  transform: scaleY(0);
+  transition:
+    transform var(--dur-hero) var(--ease-spring) calc(var(--delay, 0ms) * var(--m)),
+    background-color var(--dur-base) var(--ease-out);
+}
+.in .bar {
+  transform: scaleY(var(--v));
+}
+.done {
+  background: var(--teal);
+}

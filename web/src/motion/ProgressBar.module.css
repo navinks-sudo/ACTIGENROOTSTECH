@@ -1,0 +1,42 @@
+.wrap {
+  display: grid;
+  gap: 6px;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  font: 600 13px/1.2 var(--sans, system-ui);
+  color: var(--ink2);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--tone-bg);
+}
+.fill,
+.slide {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+  transform-origin: left center;
+}
+.fill {
+  transform: scaleX(var(--p));
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+.slide {
+  width: 40%;
+  animation: slide calc(1400ms * var(--m)) var(--ease-in-out) infinite;
+}
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}

@@ -1,0 +1,46 @@
+import type { ReactNode } from 'react';
+import { library } from '../../../../shared/contract/library.ts';
+import { navigate } from '../../router.tsx';
+import { Collection, type Column } from '../../ui/Collection.tsx';
+import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
+import { Loaded, Page } from './components/Page.tsx';
+import { call, useData } from './data.ts';
+
+type Row = { id: string; name: string; files: number };
+const count = (n: number): string => `${n.toLocaleString('en')} ${n === 1 ? 'item' : 'items'}`;
+const COLUMNS: readonly Column<Row>[] = [
+  { id: 'name', header: 'Collection', cell: (c) => <b>{c.name}</b>, sortValue: (c) => c.name, sortWords: ['A to Z', 'Z to A'] },
+  {
+    id: 'files',
+    header: 'Items',
+    cell: (c) => count(c.files),
+    sortValue: (c) => c.files,
+    sortWords: ['fewest first', 'most first'],
+    align: 'end',
+  },
+];
+
+/** The list of collections: Grid, Thumbnails or Table, each one opens its catalogue. */
+export function CollectionsPage(): ReactNode {
+  const q = useData(() => call(library.collections, {}), 'collections');
+  return (
+    <Page title="Collections" sub="Each collection is a set of items with a catalogue record for each.">
+      <Loaded q={q} feature={156}>
+        {(d) => (
+          <Collection<Row>
+            id="archive-collections"
+            label="Collections"
+            items={d.collections}
+            getKey={(c) => c.id}
+            getLabel={(c) => c.name}
+            columns={COLUMNS}
+            onOpen={(c) => navigate(`/studio/collections/${c.id}`)}
+            renderCard={(c) => <CollectionCard icon="layers" title={c.name} facts={[count(c.files)]} />}
+            renderThumb={(c) => <CollectionThumb icon="layers" caption={`${c.name}, ${count(c.files)}`} />}
+            empty={<p>There are no collections yet.</p>}
+          />
+        )}
+      </Loaded>
+    </Page>
+  );
+}

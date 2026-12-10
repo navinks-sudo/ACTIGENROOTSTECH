@@ -1,0 +1,132 @@
+.frame {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: var(--ratio, 1.4);
+  max-height: 78vh;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--paper2);
+  user-select: none;
+}
+.frame[data-compare] {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.frame:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.after {
+  clip-path: inset(0 0 0 var(--pos));
+}
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos);
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
+  pointer-events: none;
+}
+.grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: var(--sh2);
+  transform: translate(-50%, -50%);
+  transition: transform calc(160ms * var(--m, 1)) ease-out;
+}
+.frame:hover .grip,
+.frame:focus-visible .grip {
+  transform: translate(-50%, -50%) scale(calc(1 + 0.12 * var(--m, 1)));
+}
+.grip::before,
+.grip::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-top: 2px solid var(--teal);
+  border-left: 2px solid var(--teal);
+}
+.grip::before {
+  left: 9px;
+  transform: translateY(-50%) rotate(-45deg);
+}
+.grip::after {
+  right: 9px;
+  transform: translateY(-50%) rotate(135deg);
+}
+.tag {
+  position: absolute;
+  bottom: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgb(16 20 22 / 78%);
+  color: #fff;
+  font: 600 12px/1.3 var(--sans);
+  pointer-events: none;
+}
+.left {
+  left: 10px;
+}
+.right {
+  right: 10px;
+}
+.mark {
+  position: absolute;
+  top: var(--t);
+  left: var(--l);
+  width: var(--w);
+  height: var(--h);
+  border: 2px dashed var(--amber);
+  border-radius: 4px;
+  background: rgb(255 193 7 / 14%);
+  pointer-events: none;
+}
+.mark[data-tone='ink'] {
+  border: 2px solid var(--teal);
+  background: rgb(15 118 110 / 10%);
+}
+.mark[data-tone='pin'] {
+  border-style: solid;
+  border-color: var(--teal);
+  background: transparent;
+}
+.mark[data-tone='line'] {
+  border-style: solid;
+  border-color: var(--teal);
+  background: rgb(15 118 110 / 22%);
+}
+.markLabel {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  padding: 1px 6px;
+  border: 1px solid var(--teal);
+  border-radius: 4px;
+  background: var(--tealbg);
+  color: var(--ink);
+  font: 600 11px/1.4 var(--sans);
+  white-space: nowrap;
+}
+.mark[data-tone='unsure'] .markLabel {
+  border-color: var(--amber);
+  background: var(--amberbg);
+}

@@ -1,0 +1,6 @@
+node_modules
+web/dist
+data
+.local
+evidence
+package-lock.json

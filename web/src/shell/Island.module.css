@@ -1,0 +1,5 @@
+/* A screen that is drawn as a picture (a board from the design sheets) keeps the light look inside the dark shell: the `actigen` class on the same element sets the light colours again. */
+.island {
+  background: var(--paper);
+  color: var(--ink);
+}

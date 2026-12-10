@@ -1,0 +1,38 @@
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.h1:focus {
+  outline: none;
+}
+.sub {
+  margin: 6px 0 0;
+  color: var(--mut);
+  font-size: 14.5px;
+}
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+@media (max-width: 700px) {
+  .head {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .h1 {
+    font-size: 26px;
+  }
+}

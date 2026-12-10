@@ -1,0 +1,23 @@
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+}
+.name svg {
+  flex: none;
+  color: var(--teal);
+}
+.albums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.none {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.none p {
+  margin: 0;
+}

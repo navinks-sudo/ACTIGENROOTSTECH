@@ -1,0 +1,53 @@
+.two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.perms {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 14px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink2);
+  font-size: 14.5px;
+}
+.perms li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.chat {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chat li {
+  max-width: 92%;
+  padding: 8px 12px;
+  border-radius: var(--r2);
+  font-size: 14.5px;
+}
+.you {
+  justify-self: end;
+  background: var(--tealbg);
+}
+.ai {
+  justify-self: start;
+  background: var(--surf2);
+}
+.tool {
+  justify-self: start;
+  border: 1px dashed var(--line2);
+  color: var(--mut);
+  font-size: 13px;
+}
