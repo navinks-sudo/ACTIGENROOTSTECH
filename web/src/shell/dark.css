@@ -1,0 +1,9 @@
+/*
+ * Dark theme fixes that cannot live in the shared kit (ui/ is not edited in this build).
+ * The shared Button writes white text on the teal and red fills. In the dark theme those fills are light, so the text would be 2 to 1; it is made dark here.
+ * The selector matches the generated class name; when ui/Button.module.css uses a colour token for this text, delete this file.
+ */
+.fr.dark button[class*='_primary_'],
+.fr.dark button[class*='_danger_'] {
+  color: var(--paper);
+}

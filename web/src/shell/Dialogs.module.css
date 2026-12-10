@@ -1,0 +1,40 @@
+.keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+.keyRow {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) 2fr;
+  gap: 12px;
+  align-items: baseline;
+}
+.keyRow dt,
+.keyRow dd {
+  margin: 0;
+}
+.keyRow kbd {
+  padding: 2px 8px;
+  background: var(--paper2);
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  font: 600 12.5px var(--mono);
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.note {
+  margin: 12px 0 0;
+  color: var(--mut);
+  font-size: 13.5px;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}

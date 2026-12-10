@@ -1,4 +1,4 @@
-import { LogOut, Settings as SettingsIcon } from 'lucide-react';
+import { LogOut, Moon, Settings as SettingsIcon, Sun } from 'lucide-react';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { admin } from '../../shared/contract/admin.ts';
 import { notices } from '../../shared/contract/home.ts';
@@ -7,6 +7,12 @@ import { call } from './api.ts';
 import { BreakGlassBanner } from './access.tsx';
 import { FrameCtx, NO_FRAME, parseStyle, type Frame } from './canvasView.tsx';
 import { Icon } from './Icon.tsx';
+import { hasMenu, inRootsShell } from './shell/access.ts';
+import './shell/dark.css';
+import island from './shell/Island.module.css';
+import { RootsBar } from './shell/RootsBar.tsx';
+import { useTheme } from './shell/theme.ts';
+import { TrialMeter } from './shell/TrialMeter.tsx';
 import { label, t } from './messages.ts';
 import { Link, navigate, useRoute } from './router.tsx';
 import { useLevel, useMe, useSession } from './session.tsx';
@@ -29,6 +35,15 @@ const ICON_FOR: Record<string, string> = {
   'nav.credits': 'card',
   'nav.settings': 'shield',
   'nav.features': 'grid',
+  'nav.catalogue': 'grid',
+  'nav.plan': 'card',
+  'nav.research': 'book',
+  'nav.profiles': 'user',
+  'nav.stories': 'play',
+  'nav.memoryfun': 'sparkle',
+  'nav.lens': 'zoom',
+  'nav.capture': 'upload',
+  'nav.connect': 'link',
   'nav.check': 'check',
   'nav.history': 'history',
   'admin.roles': 'shield',
@@ -87,6 +102,9 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const [menu, setMenu] = useState(false);
   const [frame, setFrame] = useState<Frame>(NO_FRAME);
   const [q, setQ] = useState('');
+  const th = useTheme();
+  const roots = inRootsShell(me);
+  const dark = roots && th.theme === 'dark';
   const canSearch = me.nav.some((n) => n.key === 'nav.search' || n.key === 'nav.searchShort');
   const canCredits = me.nav.some((n) => n.key === 'nav.credits');
   // The "Add anything" button is shown only if the server would let this person add something.
@@ -116,7 +134,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const tabs = me.nav.filter((n) => n.group !== 'admin').slice(0, 5);
   return (
     <FrameCtx.Provider value={{ frame, set: setFrame }}>
-      <div className="fr app shell">
+      <div className={`fr app shell${dark ? ' dark' : ''}`}>
         <a className="skip" href="#main">
           {t('shell.skip')}
         </a>
@@ -142,6 +160,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
             </form>
           ) : null}
           <span className="sp" />
+          {roots ? <RootsBar theme={th} /> : null}
           {canCredits && me.balance ? (
             <Link to="/app/credits" className="badge ai hide-m" aria-label={t('shell.credits', { n: me.balance.available })}>
               <Icon name="sparkle" size={12} />
@@ -186,6 +205,19 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
                   <SettingsIcon size={16} aria-hidden />
                   {t('nav.settings')}
                 </Link>
+                {roots ? (
+                  <>
+                    <Button kind="quiet" icon={dark ? Sun : Moon} onClick={th.toggle}>
+                      {dark ? 'Use the light theme' : 'Use the dark theme'}
+                    </Button>
+                    {th.follows ? null : (
+                      <Button kind="quiet" onClick={() => th.set(null)}>
+                        Use the device setting
+                      </Button>
+                    )}
+                    {dark ? <p className="mut sm">Screens drawn as pictures stay light for now.</p> : null}
+                  </>
+                ) : null}
                 <Button kind="quiet" icon={LogOut} onClick={() => void signOut()}>
                   {t('shell.signOut')}
                 </Button>
@@ -202,8 +234,13 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
               </Link>
             </div>
             <NavLinks items={me.nav} />
+            {inRootsShell(me) && hasMenu(me, '/app/features') ? <TrialMeter /> : null}
           </nav>
-          <main id="main" className={`main ${frame.mainClass}`.trim()} style={frame.mainStyle ? parseStyle(frame.mainStyle) : undefined}>
+          <main
+            id="main"
+            className={`main ${frame.mainClass}${dark && frame !== NO_FRAME ? ` actigen ${island.island}` : ''}`.trim()}
+            style={frame.mainStyle ? parseStyle(frame.mainStyle) : undefined}
+          >
             {me.roleKind === 'support' ? <SupportBanner /> : null}
             {children}
           </main>

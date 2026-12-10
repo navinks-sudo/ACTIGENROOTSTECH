@@ -1,0 +1,45 @@
+.dock {
+  position: sticky;
+  bottom: -18px;
+  margin-top: auto;
+  padding: 14px 0 18px;
+  background: var(--surf2);
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 4px;
+  padding: 12px;
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  font-size: 13px;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.line {
+  margin: 0;
+  color: var(--mut);
+}
+.link {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.link:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.link:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}

@@ -33,6 +33,20 @@ const AREA_TO: Record<(typeof AREAS)[number], string> = {
 };
 const AREA_LINKS = AREAS.map((area) => ({ key: `nav.${area}`, to: AREA_TO[area], area }));
 
+/**
+ * The pages of the Roots look that the Individual menu adds. A page shows only if the role may open at least one of its tools (the same rule as its screen).
+ * Paths and tool numbers follow Agent R2's registry (web/src/features/roots/pages.ts). built: false = the screen is not in this build yet, so no link is shown (no dead links); set it to true when that page is merged.
+ */
+const ROOTS_PAGES: { key: string; to: string; tools: number[]; group: 'main' | 'yours'; built: boolean }[] = [
+  { key: 'nav.research', to: '/app/research', tools: [86, 88, 89, 90, 104, 105, 146], group: 'main', built: true },
+  { key: 'nav.profiles', to: '/app/profiles', tools: [71, 73, 74, 75, 90], group: 'main', built: false },
+  { key: 'nav.stories', to: '/app/stories', tools: [107, 108, 109, 110, 116, 117, 118, 119], group: 'main', built: true },
+  { key: 'nav.memoryfun', to: '/app/memory-fun', tools: [121, 122, 123, 124, 125, 126, 150], group: 'main', built: true },
+  { key: 'nav.lens', to: '/app/time-lens', tools: [127, 128, 129, 130, 131, 132], group: 'main', built: false },
+  { key: 'nav.capture', to: '/app/phone-capture', tools: [2, 3, 6, 9], group: 'yours', built: false },
+  { key: 'nav.connect', to: '/app/connect', tools: [137, 142, 151, 160], group: 'yours', built: false },
+];
+
 /** The individual-account menus exactly as the canvas draws them (S10-16). Each item still appears only if the same request would be allowed. */
 function individualMenu(app: App, a: Actor, perArea: Map<string, number>): NavItem[] {
   const ok = (lv: Level): boolean => lv !== 'Hidden';
@@ -51,8 +65,30 @@ function individualMenu(app: App, a: Actor, perArea: Map<string, number>): NavIt
     : [];
   const settings: NavItem = { key: 'nav.settings', to: '/app/settings', group: 'yours' };
   const all = ['documents', 'photos', 'videos', 'audio', 'tree', 'timelines'].flatMap(area);
-  if (a.baseRole === 'Admin') return [home, ...all, ...search('nav.search'), ...share('nav.share'), ...credits, settings];
-  if (a.baseRole === 'Operator') return [home, ...all, ...search('nav.search'), ...share('nav.shareView')];
+  // The Features page opens for everyone with a space; it is listed for the two roles whose menu has room for it. Plan & billing needs the same right as Credits & plan.
+  const roots = (group: 'main' | 'yours'): NavItem[] =>
+    ROOTS_PAGES.filter((p) => p.built && p.group === group && p.tools.some((n) => ok(featureLevel(app, a, n).level))).map((p) => ({
+      key: p.key,
+      to: p.to,
+      group,
+    }));
+  const catalogue: NavItem = { key: 'nav.catalogue', to: '/app/features', group: 'yours' };
+  const plan: NavItem[] = ok(platformLevel(app, a, 'billing.manage').level) ? [{ key: 'nav.plan', to: '/app/plan', group: 'admin' }] : [];
+  if (a.baseRole === 'Admin')
+    return [
+      home,
+      ...all,
+      ...roots('main'),
+      ...search('nav.search'),
+      ...share('nav.share'),
+      ...roots('yours'),
+      catalogue,
+      ...credits,
+      settings,
+      ...plan,
+    ];
+  if (a.baseRole === 'Operator')
+    return [home, ...all, ...roots('main'), ...search('nav.search'), ...share('nav.shareView'), ...roots('yours'), catalogue];
   if (a.baseRole === 'Checker') {
     const out: NavItem[] = [];
     if (ok(featureLevel(app, a, 153).level)) out.push({ key: 'nav.check', to: '/app/tools/153', group: 'main' });
