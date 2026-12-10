@@ -8,6 +8,7 @@ import { makeScanner, type Scanner } from './scanner.ts';
 import { authRoutes } from './routes/auth.ts';
 import { featureRoutes } from './routes/features.ts';
 import { adminRoutes } from './routes/admin.ts';
+import { archiveRoutes } from './routes/archive.ts';
 import { governanceRoutes } from './routes/governance.ts';
 import { boardRoutes } from './routes/boards.ts';
 import { homeRoutes } from './routes/home.ts';
@@ -15,6 +16,7 @@ import { libraryRoutes } from './routes/library.ts';
 import { miscRoutes } from './routes/misc.ts';
 import { peopleRoutes } from './routes/people.ts';
 import { planRoutes } from './routes/plan.ts';
+import { enginesRoutes } from './routes/engines.ts';
 import { socialRoutes } from './routes/social.ts';
 
 export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
@@ -32,6 +34,7 @@ export function buildRoutes(): Routes {
   authRoutes(r);
   featureRoutes(r);
   libraryRoutes(r);
+  archiveRoutes(r);
   adminRoutes(r);
   governanceRoutes(r);
   peopleRoutes(r);
@@ -40,6 +43,7 @@ export function buildRoutes(): Routes {
   homeRoutes(r);
   boardRoutes(r);
   socialRoutes(r);
+  enginesRoutes(r);
   return r;
 }
 export { loadConfig };

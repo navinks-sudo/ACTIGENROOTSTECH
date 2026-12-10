@@ -323,6 +323,9 @@ export function SpacePicker(): ReactNode {
             </ul>
           )}
         </StateView>
+        <Link to="/operator" className="btn btn--quiet">
+          {t('support.platform')}
+        </Link>
         <Button kind="quiet" onClick={() => void signOut()}>
           {t('shell.signOut')}
         </Button>

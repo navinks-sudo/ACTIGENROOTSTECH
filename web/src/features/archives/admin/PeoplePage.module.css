@@ -1,0 +1,61 @@
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.who i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tealbg);
+  color: var(--teal2);
+  font: 600 12px/1 var(--sans);
+  font-style: normal;
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.area {
+  padding: 8px 10px;
+  resize: vertical;
+}
+.roles {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.roles legend {
+  margin-bottom: 4px;
+  font-weight: 500;
+  font-size: 14px;
+}
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    background-color var(--dur-base) var(--ease-out);
+}
+.opt:hover {
+  border-color: var(--tealln);
+}
+.opt.on {
+  border-color: var(--teal);
+  background: var(--tealbg);
+}
+.links {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}

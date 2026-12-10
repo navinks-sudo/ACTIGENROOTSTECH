@@ -38,22 +38,37 @@ const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m
 const SamplesReviewPage = lazy(() =>
   import('./features/samples/review/SamplesReviewPage.tsx').then((m) => ({ default: m.SamplesReviewPage })),
 );
+const CollectionPage = lazy(() => import('./features/archives/CollectionPage.tsx').then((m) => ({ default: m.CollectionPage })));
+const CollectionsPage = lazy(() => import('./features/archives/CollectionsPage.tsx').then((m) => ({ default: m.CollectionsPage })));
+const ReadingRoomPage = lazy(() => import('./features/archives/ReadingRoomPage.tsx').then((m) => ({ default: m.ReadingRoomPage })));
+const AccessRulesPage = lazy(() => import('./features/archives/AccessRulesPage.tsx').then((m) => ({ default: m.AccessRulesPage })));
+const FirstRunArchives = lazy(() => import('./features/archives/FirstRunArchives.tsx').then((m) => ({ default: m.FirstRunArchives })));
+const RolesPage = lazy(() => import('./features/archives/admin/RolesPage.tsx').then((m) => ({ default: m.RolesPage })));
+const CustomRolePage = lazy(() => import('./features/archives/admin/CustomRolePage.tsx').then((m) => ({ default: m.CustomRolePage })));
+const AdminPeoplePage = lazy(() => import('./features/archives/admin/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
+const AuditPage = lazy(() => import('./features/archives/admin/AuditPage.tsx').then((m) => ({ default: m.AuditPage })));
+const RequestsPage = lazy(() => import('./features/archives/admin/RequestsPage.tsx').then((m) => ({ default: m.RequestsPage })));
+const WorkflowsPage = lazy(() => import('./features/archives/admin/WorkflowsPage.tsx').then((m) => ({ default: m.WorkflowsPage })));
+const QueuePage = lazy(() => import('./features/archives/admin/QueuePage.tsx').then((m) => ({ default: m.QueuePage })));
+const AdminSharingPage = lazy(() => import('./features/archives/admin/SharingPage.tsx').then((m) => ({ default: m.SharingPage })));
+const SessionsPage = lazy(() => import('./features/archives/admin/SessionsPage.tsx').then((m) => ({ default: m.SessionsPage })));
+const KeysPage = lazy(() => import('./features/archives/admin/KeysPage.tsx').then((m) => ({ default: m.KeysPage })));
+const ExportGatePage = lazy(() => import('./features/archives/admin/ExportGatePage.tsx').then((m) => ({ default: m.ExportGatePage })));
+const SupportPage = lazy(() => import('./features/archives/admin/SupportPage.tsx').then((m) => ({ default: m.SupportPage })));
+const PrivacyPage = lazy(() => import('./features/archives/admin/PrivacyPage.tsx').then((m) => ({ default: m.PrivacyPage })));
+const AdminCreditsPage = lazy(() => import('./features/archives/admin/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
+const AdminAreaPage = lazy(() => import('./features/archives/admin/AdminAreaPage.tsx').then((m) => ({ default: m.AdminAreaPage })));
+const TeamPage = lazy(() => import('./features/archives/TeamPage.tsx').then((m) => ({ default: m.TeamPage })));
+const OperatorPage = lazy(() => import('./features/archives/OperatorPage.tsx').then((m) => ({ default: m.OperatorPage })));
+const NavMatrixPage = lazy(() => import('./features/archives/admin/NavMatrixPage.tsx').then((m) => ({ default: m.NavMatrixPage })));
+const ComparePage = lazy(() => import('./features/archives/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const PublicShare = lazy(() => import('./pages/share.tsx').then((m) => ({ default: m.PublicShare })));
 const A = {
   roles: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RolesPage }))),
   members: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.MembersPage }))),
-  sharing: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.SharingPage }))),
-  workflows: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.WorkflowsPage }))),
-  approvals: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.ApprovalsPage }))),
   requests: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.RequestsPage }))),
   audit: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.AuditPage }))),
-  sessions: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.SessionsPage }))),
-  keys: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.ApiKeysPage }))),
-  gate: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.ExportGatePage }))),
-  support: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.SupportPage }))),
-  privacy: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.PrivacyRulesPage }))),
   who: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.WhoCanLookPage }))),
-  credits: lazy(() => import('./pages/admin.tsx').then((m) => ({ default: m.CreditsPage }))),
 };
 
 function Routes(): ReactNode {
@@ -86,19 +101,31 @@ function Routes(): ReactNode {
   if (path === '/app/features') return me.accountType === 'individual' ? <FeaturesPage /> : <AllFeatures />;
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? '')) return <FeaturePageFor n={Number(m.n)} />;
   if ((m = at('/app/files/:id'))) return <FileBoardPage id={m.id ?? ''} />;
-  if (path === '/admin/credits-by-role') return <A.credits />;
-  if (path === '/admin/roles') return <A.roles />;
-  if (path === '/admin/users/invite') return <A.members />;
-  if (path === '/admin/sharing') return <A.sharing />;
-  if (path === '/admin/approvals/workflows') return <A.workflows />;
-  if (path === '/studio/review/approvals') return <A.approvals />;
-  if (path === '/admin/requests') return <A.requests />;
-  if (path === '/admin/audit/events') return <A.audit />;
-  if (path === '/admin/sessions') return <A.sessions />;
-  if (path === '/admin/api-keys') return <A.keys />;
-  if (path === '/admin/export-gate') return <A.gate />;
-  if (path === '/admin/support-access') return <A.support />;
-  if (path === '/admin/privacy-rules') return <A.privacy />;
+  if (path === '/studio/collections') return <CollectionsPage />;
+  if (path === '/studio/reading-room') return <ReadingRoomPage />;
+  if (path === '/admin/access-rules') return <AccessRulesPage />;
+  if ((m = at('/studio/collections/:id/compare'))) return <ComparePage id={m.id ?? ''} />;
+  if ((m = at('/studio/collections/:id'))) return <CollectionPage id={m.id ?? ''} />;
+  if (path === '/admin/users') return <AdminAreaPage section="users" />;
+  if (path === '/admin/audit') return <AdminAreaPage section="audit" />;
+  if (path === '/admin/usage') return <AdminAreaPage section="usage" />;
+  if (path === '/studio/team') return <TeamPage />;
+  if (path === '/operator') return <OperatorPage />;
+  if (path === '/admin/navigation') return <NavMatrixPage />;
+  if (path === '/admin/credits-by-role') return <AdminCreditsPage />;
+  if (path === '/admin/roles') return <RolesPage />;
+  if (path === '/admin/roles/new') return <CustomRolePage />;
+  if (path === '/admin/users/invite') return <AdminPeoplePage />;
+  if (path === '/admin/sharing') return <AdminSharingPage />;
+  if (path === '/admin/approvals/workflows') return <WorkflowsPage />;
+  if (path === '/studio/review/approvals') return <QueuePage />;
+  if (path === '/admin/requests') return <RequestsPage />;
+  if (path === '/admin/audit/events') return <AuditPage />;
+  if (path === '/admin/sessions') return <SessionsPage />;
+  if (path === '/admin/api-keys') return <KeysPage />;
+  if (path === '/admin/export-gate') return <ExportGatePage />;
+  if (path === '/admin/support-access') return <SupportPage />;
+  if (path === '/admin/privacy-rules') return <PrivacyPage />;
   if (path === '/admin/who-can-look') return <A.who />;
   for (const [pattern, id, shell] of BOARD_ROUTES) {
     if (shell !== 'side' || !(m = at(pattern))) continue;
@@ -177,9 +204,26 @@ function Gate(): ReactNode {
   const me = state.me;
   if (me.stage === 'mfa') return me.mfa.enabled ? <MfaCode /> : <MfaEnrol />;
   if (me.mustChange) return <ChangePassword forced />;
-  if (me.roleKind === 'support' && !me.spaceId) return <SpacePicker />;
+  if (me.roleKind === 'support' && !me.spaceId)
+    // Platform staff with no pass can open only the platform page (S5-29) or pick a space they hold a pass for.
+    return path === '/operator' ? (
+      <Shell>
+        <RouteFrame name="the platform page" resetKey={path}>
+          <OperatorPage />
+        </RouteFrame>
+      </Shell>
+    ) : (
+      <SpacePicker />
+    );
   if (PUBLIC_PAGES.includes(path)) return <Redirect to="/app/home" />;
-  if (path === '/welcome') return <FirstRun />;
+  if (path === '/welcome')
+    return me.accountType === 'archives' ? (
+      <RouteFrame name="the first steps" resetKey={path}>
+        <FirstRunArchives />
+      </RouteFrame>
+    ) : (
+      <FirstRun />
+    );
   const open = bareBoard(path);
   if (open) return <OpenPage id={open} />;
   return (

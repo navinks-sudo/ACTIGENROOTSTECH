@@ -463,5 +463,98 @@
    }
   },
   "frames": "S10-16, S10-14"
+ },
+ {
+  "key": "engines.compare.configure",
+  "what": "Switch on Compare engines for a project and pick the extra engines",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S5-02, S5-03, S5-33"
+ },
+ {
+  "key": "engines.compare.choose",
+  "what": "See the comparison between reading engines and choose per field",
+  "cells": {
+   "Admin": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Full",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Hidden",
+    "detail": ""
+   }
+  },
+  "frames": "S5-02, S5-03, S5-33"
+ },
+ {
+  "key": "platform.operator",
+  "what": "Platform overview for ACTIGEN staff: accounts, work queue, prices. Never customer content.",
+  "cells": {
+   "Admin": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Operator": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Checker": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Viewer": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Guest": {
+    "level": "Hidden",
+    "detail": ""
+   },
+   "Support": {
+    "level": "Full",
+    "detail": "ACTIGEN staff only; customer content still needs a pass from the space Admin"
+   }
+  },
+  "frames": "S5-29"
  }
 ]

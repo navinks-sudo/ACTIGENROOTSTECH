@@ -25,6 +25,7 @@ const ICON_FOR: Record<string, string> = {
   'nav.photos': 'image',
   'nav.videos': 'video',
   'nav.audio': 'mic',
+  'nav.team': 'users',
   'nav.tree': 'tree',
   'nav.timelines': 'clock',
   'nav.tools': 'grid',
@@ -46,6 +47,7 @@ const ICON_FOR: Record<string, string> = {
   'nav.connect': 'link',
   'nav.check': 'check',
   'nav.history': 'history',
+  'admin.overview': 'users',
   'admin.roles': 'shield',
   'admin.invite': 'users',
   'admin.sharing': 'share',
@@ -63,7 +65,7 @@ const ICON_FOR: Record<string, string> = {
 /** The bottom bar on a phone uses the short names the canvas uses. */
 const SHORT: Record<string, string> = { 'nav.photos': 'Photos' };
 
-function NavLinks({ items }: { items: NavItem[] }): ReactNode {
+function NavLinks({ items, account }: { items: NavItem[]; account: string | null }): ReactNode {
   const { path } = useRoute();
   const { frame } = useContext(FrameCtx);
   const groups: ['main' | 'yours' | 'admin', string][] = [
@@ -71,6 +73,9 @@ function NavLinks({ items }: { items: NavItem[] }): ReactNode {
     ['yours', t('nav.yours')],
     ['admin', t('nav.admin')],
   ];
+  // Two menu items can match one address (/admin/users and /admin/users/invite): only the longest one is marked.
+  const hit = (to: string): boolean => path === to || (to.length > 8 && path.startsWith(to + '/'));
+  const longest = items.filter((i) => hit(i.to)).reduce((n, i) => Math.max(n, i.to.length), 0);
   return (
     <>
       {groups.map(([g, title]) => {
@@ -80,11 +85,11 @@ function NavLinks({ items }: { items: NavItem[] }): ReactNode {
           <div key={g} role="group" aria-label={title || t('nav.main')}>
             {title ? <div className="lbl">{title}</div> : null}
             {list.map((i) => {
-              const on = frame.navOn ? label(i.key) === frame.navOn : path === i.to || (i.to.length > 8 && path.startsWith(i.to + '/'));
+              const on = frame.navOn ? label(i.key) === frame.navOn : hit(i.to) && i.to.length === longest;
               return (
                 <Link key={i.key} to={i.to} className={`nav${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}>
                   <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={18} />
-                  {label(i.key)}
+                  {label(i.key, account)}
                 </Link>
               );
             })}
@@ -153,8 +158,8 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={t('shell.search')}
-                aria-label={t('shell.search')}
+                placeholder={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
+                aria-label={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
                 maxLength={100}
               />
             </form>
@@ -233,7 +238,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
                 <img src="/brand/actigen-logo-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 84 }} />
               </Link>
             </div>
-            <NavLinks items={me.nav} />
+            <NavLinks items={me.nav} account={me.accountType} />
             {inRootsShell(me) && hasMenu(me, '/app/features') ? <TrialMeter /> : null}
           </nav>
           <main
@@ -241,7 +246,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
             className={`main ${frame.mainClass}${dark && frame !== NO_FRAME ? ` actigen ${island.island}` : ''}`.trim()}
             style={frame.mainStyle ? parseStyle(frame.mainStyle) : undefined}
           >
-            {me.roleKind === 'support' ? <SupportBanner /> : null}
+            {me.roleKind === 'support' && me.spaceId ? <SupportBanner /> : null}
             {children}
           </main>
         </div>
@@ -250,7 +255,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
           {tabs.map((i) => (
             <Link key={i.key} to={i.to} className={path === i.to ? 'on' : ''} aria-current={path === i.to ? 'page' : undefined}>
               <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={22} />
-              {SHORT[i.key] ?? label(i.key)}
+              {SHORT[i.key] ?? label(i.key, me.accountType)}
             </Link>
           ))}
         </nav>

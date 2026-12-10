@@ -1,0 +1,127 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.card {
+  padding: 22px;
+}
+.wide {
+  grid-column: 1 / -1;
+  padding: 22px;
+}
+.h2 {
+  margin: 0 0 8px;
+  font: 600 18px/1.2 var(--sans);
+}
+.years {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.years > span {
+  display: grid;
+  gap: 2px;
+}
+.years input {
+  width: 88px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r1);
+  background: var(--surf);
+  color: var(--ink);
+  font: 500 16px var(--mono);
+  text-align: right;
+}
+.years input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+.years input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+.label {
+  font-weight: 500;
+  font-size: 15px;
+}
+.hint {
+  color: var(--mut);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.problem {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--r1);
+  background: var(--redbg);
+  color: var(--red);
+  font-size: 13px;
+}
+.big {
+  margin: 0 0 8px;
+  font: 600 34px/1.1 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.of {
+  font: 400 15px var(--sans);
+  color: var(--mut);
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.facts dt {
+  font-weight: 600;
+}
+.facts dd {
+  margin: 0;
+  color: var(--mut);
+}
+.cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.col {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surf2);
+}
+.colHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.people {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

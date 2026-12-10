@@ -1,0 +1,11 @@
+.quote {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: var(--r2);
+  background: var(--surf2);
+  font-size: 15px;
+}
+.gap {
+  margin-top: 14px;
+  max-width: 260px;
+}

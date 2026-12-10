@@ -114,16 +114,19 @@ const en = {
   'nav.history': 'History (own)',
   'nav.searchShort': 'Search',
   'nav.shareView': 'Sharing (view)',
+  'nav.collections': 'Collections',
   'nav.credits': 'Credits & plan',
   'nav.documents': 'Documents',
   'nav.features': 'All features',
   'nav.home': 'Home',
   'nav.main': 'Main',
   'nav.photos': 'Photos & albums',
+  'nav.readingroom': 'Reading room',
   'nav.search': 'Ask & search',
   'nav.settings': 'Settings & privacy',
   'nav.share': 'Sharing',
   'nav.timelines': 'Timelines',
+  'nav.team': 'Volunteers and clients',
   'nav.tools': 'More tools',
   'nav.tree': 'Family tree',
   'nav.videos': 'Videos',
@@ -131,11 +134,13 @@ const en = {
   'admin.apikeys': 'API keys and connections',
   'admin.approvals': 'Review queue',
   'admin.audit': 'Change history and audit log',
+  'admin.access': 'Access rules',
   'admin.credits': 'Credits by role',
   'admin.crumb': 'Admin',
   'admin.exportgate': 'Export permission',
   'admin.invite': 'People and invitations',
   'admin.limited': 'You can do part of this page. Anything you cannot change says why.',
+  'admin.overview': 'Admin overview',
   'admin.privacy': 'Living people and privacy',
   'admin.readOnly': 'You can look at this page but not change it. Ask an Admin if something needs to change.',
   'admin.requests': 'Access requests',
@@ -179,6 +184,7 @@ const en = {
   'shell.sample': 'Sample data',
   'shell.sampleContent': 'SAMPLE CONTENT',
   'shell.search': 'Search or ask about your family',
+  'shell.searchArchive': 'Search or ask about your collections',
   'shell.signOut': 'Sign out',
   'shell.skip': 'Skip to the page',
   'shell.tabs': 'Quick links',
@@ -228,6 +234,7 @@ const en = {
   'support.granted': 'Pass opened.',
   'support.leave': 'Leave this space',
   'support.none': 'No space has opened a pass for you.',
+  'support.platform': 'Platform overview',
   'support.open': 'Open this space',
   'support.reason': '{reason}. Open until {when}.',
   'support.sub': '{name}, you can reach a space only while its Admin has opened a pass for you.',
@@ -732,8 +739,12 @@ export function t(key: Key, vars?: Record<string, string | number>): string {
   const text: string = en[key];
   return vars ? text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m)) : text;
 }
+/** Words that read differently in an archive, which has no family. Individual and Enterprise accounts keep the standard words above. */
+const ARCHIVE_WORDS: Record<string, string> = { 'nav.tree': 'People and families', 'nav.credits': 'Credits and usage' };
 /** For keys that come from the server or from a value only known at run time. A missing key shows a plain fallback, never the raw key. */
-export function label(key: string): string {
+export function label(key: string, account?: string | null): string {
+  const archive = account === 'archives' ? ARCHIVE_WORDS[key] : undefined;
+  if (archive) return archive;
   return known(key)
     ? en[key]
     : (key

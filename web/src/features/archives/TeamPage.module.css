@@ -1,0 +1,70 @@
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.who i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--tealbg);
+  color: var(--teal2);
+  font: 600 12px/1 var(--sans);
+  font-style: normal;
+}
+.who span span {
+  overflow-wrap: anywhere;
+}
+.note {
+  margin: 12px 0 0;
+  color: var(--mut);
+  font-size: 13.5px;
+}
+.form {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+.off {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+}
+.counts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 16px;
+  margin: 0 0 14px;
+}
+.counts dt {
+  color: var(--mut);
+}
+.counts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: none;
+}
+.open:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
