@@ -28,7 +28,8 @@ const headers = (): Record<string, string> => ({ ...(csrf ? { 'x-csrf-token': cs
 async function failure(res: Response): Promise<ApiError> {
   const body: unknown = await res.json().catch(() => null);
   const r = Refusal.safeParse(body);
-  if (res.status === 401) window.dispatchEvent(new Event(SESSION_ENDED));
+  // A wrong password (sign-in, or the current password when changing it) is not an ended session.
+  if (res.status === 401 && !(r.success && r.data.code === 'bad_login')) window.dispatchEvent(new Event(SESSION_ENDED));
   return new ApiError(
     res.status,
     r.success ? r.data.error : 'Something went wrong. Try again.',

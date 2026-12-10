@@ -17,6 +17,7 @@ import { Skeleton, msg, useData, useToast } from '../ui.tsx';
 import { BoardPage } from './board.tsx';
 import { OpenBoard, OpenPage, Problem, Split, deep, styleOf, useRun } from './authBoards.tsx';
 import { socialNotice } from './socialNotice.ts';
+import { IndividualFirstRun } from '../features/firstrun/IndividualFirstRun.tsx';
 
 type Waiting = Out<typeof social.pending>;
 const KINDS: { title: string; type: AccountType }[] = [
@@ -239,6 +240,7 @@ const TYPE_LABEL: Record<AccountType, string> = { individual: 'Individual', ente
 /** /welcome when signed in: the first-run guide (S3-02) with a way on to Home. */
 export function FirstRun(): ReactNode {
   const me = useMe();
+  if (me.accountType === 'individual') return <IndividualFirstRun />;
   return (
     <>
       <OpenPage id="S3-02" />
@@ -255,7 +257,7 @@ export function FirstRun(): ReactNode {
 }
 
 /** Which ways of signing in are linked to this account, inside the "Sign-in and security" card of Settings. */
-function Methods(): ReactNode {
+export function Methods(): ReactNode {
   const q = useData(() => call(social.methods), 'social-methods');
   const toast = useToast();
   const d = q.data;

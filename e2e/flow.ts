@@ -9,7 +9,7 @@ import { join, resolve } from 'node:path';
 import { Browser } from './cdp.ts';
 
 const root = resolve(import.meta.dirname, '..');
-const PORT = 8093;
+const PORT = Number(process.env.E2E_PORT ?? 8093);
 const base = `http://127.0.0.1:${PORT}`;
 const password = process.env.SEED_PASSWORD ?? '';
 const dataDir = mkdtempSync(join(tmpdir(), 'actigen-flow-'));

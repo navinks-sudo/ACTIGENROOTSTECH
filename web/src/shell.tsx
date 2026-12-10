@@ -93,6 +93,12 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
   const level = useLevel();
   const canAdd = !['Hidden', 'View only', undefined].includes(level(1));
   const bell = useData(() => call(notices.list, { limit: 1, offset: 0 }).catch(() => null), `${me.id}-${path}`);
+  // The Notifications screen says when it marks something read, so the dot on the bell goes at once.
+  const { reload: reloadBell } = bell;
+  useEffect(() => {
+    window.addEventListener('actigen:notices', reloadBell);
+    return () => window.removeEventListener('actigen:notices', reloadBell);
+  }, [reloadBell]);
   useEffect(() => {
     [...document.querySelectorAll<HTMLElement>('h1')].find((h) => h.offsetParent !== null)?.focus({ preventScroll: true });
     setMenu(false);

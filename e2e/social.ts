@@ -10,7 +10,7 @@ import { Browser } from './cdp.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const shots = resolve(root, '..', 'evidence', 'social');
-const PORT = 8095;
+const PORT = Number(process.env.E2E_PORT ?? 8095);
 const base = `http://127.0.0.1:${PORT}`;
 const password = process.env.SEED_PASSWORD ?? '';
 const dataDir = mkdtempSync(join(tmpdir(), 'actigen-social-'));
@@ -191,6 +191,8 @@ try {
 
     // 5. Settings lists the ways to sign in
     await go('/app/settings');
+    // An Individual account has the typed settings screen, where sign-in lives on its own tab.
+    await page.eval("[...document.querySelectorAll('[role=tab]')].find((t) => t.textContent.includes('Sign-in and security'))?.click()");
     await page.until("document.body.innerText.includes('Sign-in methods')", 'the sign-in methods card', 8000);
     text = await page.text();
     check(
@@ -198,7 +200,7 @@ try {
       text.includes(joined) && text.includes('Password') && text.includes('Unlink'),
     );
     await page.eval(
-      "[...document.querySelectorAll('.card')].find((c) => c.textContent.includes('Sign-in methods')).scrollIntoView({ block: 'end' })",
+      "[...document.querySelectorAll('.card, section')].find((c) => c.textContent.includes('Sign-in methods')).scrollIntoView({ block: 'end' })",
     );
     await snap('settings-methods', w);
 
