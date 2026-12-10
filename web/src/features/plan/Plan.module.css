@@ -67,3 +67,67 @@
   gap: 10px;
   margin-top: 16px;
 }
+.tabs {
+  margin: 14px 0;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.big {
+  margin: 0;
+  font: 600 24px var(--sans);
+}
+.big .muted {
+  font-size: 13px;
+  font-weight: 400;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.meters {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+.plans {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bullets {
+  margin: 0;
+  padding-inline-start: 18px;
+  color: var(--ink2);
+  font-size: 14px;
+}

@@ -11,6 +11,7 @@ import { TOOL_BOARDS } from './features/toolboards/boards.ts';
 import { navigate, match, useRoute } from './router.tsx';
 import { SessionLoading, SessionProvider, useMe, useSession } from './session.tsx';
 import { RouteFrame } from './features/RouteFrame.tsx';
+import { hasMenu } from './shell/access.ts';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
@@ -22,6 +23,7 @@ const SearchPage = lazy(() => import('./features/search/SearchPage.tsx').then((m
 const AskPage = lazy(() => import('./features/search/AskPage.tsx').then((m) => ({ default: m.AskPage })));
 const SharingPage = lazy(() => import('./features/sharing/SharingPage.tsx').then((m) => ({ default: m.SharingPage })));
 const FeaturesPage = lazy(() => import('./features/plan/FeaturesPage.tsx').then((m) => ({ default: m.FeaturesPage })));
+const PlanPage = lazy(() => import('./features/plan/PlanPage.tsx').then((m) => ({ default: m.PlanPage })));
 const ToolsPage = lazy(() => import('./features/tools/ToolsPage.tsx').then((m) => ({ default: m.ToolsPage })));
 const NoticesPage = lazy(() => import('./features/notices/NoticesPage.tsx').then((m) => ({ default: m.NoticesPage })));
 const ToolBoard = lazy(() => import('./features/toolboards/ToolBoard.tsx').then((m) => ({ default: m.ToolBoard })));
@@ -66,6 +68,7 @@ function Routes(): ReactNode {
   if (path === '/app/notifications') return <NoticesPage />;
   if (path === '/app/settings') return <SettingsBoard />;
   if ((m = at('/app/area/:area'))) return <AreaPage area={m.area ?? ''} />;
+  if (path === '/app/plan') return me.accountType === 'individual' && hasMenu(me, '/app/plan') ? <PlanPage /> : <NotFound />;
   if (path === '/app/features') return me.accountType === 'individual' ? <FeaturesPage /> : <AllFeatures />;
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? ''))
     return <FeatureBoard n={Number(m.n)} fallback={<FeaturePage n={Number(m.n)} />} />;

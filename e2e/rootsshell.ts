@@ -124,6 +124,56 @@ await scenario({ name: 'rootsshell', port: 8098, email: 'sam.okafor@walsh.exampl
   );
   await page.until("location.pathname.startsWith('/app/tools/')", 'the tool page', 4000);
   check('features: Open goes to the tool', (await here(t)).startsWith('/app/tools/'));
+  // ---- Sidebar meter
+  await t.open('/app/home', 1440, 900, "document.querySelector('.side')");
+  const side = await t.text('.side');
+  check(
+    'meter: the sidebar says Trial, days left, and Sample',
+    side.includes('Trial \u00b7 12 days left') && side.includes('Sample'),
+    side.slice(-200),
+  );
+  check('meter: it counts pages this month', side.includes('1,240 of 2,000 pages this month'));
+  await page.shot(join(SHOTS, 'R1-meter-1440.png'));
+
+  // ---- Plan & billing
+  await look(t, 'R1-plan', '/app/plan', 'Plan & billing', "document.querySelector('#main [role=tabpanel]')");
+  await t.open('/app/plan', 1440, 900, "document.querySelector('#main [role=tabpanel]')");
+  const ov = await t.text('#main');
+  check(
+    'plan: Overview shows the Family plan, the trial and Sample prices',
+    ov.includes('Family plan') && ov.includes('Trial \u00b7 12 days left') && ov.includes('Sample prices'),
+  );
+  check(
+    'plan: it lists the add-on that was turned on',
+    ov.includes('Add-ons') && ov.includes('/mo') && (await count(t, "#main button[aria-label='Close']")) === 0,
+  );
+  check('plan: usage is called Sample numbers', ov.includes('Sample numbers') && ov.includes('1,240 of 2,000 pages'));
+  await page.eval("[...document.querySelectorAll('#main button')].find((b) => b.textContent.trim() === 'Manage plan').click()");
+  await page.until("document.querySelector('dialog[open]')", 'the Manage plan dialog', 3000);
+  check('plan: Manage plan says billing is not connected', (await t.text('dialog')).includes('Billing is not connected'));
+  await press(t, 'Escape');
+  check('plan: Esc closes it', (await count(t, 'dialog[open]')) === 0);
+  await page.eval("[...document.querySelectorAll('#main button')].find((b) => b.textContent.startsWith('Remove ')).click()");
+  await page.until("document.querySelector('#main')?.innerText.includes('No add-ons')", 'the add-on removed', 4000);
+  check('plan: Remove takes the add-on off', true);
+  await t.page.click('Plans');
+  await page.until("document.querySelectorAll('#main article').length === 4", 'four plan cards', 3000);
+  const cards = await page.eval<string[]>("[...document.querySelectorAll('#main article h3')].map((h) => h.innerText)");
+  check('plan: the Plans tab shows Free, Family, Researcher and Archive', cards.join() === 'Free,Family,Researcher,Archive', cards.join());
+  const monthly = await t.text('#main');
+  await t.page.click('Yearly');
+  const yearly = await t.text('#main');
+  check(
+    'plan: Yearly lowers the monthly price (12 becomes 10)',
+    monthly.includes('$12/mo') && yearly.includes('$10/mo'),
+    yearly.slice(0, 120),
+  );
+  await t.page.click('Invoices');
+  check('plan: Invoices says Not connected', (await t.text('#main')).includes('no invoices'));
+  await t.open('/app/features', 1440, 900, "document.querySelector('#main table tbody tr')");
+  await t.page.click('Review plan');
+  await page.until("location.pathname === '/app/plan'", 'the plan page', 3000);
+  check('features: Review plan opens Plan & billing', true);
   const noise = t.noise('favicon');
   check('no console or network errors on these screens', noise.length === 0, noise.slice(0, 3).join(' | '));
 });

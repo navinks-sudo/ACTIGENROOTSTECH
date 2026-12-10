@@ -7,6 +7,8 @@ import { call } from './api.ts';
 import { BreakGlassBanner } from './access.tsx';
 import { FrameCtx, NO_FRAME, parseStyle, type Frame } from './canvasView.tsx';
 import { Icon } from './Icon.tsx';
+import { hasMenu, inRootsShell } from './shell/access.ts';
+import { TrialMeter } from './shell/TrialMeter.tsx';
 import { label, t } from './messages.ts';
 import { Link, navigate, useRoute } from './router.tsx';
 import { useLevel, useMe, useSession } from './session.tsx';
@@ -211,6 +213,7 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
               </Link>
             </div>
             <NavLinks items={me.nav} />
+            {inRootsShell(me) && hasMenu(me, '/app/features') ? <TrialMeter /> : null}
           </nav>
           <main id="main" className={`main ${frame.mainClass}`.trim()} style={frame.mainStyle ? parseStyle(frame.mainStyle) : undefined}>
             {me.roleKind === 'support' ? <SupportBanner /> : null}
