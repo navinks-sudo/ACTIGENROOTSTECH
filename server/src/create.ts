@@ -15,6 +15,7 @@ import { libraryRoutes } from './routes/library.ts';
 import { miscRoutes } from './routes/misc.ts';
 import { peopleRoutes } from './routes/people.ts';
 import { socialRoutes } from './routes/social.ts';
+import { enginesRoutes } from './routes/engines.ts';
 import { studioRoutes } from './routes/studio.ts';
 
 export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
@@ -40,6 +41,7 @@ export function buildRoutes(): Routes {
   boardRoutes(r);
   socialRoutes(r);
   studioRoutes(r);
+  enginesRoutes(r);
   return r;
 }
 export { loadConfig };
