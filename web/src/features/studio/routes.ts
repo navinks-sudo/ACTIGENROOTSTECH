@@ -21,6 +21,7 @@ const project = lazy(() => import('./projects/ProjectPage.tsx').then((m) => ({ d
 const compare = lazy(() => import('./projects/ComparePage.tsx').then((m) => ({ default: m.ComparePage })));
 const review = lazy(() => import('./review/ReviewPage.tsx').then((m) => ({ default: m.ReviewPage })));
 const workflows = lazy(() => import('./workflows/WorkflowsPage.tsx').then((m) => ({ default: m.WorkflowsPage })));
+const peopleIntake = lazy(() => import('./people/IntakePage.tsx').then((m) => ({ default: m.IntakePage })));
 const people = lazy(() => import('./people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
 const reports = lazy(() => import('./reports/ReportsPage.tsx').then((m) => ({ default: m.ReportsPage })));
 const batchFiles = lazy(() => import('./files/BatchFilesPage.tsx').then((m) => ({ default: m.BatchFilesPage })));
@@ -55,6 +56,7 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/projects/:id/:tab', board: 'S5-02', Page: project },
   { pattern: '/studio/people', board: 'S5-13', Page: people },
   { pattern: '/studio/people/merge', board: 'S5-22', Page: merge },
+  { pattern: '/studio/people/add', board: 'none', Page: peopleIntake },
   { pattern: '/studio/people/:id/evidence', board: 'S5-21', Page: evidence },
   { pattern: '/studio/people/:id/proof', board: 'S5-23', Page: proof },
   { pattern: '/studio/research', board: 'S5-25', Page: researchList },

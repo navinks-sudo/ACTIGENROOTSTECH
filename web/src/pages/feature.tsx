@@ -41,6 +41,8 @@ const DEDICATED = new Set([
   'privacy',
   'face',
   'gedcom',
+  'intake',
+  'glance',
   'search',
   'share',
   'history',

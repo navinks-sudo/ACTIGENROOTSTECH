@@ -7,7 +7,8 @@ import { Button } from '../../ui/Button.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { ConfirmDialog } from './Dialogs.tsx';
 import { firstName, relativesOf, type Relation } from './model.ts';
-import type { Part } from './types.ts';
+import type { Part, PersonData } from './types.ts';
+import { clip } from '../family/model.ts';
 import s from './Person.module.css';
 
 const GROUPS: readonly Relation[] = ['Parent', 'Partner', 'Child', 'Brother or sister'];
@@ -59,6 +60,7 @@ export function RelativesTab({ data, can, reload }: Part): ReactNode {
                         <span className={s.rel}>
                           {r.person.masked ? 'Hidden: may be alive' : r.person.born ? `Born ${r.person.born}` : ''}
                         </span>
+                        <ShownBy source={data.detail.linkSources.find((x) => x.linkId === r.linkId)} />
                       </span>
                       {r.suggested ? <Chip tone="amber">Suggested: not confirmed</Chip> : <span />}
                       {can.links && r.linkId ? (
@@ -96,6 +98,29 @@ export function RelativesTab({ data, can, reload }: Part): ReactNode {
         />
       ) : null}
     </div>
+  );
+}
+
+/** The record or the moment of a recording a link was saved from. Nothing when it was linked by hand. */
+function ShownBy({ source }: { source: PersonData['detail']['linkSources'][number] | undefined }): ReactNode {
+  if (!source) return null;
+  const said = clip(source.fromMs, source.toMs);
+  return (
+    <span className={s.rel}>
+      <br />
+      Shown by{' '}
+      {source.file ? (
+        <Link to={`/app/files/${source.file.id}`}>
+          {source.file.name}
+          {source.page ? `, page ${source.page}` : ''}
+        </Link>
+      ) : said ? (
+        `words said ${said}`
+      ) : (
+        'a record you cannot open'
+      )}
+      {source.quote ? `: "${source.quote}"` : ''}
+    </span>
   );
 }
 
