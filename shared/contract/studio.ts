@@ -16,6 +16,8 @@ export const StudioProject = z.object({
   /** The person who added most of its files. */
   lead: z.string().nullable(),
   lastAdded: Iso.nullable(),
+  /** The newest picture file in it that this person may see, for the picture views. */
+  cover: Id.nullable(),
 });
 export type StudioProject = z.infer<typeof StudioProject>;
 

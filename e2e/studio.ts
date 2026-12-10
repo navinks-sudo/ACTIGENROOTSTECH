@@ -169,7 +169,7 @@ class Walker {
   }
   async open(path: string): Promise<void> {
     await this.b.eval(`(history.pushState(null, '', ${JSON.stringify(path)}), window.dispatchEvent(new Event('popstate')), true)`);
-    await wait(80);
+    await wait(450); // the new page's code and data take a moment; the old page's heading is still on screen until they arrive
     await this.b.until(
       "!document.querySelector('[role=status][aria-label=Loading]') && document.querySelector('main h1')",
       `the page ${path} to finish loading`,

@@ -1,6 +1,7 @@
 // The Studio pages the browser run opens: one row per board. `roles` are who walks to it; `deniedFor` are roles for which the page must say no plainly.
 import { ROLE_VIEWS } from '../web/src/features/studio/feature/roleViews.ts';
 import { S12 } from '../web/src/features/studio/feature/samples12.ts';
+import { join, resolve } from 'node:path';
 import type { Browser } from './cdp.ts';
 
 export type StudioRole = 'Admin' | 'Operator' | 'Checker' | 'Viewer';
@@ -19,8 +20,43 @@ const ALL: StudioRole[] = ['Admin', 'Operator', 'Checker', 'Viewer'];
 const pad = (n: number): string => String(n).padStart(3, '0');
 const AS: Record<string, StudioRole> = { member: 'Operator', checker: 'Checker', viewer: 'Viewer' };
 
+const SHOTS = resolve(import.meta.dirname, '..', '..', '..', 'evidence', 'screens', 'studio');
+type Report = (name: string, ok: boolean, detail?: string) => void;
+const pressed =
+  "[...document.querySelectorAll('[role=group][aria-label=\"Show as\"] button')].find((x) => x.getAttribute('aria-pressed') === 'true')?.innerText.trim() ?? ''";
+
+/** The three views of a list: Table first (the home-v2 design), Grid and Thumbnails show the same items, the choice goes in the address and is remembered. */
+async function viewsFlow(b: Browser, role: StudioRole, report: Report, board: string, id: string, label: string): Promise<void> {
+  const at = await b.eval<string>('location.pathname');
+  await b.eval(`localStorage.removeItem('actigen.view.${id}')`);
+  await b.goto(`${await b.eval<string>('location.origin')}${at}`);
+  await b.until('document.querySelector(\'[role=group][aria-label="Show as"]\')', 'the view buttons');
+  const names = await b.eval<string[]>(
+    '[...document.querySelectorAll(\'[role=group][aria-label="Show as"] button\')].map((x) => x.innerText.trim())',
+  );
+  report('has the three views', names.join(',') === 'Grid,Thumbnails,Table', names.join(','));
+  report('shows the Table first', (await b.eval<string>(pressed)) === 'Table');
+  const rows = await b.eval<number>("document.querySelectorAll('tbody tr').length");
+  for (const [view, key] of [
+    ['Grid', 'grid'],
+    ['Thumbnails', 'thumbs'],
+  ] as const) {
+    await b.click(view);
+    await b.until(`document.querySelectorAll('ul[aria-label="${label}"] li').length === ${rows}`, `${view} to show every item`);
+    report(`${view} shows the same ${rows} items`, (await b.eval<string>('location.search')).includes(`view=${key}`));
+    if (role === 'Admin') {
+      await b.eval('window.scrollTo(0, 0)');
+      await new Promise((r) => setTimeout(r, 1500)); // let the counts, bars and arriving cards settle
+      await b.shot(join(SHOTS, `${board}-${key}-1440.png`));
+    }
+  }
+  await b.click('Table');
+  await b.until("document.querySelector('tbody tr')", 'the table again');
+  report('remembers the choice per screen', (await b.eval<string | null>(`localStorage.getItem('actigen.view.${id}')`)) === 'table');
+}
+
 /** The reading-engines flow on a project: switch it on, pick an engine, try it, compare, and choose. */
-async function enginesFlow(b: Browser, role: StudioRole, report: (name: string, ok: boolean, detail?: string) => void): Promise<void> {
+async function enginesFlow(b: Browser, role: StudioRole, report: Report): Promise<void> {
   const tab = await b.eval<boolean>("[...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Configuration')");
   report('Viewer never sees the engine settings', role !== 'Viewer' || !tab);
   if (role !== 'Admin') return;
@@ -58,8 +94,28 @@ async function enginesFlow(b: Browser, role: StudioRole, report: (name: string, 
 }
 
 export const STUDIO_CASES: StudioCase[] = [
-  { board: 'S5-01', path: '/studio/projects', roles: ALL },
-  { board: 'S5-02', path: '/studio/projects/{project}', roles: ALL, check: enginesFlow },
+  {
+    board: 'S5-01',
+    path: '/studio/projects',
+    roles: ALL,
+    check: (b, role, report) => viewsFlow(b, role, report, 'S5-01', 'studio-projects', 'Projects in this workspace'),
+  },
+  {
+    board: 'S5-02',
+    path: '/studio/projects/{project}',
+    roles: ALL,
+    check: async (b, role, report) => {
+      await viewsFlow(
+        b,
+        role,
+        report,
+        'S5-02',
+        'studio-project-files',
+        `Files in ${await b.eval<string>("document.querySelector('h1').innerText")}`,
+      );
+      await enginesFlow(b, role, report);
+    },
+  },
   {
     board: 'S5-02-compare',
     path: '/studio/projects/{project}/compare',
@@ -72,7 +128,12 @@ export const STUDIO_CASES: StudioCase[] = [
     },
   },
   { board: 'S5-08', path: '/studio/files/{file}/read', roles: ALL },
-  { board: 'S5-10', path: '/studio/review', roles: ['Admin', 'Operator', 'Checker'] },
+  {
+    board: 'S5-10',
+    path: '/studio/review',
+    roles: ['Admin', 'Operator', 'Checker'],
+    check: (b, role, report) => viewsFlow(b, role, report, 'S5-10', 'studio-review', 'Things waiting for a person'),
+  },
   { board: 'S5-11', path: '/studio/workflows', roles: ['Admin'] },
   // every "-studio" page (S12), then each role view (S13) walked by the Admin and by the role it shows
   ...Object.keys(S12).map((n): StudioCase => ({

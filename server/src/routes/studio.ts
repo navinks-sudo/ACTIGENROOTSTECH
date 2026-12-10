@@ -16,6 +16,7 @@ interface FileLine {
   created: string;
   uploaded_by: string;
   living: string;
+  mime: string;
 }
 
 /** The Studio's first page: projects (collections), the batches (jobs) and the numbers that sit above them. Counted only from files this person may see. */
@@ -25,7 +26,7 @@ export function studioRoutes(r: Routes): void {
     const space = c.spaceId;
     const files = app.db
       .all<FileLine>(
-        "SELECT id,collection_id,kind,pages,created,uploaded_by,living FROM files WHERE space_id=? AND status='active' ORDER BY created",
+        "SELECT id,collection_id,kind,pages,created,uploaded_by,living,mime FROM files WHERE space_id=? AND status='active' ORDER BY created",
         space,
       )
       .filter((f) => fileVisible(app, c.actor, f));
@@ -69,12 +70,14 @@ export function studioRoutes(r: Routes): void {
       let checked = 0;
       let draft = 0;
       let last: string | null = null;
+      let cover: string | null = null;
       for (const f of mine) {
         if (isKind(f.kind)) kinds.set(f.kind, (kinds.get(f.kind) ?? 0) + 1);
         by.set(f.uploaded_by, (by.get(f.uploaded_by) ?? 0) + 1);
         checked += pageState.get(f.id)?.checked ?? 0;
         draft += pageState.get(f.id)?.draft ?? 0;
         if (last === null || f.created > last) last = f.created;
+        if (f.mime.startsWith('image/')) cover = f.id; // files are in order of adding, so the newest picture wins
       }
       const top = [...by.entries()].sort((a, b) => b[1] - a[1])[0];
       projects.push({
@@ -87,6 +90,7 @@ export function studioRoutes(r: Routes): void {
         kinds: [...kinds.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k),
         lead: top ? (names.get(top[0]) ?? null) : null,
         lastAdded: last,
+        cover,
       });
     }
 

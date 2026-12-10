@@ -4,9 +4,10 @@ import { library } from '../../../../../shared/contract/library.ts';
 import { studio } from '../../../../../shared/contract/studio.ts';
 import { call } from '../../../api.ts';
 import { ProgressBar } from '../../../motion/ProgressBar.tsx';
-import { Link } from '../../../router.tsx';
+import { Link, navigate } from '../../../router.tsx';
 import { useMe } from '../../../session.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
+import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { EnginesPanel } from '../../engines/EnginesPanel.tsx';
 import { useCrumb } from '../context.tsx';
@@ -14,12 +15,12 @@ import { useResource } from '../hooks.ts';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
-import { Table, type Column } from '../kit/Table.tsx';
 import kit from '../kit/kit.module.css';
 import type { StudioParams } from '../routes.ts';
 import { kindWords } from './derive.ts';
 
 type File = Out<typeof library.files>['files'][number];
+const picture = (f: File): string | null => (f.mime.startsWith('image/') ? `/api/files/${f.id}/content?inline=1` : null);
 
 /** S5-02: one project. Its files and how far they are checked, and the settings for how its pages are read (engines). */
 export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
@@ -49,16 +50,30 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
           const columns: Column<File>[] = [
             {
               id: 'name',
-              head: 'File',
+              header: 'File',
+              sortValue: (f) => f.name,
               cell: (f) => (
                 <Link className={kit.link} to={`/studio/files/${f.id}/read`}>
                   {f.name}
                 </Link>
               ),
             },
-            { id: 'kind', head: 'Kind', cell: (f) => kindWords([f.kind]) },
-            { id: 'pages', head: 'Pages', end: true, cell: (f) => f.pages },
-            { id: 'added', head: 'Added', cell: (f) => f.created.slice(0, 10) },
+            { id: 'kind', header: 'Kind', sortValue: (f) => f.kind, cell: (f) => kindWords([f.kind]) },
+            {
+              id: 'pages',
+              header: 'Pages',
+              align: 'end',
+              sortValue: (f) => f.pages,
+              sortWords: ['fewest first', 'most first'],
+              cell: (f) => f.pages,
+            },
+            {
+              id: 'added',
+              header: 'Added',
+              sortValue: (f) => f.created,
+              sortWords: ['oldest first', 'newest first'],
+              cell: (f) => f.created.slice(0, 10),
+            },
           ];
           return (
             <>
@@ -87,7 +102,25 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                       f.files.length === 0 ? (
                         <p className={kit.empty}>No files in this project yet.</p>
                       ) : (
-                        <Table rows={f.files} rowKey={(x) => x.id} columns={columns} caption={`Files in ${p.name}`} />
+                        <Collection
+                          id="studio-project-files"
+                          label={`Files in ${p.name}`}
+                          items={f.files}
+                          getKey={(x) => x.id}
+                          getLabel={(x) => x.name}
+                          columns={columns}
+                          defaultView="table"
+                          onOpen={(x) => navigate(`/studio/files/${x.id}/read`)}
+                          renderCard={(x) => (
+                            <CollectionCard
+                              icon="file"
+                              picture={picture(x)}
+                              title={x.name}
+                              facts={[kindWords([x.kind]), `${x.pages} ${x.pages === 1 ? 'page' : 'pages'}`]}
+                            />
+                          )}
+                          renderThumb={(x) => <CollectionThumb icon="file" picture={picture(x)} caption={x.name} />}
+                        />
                       )
                     }
                   </Status>

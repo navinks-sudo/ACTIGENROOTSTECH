@@ -13,6 +13,7 @@ const project = (o: Partial<StudioProject>): StudioProject => ({
   kinds: ['paper'],
   lead: null,
   lastAdded: null,
+  cover: null,
   ...o,
 });
 

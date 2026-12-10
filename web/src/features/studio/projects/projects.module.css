@@ -96,48 +96,6 @@
     opacity: 0;
   }
 }
-.tableWrap {
-  position: relative; /* the hidden words inside are positioned against this box, so they cannot widen the page */
-  overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--r3);
-  background: var(--surf);
-  box-shadow: var(--sh1);
-}
-.table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: collapse;
-}
-.table th {
-  padding: 16px 12px 12px;
-  color: var(--ink2);
-  font-size: 12.5px;
-  font-weight: 600;
-  text-align: left;
-}
-.table td {
-  padding: 14px 12px;
-  border-top: 1px solid var(--line);
-  vertical-align: middle;
-  font-size: 14.5px;
-}
-.table th:first-child,
-.table td:first-child {
-  padding-left: 22px;
-}
-.num {
-  text-align: right !important;
-  font-variant-numeric: tabular-nums;
-}
-.row {
-  cursor: pointer;
-  transition: background var(--dur-base) var(--ease-out);
-}
-.row:hover,
-.row:focus-within {
-  background: color-mix(in srgb, var(--teal) 5%, transparent);
-}
 .projectLink {
   display: block;
   font-weight: 600;
@@ -159,8 +117,8 @@
   transition: color var(--dur-slow) var(--ease-out);
   transition-delay: calc(var(--k) * 110ms * var(--m));
 }
-.row:hover .flow span,
-.row:focus-within .flow span {
+tr:hover .flow span,
+tr:focus-within .flow span {
   color: var(--teal2);
   font-weight: 600;
 }
@@ -173,20 +131,6 @@
   background: var(--tealbg);
   color: var(--teal2);
   font: 700 12px/1 var(--sans, system-ui);
-}
-.go {
-  width: 28px;
-  color: var(--mut);
-}
-.go svg {
-  transition:
-    transform var(--dur-slow) var(--ease-out),
-    color var(--dur-base);
-}
-.row:hover .go svg,
-.row:focus-within .go svg {
-  transform: translateX(calc(5px * var(--m)));
-  color: var(--teal);
 }
 .two {
   display: grid;
@@ -322,4 +266,10 @@
   .miniBelt {
     position: relative;
   }
+}
+
+/* the shared table keeps its own scrolling; the hidden words inside it are positioned against this box so they cannot widen the page on a phone */
+.listBox {
+  position: relative;
+  overflow-x: clip;
 }
