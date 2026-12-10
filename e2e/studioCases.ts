@@ -360,6 +360,67 @@ export const STUDIO_CASES: StudioCase[] = [
       );
     },
   },
+  {
+    board: 'S5-12',
+    path: '/studio/audio/{tape}',
+    roles: ALL,
+    feature: 18,
+    check: async (b, role, report) => {
+      const text = await b.text();
+      if (/not open to you/.test(text)) return;
+      report('has a real audio player', await b.eval<boolean>("!!document.querySelector('audio[src]')"));
+      report(
+        'draws the waveform from the file',
+        await b
+          .until('document.querySelectorAll(\'[role=slider][aria-label^="Original recording"]\').length === 1', 'the waveform to be drawn')
+          .then(
+            () => true,
+            () => false,
+          ),
+      );
+      report(
+        'says plainly what is sample or not connected',
+        /(Written by AI \(sample\)|Speech to words: not connected|Speech to words)/.test(text),
+      );
+      report(
+        'has no enhanced copy to accept',
+        await b.eval<boolean>(
+          "[...document.querySelectorAll('button')].filter((x) => ['Accept', 'Reject'].includes(x.textContent.trim())).every((x) => x.disabled)",
+        ),
+      );
+      if (role === 'Admin') {
+        await b.eval(
+          "(() => { const t = document.getElementById('tape-text'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'Recorded in the kitchen, summer 1971.'); t.dispatchEvent(new Event('input', { bubbles: true })); })()",
+        );
+        await b.until(
+          "[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Save the words' && !x.disabled)",
+          'the Save the words button',
+        );
+        await b.eval("[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Save the words').click()");
+        await b.until(
+          "[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Save the words' && x.disabled)",
+          'the words to be saved',
+        );
+        report('typed words are saved', true);
+      }
+    },
+  },
+  {
+    board: 'S5-24',
+    path: '/studio/video/{film}',
+    roles: ALL,
+    feature: 19,
+    check: async (b, _role, report) => {
+      const text = await b.text();
+      if (/not open to you/.test(text)) return;
+      report('shows the film or a still of it', await b.eval<boolean>('!!document.querySelector(\'video, img[alt*="still frame"]\')'));
+      report(
+        'says plainly what is sample or not connected',
+        /(Subtitle \(AI, may be wrong\)|Chapters, speech, scenes and signs)/.test(text),
+      );
+      report('has film settings', /Film settings/.test(text));
+    },
+  },
   // every "-studio" page (S12), then each role view (S13) walked by the Admin and by the role it shows
   ...Object.keys(S12).map((n): StudioCase => ({
     board: `S12-${pad(Number(n))}`,

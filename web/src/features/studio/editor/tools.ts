@@ -91,3 +91,28 @@ export const SAMPLE_VARIANTS: readonly { id: string; name: string; v: string; sc
   { id: 'v4', name: 'Auto-tuned', v: 'v4', score: '0.93', look: 'tuned' },
   { id: 'v3', name: 'Manual +25 contrast', v: 'v3', score: '0.84', look: 'manual' },
 ];
+
+export const AUDIO_TOOL: EditorTool = {
+  id: 'page',
+  feature: 18,
+  heading: 'Noise controls',
+  thing: 'recording',
+  steps: [
+    { key: 'hiss', label: 'Hiss', min: 0, max: 1, step: 0.01, rest: 0.5, auto: 0.64, show: fix(2) },
+    { key: 'hum', label: 'Hum (50 Hz)', min: 0, max: 1, step: 0.01, rest: 0.4, auto: 0.4, show: fix(2) },
+    { key: 'clicks', label: 'Clicks', min: 0, max: 1, step: 0.01, rest: 0.3, auto: 0.3, show: fix(2) },
+    { key: 'voice', label: 'Voice level', min: -12, max: 12, step: 1, rest: 0, auto: 4, show: (n) => `${sign(0)(n)} dB` },
+  ],
+};
+export const FILM_TOOL: EditorTool = {
+  id: 'page',
+  feature: 19,
+  heading: 'Film settings',
+  thing: 'film',
+  steps: [
+    { key: 'scratch', label: 'Scratch removal', min: 0, max: 1, step: 0.01, rest: 0.5, auto: 0.62, show: fix(2) },
+    { key: 'flicker', label: 'Flicker', min: 0, max: 1, step: 0.01, rest: 0.5, auto: 0.48, show: fix(2) },
+    { key: 'stabilise', label: 'Stabilise', min: 0, max: 1, step: 0.01, rest: 0.3, auto: 0.3, show: fix(2) },
+    { key: 'fps', label: 'Frame rate to 24', min: 12, max: 60, step: 1, rest: 24, auto: 24, show: (n) => `${n} fps` },
+  ],
+};

@@ -34,6 +34,8 @@ const claims = lazy(() => import('./catalogue/ClaimsPage.tsx').then((m) => ({ de
 const rules = lazy(() => import('./catalogue/RulesPage.tsx').then((m) => ({ default: m.RulesPage })));
 const score = lazy(() => import('./measure/ScorePage.tsx').then((m) => ({ default: m.ScorePage })));
 const measure = lazy(() => import('./measure/MeasurementsPage.tsx').then((m) => ({ default: m.MeasurementsPage })));
+const audio = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.AudioPage })));
+const video = lazy(() => import('./media/pages.tsx').then((m) => ({ default: m.VideoPage })));
 const reading = lazy(() => import('./reading/ReadingPage.tsx').then((m) => ({ default: m.ReadingPage })));
 
 /** The Studio's own addresses. One row per page; the page code loads only when its address is opened. */
@@ -60,6 +62,8 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/stones/:id/edit/history', board: 'S5-19', Page: editor('StoneHistory') },
   { pattern: '/studio/files/:id/restoration', board: 'S5-30', Page: score },
   { pattern: '/studio/files/:id/measurements', board: 'S5-31', Page: measure },
+  { pattern: '/studio/audio/:id', board: 'S5-12', Page: audio },
+  { pattern: '/studio/video/:id', board: 'S5-24', Page: video },
   { pattern: '/studio/claims', board: 'S5-34', Page: claims },
   { pattern: '/studio/rules', board: 'S5-35', Page: rules },
   { pattern: '/studio/tools/:n', board: 'S12', Page: tool },
