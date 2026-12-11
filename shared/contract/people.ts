@@ -3,6 +3,10 @@ import { ep } from '../api.ts';
 import { Empty, Id, Iso, Name, Ok, Page, Text } from '../schema.ts';
 
 const DateText = Text(40);
+/** The sex a person was recorded with. The tree draws it as a shape (square, circle, diamond), never by colour alone. */
+export const SEXES = ['female', 'male', 'unknown'] as const;
+export const Sex = z.enum(SEXES);
+export type Sex = z.infer<typeof Sex>;
 export const PersonOut = z.object({
   id: Id,
   name: z.string(),
@@ -17,6 +21,8 @@ export const PersonOut = z.object({
   facePermission: z.boolean(),
   notes: z.string(),
   sample: z.boolean(),
+  /** "unknown" for a person this role sees hidden. */
+  sex: Sex.default('unknown'),
 });
 export type PersonOut = z.infer<typeof PersonOut>;
 export const LinkOut = z.object({
@@ -66,7 +72,10 @@ export const PersonIn = z.object({
   deceased: z.boolean().default(false),
   minor: z.boolean().default(false),
   notes: Text(2000).default(''),
+  // No default, so an edit that leaves it out keeps what was recorded.
+  sex: Sex.optional(),
 });
+export type PersonIn = z.input<typeof PersonIn>;
 export const SearchOut = z.object({
   people: z.array(z.object({ id: Id, name: z.string(), born: z.string(), why: z.string() })),
   files: z.array(z.object({ id: Id, name: z.string(), kind: z.string() })),

@@ -12,7 +12,8 @@ import { PageHeader } from '../../ui/PageHeader.tsx';
 import { SearchBox } from '../../ui/SearchBox.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import styles from '../files/Files.module.css';
-import { FamilyTree } from './FamilyTree.tsx';
+import { TreeView } from '../tree/TreeView.tsx';
+import { NotConnected } from '../../ui/NotConnected.tsx';
 import { Glance } from '../family/Glance.tsx';
 import { Button } from '../../ui/Button.tsx';
 
@@ -82,7 +83,11 @@ export function PeoplePage(): ReactNode {
         </div>
       ) : view === 'tree' ? (
         <div role="tabpanel" aria-labelledby="people-view-tab-tree">
-          <FamilyTree />
+          <TreeView onList={() => setView('list')} />
+          <NotConnected title="Voice to tree: not connected">
+            Talking or typing about your family and getting suggested branches needs the reading engine, which is not switched on. Add
+            people from the tree or on their own page for now.
+          </NotConnected>
         </div>
       ) : q.status === 'error' && q.error ? (
         <ErrorState error={q.error} onRetry={q.reload} />

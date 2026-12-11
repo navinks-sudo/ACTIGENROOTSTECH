@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { people, type PersonOut } from '../../../shared/contract/people.ts';
+import { people, type PersonOut, type Sex } from '../../../shared/contract/people.ts';
 import { nameReasons, soundex, surnameOf as surname } from '../../../shared/names.ts';
 import { audit } from '../audit.ts';
 import type { Actor } from '../authz.ts';
@@ -26,8 +26,11 @@ export interface PRow {
   notes: string;
   sample: number;
   created: string;
+  /** Left out by the queries that pick their own columns; read as unknown then. */
+  sex?: string;
 }
-export const SELECT = 'SELECT id,name,born,died,deceased,minor,opened,face_permission,notes,sample,created FROM people';
+export const SELECT = 'SELECT id,name,born,died,deceased,minor,opened,face_permission,notes,sample,created,sex FROM people';
+const sexOf = (v: string | undefined): Sex => (v === 'female' || v === 'male' ? v : 'unknown');
 /** Someone following a share link: not signed in, sees what a guest sees. */
 const GHOST: UserRow = {
   id: '',
@@ -62,6 +65,7 @@ export function outPerson(app: App, a: Actor, p: PRow): PersonOut {
     facePermission: !!p.face_permission,
     notes: masked ? '' : p.notes,
     sample: !!p.sample,
+    sex: masked ? 'unknown' : sexOf(p.sex),
   };
 }
 /** Feature 120: the face box chosen as this person's picture, if its photo may be opened by this person and faces are on. */
@@ -156,6 +160,7 @@ export function gedcomFor(app: App, space: string, withLiving: boolean): { text:
     const parts = p.name.trim().split(/\s+/);
     const last = parts.length > 1 ? parts.pop() : '';
     lines.push(`0 @I${ids.get(p.id)}@ INDI`, `1 NAME ${clean(parts.join(' '))} /${clean(last ?? '')}/`);
+    if (p.sex === 'female' || p.sex === 'male') lines.push(`1 SEX ${p.sex === 'male' ? 'M' : 'F'}`);
     if (p.born) lines.push('1 BIRT', `2 DATE ${clean(p.born)}`);
     if (p.died) lines.push('1 DEAT', `2 DATE ${clean(p.died)}`);
   }
@@ -307,7 +312,7 @@ export function peopleRoutes(r: Routes): void {
     room(app, c.spaceId, 'people', 'limit.people', 20_000);
     const id = newId();
     app.db.run(
-      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,notes,created) VALUES(?,?,?,?,?,?,?,?,?)',
+      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,notes,sex,created) VALUES(?,?,?,?,?,?,?,?,?,?)',
       id,
       c.spaceId,
       i.name,
@@ -316,6 +321,7 @@ export function peopleRoutes(r: Routes): void {
       i.deceased ? 1 : 0,
       i.minor ? 1 : 0,
       i.notes,
+      i.sex ?? 'unknown',
       now(),
     );
     audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'person.added', target: id, rid: c.rid });
@@ -327,13 +333,14 @@ export function peopleRoutes(r: Routes): void {
     if (isLiving(app, c.spaceId, p) && hidesLiving(app, c.actor))
       throw new HttpError(403, 'This person may be alive. Only an Admin can change them.', 'living');
     app.db.run(
-      'UPDATE people SET name=?,born=?,died=?,deceased=?,minor=?,notes=? WHERE id=?',
+      'UPDATE people SET name=?,born=?,died=?,deceased=?,minor=?,notes=?,sex=? WHERE id=?',
       i.name ?? p.name,
       i.born ?? p.born,
       i.died ?? p.died,
       (i.deceased ?? !!p.deceased) ? 1 : 0,
       (i.minor ?? !!p.minor) ? 1 : 0,
       i.notes ?? p.notes,
+      i.sex ?? sexOf(p.sex),
       p.id,
     );
     audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'person.edited', target: p.id, rid: c.rid });
@@ -600,6 +607,7 @@ export function peopleRoutes(r: Routes): void {
       name: string;
       born: string;
       died: string;
+      sex: Sex;
     }
     const inds: Indi[] = [];
     const fams: { parents: string[]; kids: string[] }[] = [];
@@ -615,7 +623,7 @@ export function peopleRoutes(r: Routes): void {
         fam = null;
         tag = '';
         if (t === 'INDI' && ptr) {
-          cur = { id: ptr.trim(), name: '', born: '', died: '' };
+          cur = { id: ptr.trim(), name: '', born: '', died: '', sex: 'unknown' };
           inds.push(cur);
         }
         if (t === 'FAM') {
@@ -624,6 +632,7 @@ export function peopleRoutes(r: Routes): void {
         }
       } else if (lvl === '1') {
         tag = t ?? '';
+        if (cur && t === 'SEX') cur.sex = val.trim() === 'M' ? 'male' : val.trim() === 'F' ? 'female' : 'unknown';
         if (cur && t === 'NAME') cur.name = val.replace(/\//g, ' ').replace(/\s+/g, ' ').trim();
         if (fam && (t === 'HUSB' || t === 'WIFE')) fam.parents.push(val.trim());
         if (fam && t === 'CHIL') fam.kids.push(val.trim());
@@ -642,12 +651,13 @@ export function peopleRoutes(r: Routes): void {
         map.set(p.id, id);
         // Nobody is marked as gone: someone with no death date is treated as possibly alive until an Admin opens them.
         app.db.run(
-          'INSERT INTO people(id,space_id,name,born,died,created) VALUES(?,?,?,?,?,?)',
+          'INSERT INTO people(id,space_id,name,born,died,sex,created) VALUES(?,?,?,?,?,?,?)',
           id,
           c.spaceId,
           (p.name || 'Unnamed').slice(0, 120),
           p.born,
           p.died,
+          p.sex,
           now(),
         );
       }

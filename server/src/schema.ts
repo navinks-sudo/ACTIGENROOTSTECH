@@ -257,4 +257,11 @@ CREATE TABLE restorations(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES
   review TEXT CHECK(review IN ('pending','accepted','rejected')), review_note TEXT NOT NULL DEFAULT '', reviewed_by TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL);
 CREATE INDEX restorations_file ON restorations(space_id, file_id, page);
 `,
+  // The family tree viewer: the sex a person was recorded with (drawn as a shape on their card; 'unknown' until someone records it), and the person
+  // each member starts the tree with on their own screen.
+  `
+ALTER TABLE people ADD COLUMN sex TEXT NOT NULL DEFAULT 'unknown' CHECK(sex IN ('female','male','unknown'));
+CREATE TABLE tree_home(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, space_id TEXT NOT NULL REFERENCES spaces(id),
+  person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, PRIMARY KEY(user_id, space_id));
+`,
 ];

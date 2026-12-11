@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { Sex } from '../../shared/contract/people.ts';
 import { storyNote } from '../src/features/files/story.ts';
 import {
   disagreements,
@@ -13,6 +14,7 @@ import {
   type Link,
 } from '../src/features/person/model.ts';
 
+const UNKNOWN: Sex = 'unknown';
 const P = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
   id,
   name,
@@ -26,6 +28,7 @@ const P = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
   facePermission: false,
   notes: '',
   sample: false,
+  sex: UNKNOWN,
   ...extra,
 });
 const ev = (id: string, year: number, title: string, place = '', fileId: string | null = null): Ev => ({
