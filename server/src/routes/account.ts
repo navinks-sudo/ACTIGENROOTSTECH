@@ -1,6 +1,8 @@
 // A person's own account (sessions, passkeys, e-mail address, deletion), signing in with a passkey, single sign-on for an organisation,
 // and the local mailbox. Every change is written to the audit log; secrets and links never are.
 import { createHash } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
+import { sameOrigin } from '../server.ts';
 import { z } from 'zod';
 import { account } from '../../../shared/contract/account.ts';
 import { auth, type Assertion } from '../../../shared/contract/auth.ts';
@@ -48,7 +50,12 @@ const who = (app: App, id: string): Who | undefined => app.db.one<Who>(`SELECT $
 const usable = (app: App, u: Who): boolean =>
   u.status === 'active' && !!u.email_verified && (u.ends_at === null || u.ends_at > app.clock());
 
-const rp = (app: App): { origin: string; rpId: string } => ({ origin: app.cfg.origin, rpId: new URL(app.cfg.origin).hostname });
+/** The site a passkey belongs to. In local mode the page may be open at localhost or 127.0.0.1 (both are the app); browsers allow passkeys only on the name. */
+function rp(app: App, req: IncomingMessage): { origin: string; rpId: string } {
+  const o = req.headers.origin;
+  const origin = typeof o === 'string' && sameOrigin(app.cfg, o) ? o : app.cfg.origin;
+  return { origin, rpId: new URL(origin).hostname };
+}
 const tooMany = (app: App, key: string, max: number, windowMs: number): void => {
   if (!app.limiter.hit(key, max, windowMs))
     throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked', {
@@ -86,7 +93,7 @@ function takeChallenge(app: App, clientDataJSON: string, kind: 'register' | 'log
   return ch;
 }
 /** Checks a passkey sign-in. With `userId`, the passkey must be that person's. Returns the person it belongs to. */
-function checkPasskey(app: App, a: Assertion, userId: string | null): string {
+function checkPasskey(app: App, req: IncomingMessage, a: Assertion, userId: string | null): string {
   const challenge = takeChallenge(app, a.clientDataJSON, 'login', null);
   const pk = app.db.one<{ user_id: string; public_key: string; alg: number; sign_count: number }>(
     'SELECT user_id,public_key,alg,sign_count FROM passkeys WHERE id=?',
@@ -98,7 +105,7 @@ function checkPasskey(app: App, a: Assertion, userId: string | null): string {
     const r = verifyAssertion(
       a,
       { publicKey: pk.public_key, alg: pk.alg, signCount: pk.sign_count },
-      { ...rp(app), challenge, requireUv: true },
+      { ...rp(app, req), challenge, requireUv: true },
     );
     app.db.run('UPDATE passkeys SET sign_count=?, last_used=? WHERE id=?', r.signCount, now(), a.id);
   } catch (e) {
@@ -257,7 +264,7 @@ async function recheck(c: Ctx, i: { password?: string | undefined; passkey?: Ass
   const { app, user } = c;
   tooMany(app, `recheck:${user.id}`, app.cfg.loginTries, app.cfg.loginWindowMs);
   if (i.passkey) {
-    checkPasskey(app, i.passkey, user.id);
+    checkPasskey(app, c.req, i.passkey, user.id);
   } else {
     const u = who(app, user.id);
     const good = await verifyPassword(i.password ?? '', u?.password_usable ? u.pass_hash : await dummyHash);
@@ -323,7 +330,7 @@ export function accountRoutes(r: Routes): void {
     tooMany(c.app, `passkey:add:${c.user.id}`, 20, 3600_000);
     return {
       challenge: newChallenge(c.app, 'register', c.user.id),
-      rpId: rp(c.app).rpId,
+      rpId: rp(c.app, c.req).rpId,
       rpName: 'ACTIGEN',
       userId: Buffer.from(c.user.id).toString('base64url'),
       userName: c.user.email,
@@ -337,7 +344,7 @@ export function accountRoutes(r: Routes): void {
     const challenge = takeChallenge(app, i.clientDataJSON, 'register', user.id);
     let pk;
     try {
-      pk = verifyRegistration(i, { ...rp(app), challenge, requireUv: true });
+      pk = verifyRegistration(i, { ...rp(app, c.req), challenge, requireUv: true });
     } catch (e) {
       if (e instanceof PasskeyError) throw new HttpError(400, 'That passkey could not be added. Please try again.', 'passkey_refused');
       throw e;
@@ -389,12 +396,12 @@ export function accountRoutes(r: Routes): void {
   // ---- signing in with a passkey ----
   r.pub(auth.passkeyOptions, async (c) => {
     tooMany(c.app, `passkey:opt:${c.ip}`, 60, 60_000);
-    return { challenge: newChallenge(c.app, 'login', null), rpId: rp(c.app).rpId, timeout: CHALLENGE_MS };
+    return { challenge: newChallenge(c.app, 'login', null), rpId: rp(c.app, c.req).rpId, timeout: CHALLENGE_MS };
   });
   r.pub(auth.passkeyLogin, async (c, i) => {
     const { app } = c;
     tooMany(app, `passkey:ip:${c.ip}`, app.cfg.loginTries * 4, app.cfg.loginWindowMs);
-    const userId = checkPasskey(app, i, null);
+    const userId = checkPasskey(app, c.req, i, null);
     const u = who(app, userId);
     if (!u || !usable(app, u)) throw new HttpError(401, 'That passkey was not accepted.', 'bad_login');
     keepAccount(c, u);

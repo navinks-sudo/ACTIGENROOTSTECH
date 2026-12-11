@@ -41,7 +41,7 @@ Forgot password mails a one-hour, one-use link to `/reset/<token>`; the same ans
 
 ## Passkeys
 
-Settings → Passkeys adds one (the device makes a P-256 or RSA key; attestation is not checked, as for "none"), lists, renames and removes them; the last way to sign in cannot be removed. "Sign in with a passkey" on the sign-in page asks the device; the device must be unlocked (fingerprint, face or PIN), which counts as both steps, so no code is asked for. Challenges are one-use and last 5 minutes. The server checks the ceremony type, challenge, origin (`ACTIGEN_PUBLIC_ORIGIN`), the site hash, the presence and unlock flags, the signature and that the counter moves up. Browsers allow passkeys only on https or on `localhost`, never on a number address: to try them locally set `ACTIGEN_PUBLIC_ORIGIN=http://localhost:8090` and open that address.
+Settings → Passkeys adds one (the device makes a P-256 or RSA key; attestation is not checked, as for "none"), lists, renames and removes them; the last way to sign in cannot be removed. "Sign in with a passkey" on the sign-in page asks the device; the device must be unlocked (fingerprint, face or PIN), which counts as both steps, so no code is asked for. Challenges are one-use and last 5 minutes. The server checks the ceremony type, challenge, origin (`ACTIGEN_PUBLIC_ORIGIN`), the site hash, the presence and unlock flags, the signature and that the counter moves up. Browsers allow passkeys only on https or on `localhost`, never on a number address. In local mode the server accepts the page at `localhost` as well as `127.0.0.1` on the same port, so just open `http://localhost:8090` to try them.
 
 ## Account security (Settings)
 

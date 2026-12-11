@@ -199,4 +199,17 @@ describe('passkey routes', () => {
     assert.equal((await call(h, p, 'DELETE', `/api/account/passkeys/${id}`)).status, 200);
     assert.equal(((await call(h, p, 'GET', '/api/account/passkeys')).body as { passkeys: unknown[] }).passkeys.length, 0);
   });
+
+  it('in local mode a page opened at localhost gets localhost as the passkey site; elsewhere the set address wins', async () => {
+    const local = await start({ ACTIGEN_ENV: 'local' });
+    try {
+      const port = new URL(local.app.cfg.origin).port;
+      const at = { origin: `http://localhost:${port}` };
+      assert.equal(((await call(local, null, 'POST', '/api/auth/passkey/options', {}, at)).body as { rpId: string }).rpId, 'localhost');
+      const bad = await call(h, null, 'POST', '/api/auth/passkey/options', {}, { origin: `http://localhost:${new URL(h.base).port}` });
+      assert.equal(bad.status, 403);
+    } finally {
+      await local.close();
+    }
+  });
 });

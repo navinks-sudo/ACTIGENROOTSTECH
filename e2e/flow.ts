@@ -90,7 +90,7 @@ try {
     '"Create account" asks to check the e-mail and offers the local mailbox',
     sent.includes('Check your e-mail') && sent.includes(newcomer) && sent.includes('Open the local mailbox'),
   );
-  await go('/dev/mail');
+  await page.goto(base + '/dev/mail'); // the mailbox is a plain page, outside the board frame
   await page
     .until('document.querySelector(\'a[href^="/verify/"]\')', 'the confirmation link in the local mailbox', 8000)
     .catch(() => undefined);
