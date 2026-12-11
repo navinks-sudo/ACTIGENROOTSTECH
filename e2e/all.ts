@@ -33,6 +33,7 @@ const runs = [
   'module25.ts',
   'noboards.ts',
   'ask.ts',
+  'voice.ts',
   'tree.ts',
 ];
 const failed = runs.filter(
