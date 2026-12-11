@@ -269,4 +269,11 @@ CREATE TABLE chat_messages(id TEXT PRIMARY KEY, chat_id TEXT NOT NULL REFERENCES
   rating INTEGER NOT NULL DEFAULT 0 CHECK(rating BETWEEN -1 AND 1), rating_note TEXT NOT NULL DEFAULT '', created TEXT NOT NULL);
 CREATE INDEX chat_messages_chat ON chat_messages(chat_id, created);
 `,
+  // The family tree viewer: the sex a person was recorded with (drawn as a shape on their card; 'unknown' until someone records it), and the person
+  // each member starts the tree with on their own screen.
+  `
+ALTER TABLE people ADD COLUMN sex TEXT NOT NULL DEFAULT 'unknown' CHECK(sex IN ('female','male','unknown'));
+CREATE TABLE tree_home(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, space_id TEXT NOT NULL REFERENCES spaces(id),
+  person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, PRIMARY KEY(user_id, space_id));
+`,
 ];

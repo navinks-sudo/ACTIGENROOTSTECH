@@ -28,6 +28,7 @@ import { studioRoutes } from './routes/studio.ts';
 import { researchRoutes } from './routes/research.ts';
 import { researchProjectRoutes } from './routes/researchProjects.ts';
 import { studio2Routes } from './routes/studio2.ts';
+import { treeRoutes } from './routes/tree.ts';
 import { projectRoutes } from './routes/projects.ts';
 import { spaceToolRoutes } from './routes/spaceTools.ts';
 import { pageRoutes } from './routes/pages.ts';
@@ -60,6 +61,7 @@ export function buildRoutes(): Routes {
   faceRoutes(r);
   photoRoutes(r);
   personRoutes(r);
+  treeRoutes(r);
   miscRoutes(r);
   planRoutes(r);
   homeRoutes(r);

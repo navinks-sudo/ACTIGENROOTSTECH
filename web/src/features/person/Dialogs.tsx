@@ -1,12 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { people, type PersonOut } from '../../../../shared/contract/people.ts';
+import { people, SEXES, type PersonOut, type Sex } from '../../../../shared/contract/people.ts';
 import { call } from '../../api.ts';
 import { msg } from '../../ui.tsx';
 import { Button } from '../../ui/Button.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
 import s from './Person.module.css';
 
-/** Changing the name, dates and notes. All the fields are sent together so none is lost. */
+const SEX_WORD: Record<Sex, string> = { female: 'Female', male: 'Male', unknown: 'Not recorded' };
+
+/** Changing the name, dates, sex and notes. All the fields are sent together so none is lost. */
 export function EditDialog({ person, onClose, onSaved }: { person: PersonOut; onClose: () => void; onSaved: () => void }): ReactNode {
   const [name, setName] = useState(person.name);
   const [born, setBorn] = useState(person.born);
@@ -14,13 +16,14 @@ export function EditDialog({ person, onClose, onSaved }: { person: PersonOut; on
   const [deceased, setDeceased] = useState(person.deceased);
   const [minor, setMinor] = useState(person.minor);
   const [notes, setNotes] = useState(person.notes);
+  const [sex, setSex] = useState<Sex>(person.sex);
   const [state, setState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [failed, setFailed] = useState<string | null>(null);
   const save = async (): Promise<void> => {
     setFailed(null);
     setState('loading');
     try {
-      await call(people.edit, { name: name.trim(), born: born.trim(), died: died.trim(), deceased, minor, notes }, { id: person.id });
+      await call(people.edit, { name: name.trim(), born: born.trim(), died: died.trim(), deceased, minor, notes, sex }, { id: person.id });
       onSaved();
       onClose();
     } catch (e) {
@@ -66,6 +69,16 @@ export function EditDialog({ person, onClose, onSaved }: { person: PersonOut; on
             <input value={died} maxLength={40} onChange={(e) => setDied(e.target.value)} />
           </label>
         </div>
+        <label className={s.field}>
+          Sex
+          <select value={sex} onChange={(e) => setSex(SEXES.find((x) => x === e.target.value) ?? 'unknown')}>
+            {SEXES.map((x) => (
+              <option key={x} value={x}>
+                {SEX_WORD[x]}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className={s.tick}>
           <input type="checkbox" checked={deceased} onChange={(e) => setDeceased(e.target.checked)} />
           This person has died
