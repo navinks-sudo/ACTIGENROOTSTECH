@@ -14,6 +14,9 @@ const percent = (n: number): string => `${Math.round(n)}%`;
 export function KpiTiles({ totals, trend }: Pick<StudioOverview, 'totals' | 'trend'>): ReactNode {
   const pagesChecked = totals.pages === 0 ? 0 : Math.round((Math.min(totals.checkedPages, totals.pages) / totals.pages) * 100);
   const running = totals.running + totals.queued;
+  // today's change, from the same fourteen days the trend lines draw
+  const addedToday = Math.max(0, (trend.files.at(-1) ?? 0) - (trend.files.at(-2) ?? 0));
+  const askedToday = trend.waiting.at(-1) ?? 0;
   return (
     <ul className={styles.kpis} aria-label="Numbers for all projects">
       <li>
@@ -23,8 +26,14 @@ export function KpiTiles({ totals, trend }: Pick<StudioOverview, 'totals' | 'tre
               <CountUp value={totals.files} />
             </span>
             <span className={styles.kpiLabel}>files in all projects</span>
+            <span className={styles.kpiDelta}>{addedToday ? `${addedToday} added today` : 'None added today'}</span>
             <span className={styles.kpiArt}>
-              <Sparkline values={trend.files} label="Files in the workspace, last 8 days" width={84} height={30} />
+              <Sparkline
+                values={trend.files}
+                label="Files in the workspace at the end of each of the last 14 days"
+                width={96}
+                height={30}
+              />
             </span>
           </div>
         </SpotlightCard>
@@ -36,8 +45,9 @@ export function KpiTiles({ totals, trend }: Pick<StudioOverview, 'totals' | 'tre
               <CountUp value={totals.waiting} />
             </span>
             <span className={styles.kpiLabel}>waiting for a checker</span>
+            <span className={styles.kpiDelta}>{askedToday ? `${askedToday} asked for today` : 'None asked for today'}</span>
             <span className={styles.kpiArt}>
-              <Sparkline values={trend.waiting} label="Checks asked for each day, last 8 days" tone="amber" width={84} height={30} />
+              <Sparkline values={trend.waiting} label="Checks asked for on each of the last 14 days" tone="amber" width={96} height={30} />
             </span>
           </div>
         </SpotlightCard>

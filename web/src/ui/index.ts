@@ -26,3 +26,4 @@ export { ViewSwitch, type ViewSwitchProps } from './ViewSwitch.tsx';
 export { VisuallyHidden } from './VisuallyHidden.tsx';
 export { cssVars } from './cssVars.ts';
 export { cx } from './cx.ts';
+export { When } from './When.tsx';

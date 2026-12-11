@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ep } from '../api.ts';
 import { Id, Iso, Ok, Page } from '../schema.ts';
+import { OnThisDayItem } from './spaceTools.ts';
 
 const Thumb = z.object({ id: Id, name: z.string() });
 const Area = z.object({ count: z.number().int(), thumbs: z.array(Thumb) });
@@ -15,7 +16,27 @@ export const Notice = z.object({
   read: z.boolean(),
 });
 
+/** One thing that happened in the workspace, for the time ribbon on Home. */
+export const HomeEvent = z.object({
+  id: z.string(),
+  kind: z.enum(['added', 'checked', 'person', 'finished']),
+  text: z.string(),
+  at: Iso,
+  to: z.string(),
+});
+export type HomeEvent = z.infer<typeof HomeEvent>;
+
 export const home = {
+  /** The newest things that happened (newest first), and what earlier years hold for today's date when the person may see that. */
+  activity: ep(
+    'GET',
+    '/api/home/activity',
+    z.object({}),
+    z.object({
+      events: z.array(HomeEvent),
+      onThisDay: z.object({ date: z.string(), items: z.array(OnThisDayItem) }).nullable(),
+    }),
+  ),
   summary: ep(
     'GET',
     '/api/home',
@@ -39,7 +60,7 @@ export const home = {
       waiting: z.array(
         z.object({ id: z.string(), tone: z.enum(['warn', 'working', 'info']), badge: z.string(), text: z.string(), to: z.string() }),
       ),
-      recent: z.array(Thumb),
+      recent: z.array(Thumb.extend({ at: Iso })),
       unread: z.number().int(),
     }),
   ),

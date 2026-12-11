@@ -32,8 +32,10 @@ describe('the Studio overview', () => {
     assert.equal(o.projects[0]?.lead, 'Helen');
     assert.equal(o.totals.files, 1);
     assert.equal(o.totals.running, 0);
-    assert.equal(o.trend.files.length, 8);
-    assert.equal(o.trend.files[7], 1);
+    assert.equal(o.trend.files.length, 14);
+    assert.equal(o.trend.files[13], 1);
+    assert.equal(o.projects[0]?.lastActivity, o.projects[0]?.lastAdded);
+    assert.deepEqual(o.pageStates, {});
   });
 
   it('lists a person with a custom role in the people panel, under the custom role\u2019s name', async () => {

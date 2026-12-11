@@ -7,6 +7,7 @@ import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
+import { When } from '../../../ui/When.tsx';
 import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
@@ -16,6 +17,7 @@ import { Status } from '../kit/Status.tsx';
 import { attentionFrom } from './derive.ts';
 import { KpiTiles } from './KpiTiles.tsx';
 import { NewProject } from './NewProject.tsx';
+import { PageFlow } from './PageFlow.tsx';
 import { ProjectTable } from './ProjectTable.tsx';
 import { ActivityPanel, AttentionPanel } from './SidePanels.tsx';
 import styles from './projects.module.css';
@@ -58,7 +60,16 @@ export function ProjectsPage(): ReactNode {
           <div className={styles.page}>
             <PageHeader
               title="Projects"
-              sub={`${o.projects.length} ${o.projects.length === 1 ? 'project' : 'projects'} in ${me.spaceName}${me.sample && !/sample/i.test(me.spaceName) ? ' (sample)' : ''}`}
+              sub={
+                <>
+                  {`${o.projects.length} ${o.projects.length === 1 ? 'project' : 'projects'} in ${me.spaceName}${me.sample && !/sample/i.test(me.spaceName) ? ' (sample)' : ''}. `}
+                  <span className={styles.fresh}>
+                    <span className={styles.live} aria-hidden="true" />
+                    <When at={overview.status === 'ready' ? overview.at : Date.now()} prefix="Updated" focusable />
+                    <span className={styles.mut}>(checks again every 15 seconds)</span>
+                  </span>
+                </>
+              }
               actions={
                 <>
                   <Tabs
@@ -86,6 +97,9 @@ export function ProjectsPage(): ReactNode {
               />
             ) : null}
             <KpiTiles totals={o.totals} trend={o.trend} />
+            <Panel title="Where every page stands" aside={<span className={styles.mut}>The newest run of each page</span>}>
+              <PageFlow states={o.pageStates} />
+            </Panel>
             <Panel title="Batches running now" aside={<span className={styles.mut}>Each card is one run over some files</span>}>
               <Belt
                 items={belt}

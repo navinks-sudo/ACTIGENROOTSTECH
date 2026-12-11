@@ -5,6 +5,9 @@ import { Link, navigate } from '../../../router.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
 import { cssVars } from '../../../ui/cssVars.ts';
+import { When } from '../../../ui/When.tsx';
+import { relativeTime } from '../../../time.ts';
+import { useNow } from '../../../useNow.ts';
 import { checkedPercent, initialsOf, kindWords, stepsFor } from './derive.ts';
 import styles from './projects.module.css';
 
@@ -23,6 +26,7 @@ const attention = (p: StudioProject): ReactNode =>
  * another and the bar of each row fills in turn. Grid shows a card for each project; Thumbnails is the picture-first wall.
  */
 export function ProjectTable({ projects }: { projects: readonly StudioProject[] }): ReactNode {
+  const now = useNow();
   const columns: Column<StudioProject>[] = [
     {
       id: 'name',
@@ -75,6 +79,18 @@ export function ProjectTable({ projects }: { projects: readonly StudioProject[] 
       cell: attention,
     },
     {
+      id: 'last',
+      header: 'Last activity',
+      sortValue: (p) => p.lastActivity ?? '',
+      sortWords: ['oldest first', 'newest first'],
+      cell: (p) =>
+        p.lastActivity ? (
+          <When at={p.lastActivity} className={styles.lastWhen} focusable />
+        ) : (
+          <span className={styles.mut}>Nothing yet</span>
+        ),
+    },
+    {
       id: 'lead',
       header: 'Lead',
       phoneHidden: true,
@@ -111,6 +127,7 @@ export function ProjectTable({ projects }: { projects: readonly StudioProject[] 
               `${p.files.toLocaleString('en')} ${p.files === 1 ? 'file' : 'files'}`,
               `${checkedPercent(p)}% checked`,
               kindWords(p.kinds),
+              ...(p.lastActivity ? [`Last activity ${relativeTime(p.lastActivity, now)}`] : []),
             ]}
           />
         )}

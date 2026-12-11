@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { StudioProject } from '../../shared/contract/studio.ts';
-import { activityWords, ago, attentionFrom, checkedPercent, kindWords, stepsFor } from '../src/features/studio/projects/derive.ts';
+import {
+  activityWords,
+  ago,
+  attentionFrom,
+  checkedPercent,
+  kindWords,
+  pageGroups,
+  stepsFor,
+} from '../src/features/studio/projects/derive.ts';
 
 const project = (o: Partial<StudioProject>): StudioProject => ({
   id: '00000000-0000-4000-8000-000000000001',
@@ -13,6 +21,7 @@ const project = (o: Partial<StudioProject>): StudioProject => ({
   kinds: ['paper'],
   lead: null,
   lastAdded: null,
+  lastActivity: null,
   cover: null,
   ...o,
 });
@@ -59,5 +68,22 @@ describe('studio projects: what the page says about the numbers', () => {
     assert.equal(activityWords('export.all', ''), 'exported records');
     assert.equal(activityWords('login', ''), null);
     assert.equal(activityWords('session.ended', ''), null);
+  });
+
+  it('puts the page-run states into plain-word groups, in the order a page goes through them', () => {
+    const g = pageGroups({ uploaded: 2, reading: 3, validating: 1, needs_review: 4, failed: 1, cancelled: 2 });
+    assert.deepEqual(
+      g.map((x) => [x.id, x.n]),
+      [
+        ['waiting', 2],
+        ['working', 4],
+        ['person', 4],
+        ['ready', 0],
+        ['approved', 0],
+        ['exported', 0],
+        ['stopped', 3],
+      ],
+    );
+    assert.ok(pageGroups({}).every((x) => x.n === 0));
   });
 });

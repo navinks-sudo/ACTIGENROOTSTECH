@@ -9,7 +9,9 @@ import { Link } from '../../../router.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Panel } from '../kit/Panel.tsx';
 import { useResource } from '../hooks.ts';
-import { activityWords, ago, type Attention } from './derive.ts';
+import { relativeTime } from '../../../time.ts';
+import { useNow } from '../../../useNow.ts';
+import { activityWords, type Attention } from './derive.ts';
 import styles from './projects.module.css';
 
 /** Things that need a person. "Hide for now" slides a row away; it comes back the next time the page loads, because nothing has been done about it. */
@@ -54,11 +56,12 @@ export function AttentionPanel({ items }: { items: readonly Attention[] }): Reac
 /** What people did lately, from the workspace history. It asks again every 20 seconds, and new rows slide in at the top. */
 export function ActivityPanel(): ReactNode {
   const q = useResource(() => call(admin.audit, { limit: 40, offset: 0 }), 'studio-activity', 20_000);
+  const now = useNow();
   const items: FeedItem[] =
     q.status === 'ready'
       ? q.data.rows.flatMap((r) => {
           const words = activityWords(r.action, r.target);
-          return words ? [{ id: String(r.seq), text: `${r.actor} ${words}`, time: ago(r.at, Date.now()), icon: 'history' as const }] : [];
+          return words ? [{ id: String(r.seq), text: `${r.actor} ${words}`, time: relativeTime(r.at, now), icon: 'history' as const }] : [];
         })
       : [];
   return (

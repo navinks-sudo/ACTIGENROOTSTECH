@@ -9,7 +9,7 @@ import { mayRun } from './pages.ts';
 const KINDS = ['paper', 'photo', 'tape', 'film', 'text'] as const;
 type Kind = (typeof KINDS)[number];
 const isKind = (k: string): k is Kind => KINDS.some((x) => x === k);
-const DAYS = 8;
+const DAYS = 14;
 const DAY = 86_400_000;
 
 interface FileLine {
@@ -36,12 +36,14 @@ export function studioRoutes(r: Routes): void {
       .filter((f) => fileVisible(app, c.actor, f));
     const seen = new Set(files.map((f) => f.id));
     const pageState = new Map<string, { checked: number; draft: number }>();
+    const touched = new Map<string, string>(); // file id -> newest time a person typed or checked one of its pages
     const waitingAt: number[] = [];
     for (const t of app.db.all<{ file_id: string; state: string; at: string }>(
       'SELECT file_id,state,at FROM transcripts WHERE space_id=?',
       space,
     )) {
       if (!seen.has(t.file_id)) continue;
+      if ((touched.get(t.file_id) ?? '') < t.at) touched.set(t.file_id, t.at);
       const s = pageState.get(t.file_id) ?? { checked: 0, draft: 0 };
       if (t.state === 'checked') s.checked++;
       else {
@@ -74,6 +76,7 @@ export function studioRoutes(r: Routes): void {
       let checked = 0;
       let draft = 0;
       let last: string | null = null;
+      let active: string | null = null;
       let cover: string | null = null;
       for (const f of mine) {
         if (isKind(f.kind)) kinds.set(f.kind, (kinds.get(f.kind) ?? 0) + 1);
@@ -81,6 +84,7 @@ export function studioRoutes(r: Routes): void {
         checked += pageState.get(f.id)?.checked ?? 0;
         draft += pageState.get(f.id)?.draft ?? 0;
         if (last === null || f.created > last) last = f.created;
+        for (const at of [f.created, touched.get(f.id)]) if (at && (active === null || at > active)) active = at;
         if (f.mime.startsWith('image/')) cover = f.id; // files are in order of adding, so the newest picture wins
       }
       const top = [...by.entries()].sort((a, b) => b[1] - a[1])[0];
@@ -94,6 +98,7 @@ export function studioRoutes(r: Routes): void {
         kinds: [...kinds.entries()].sort((a, b) => b[1] - a[1]).map(([k]) => k),
         lead: top ? (names.get(top[0]) ?? null) : null,
         lastAdded: last,
+        lastActivity: active,
         cover,
       });
     }
@@ -142,8 +147,16 @@ export function studioRoutes(r: Routes): void {
     }));
     const live = (s: StudioBatch['status']): number => batches.filter((b) => b.status === s).length;
 
+    // Where every page of a run stands now: the newest run of each page of a file this person may see.
+    const pageStates: Record<string, number> = {};
+    for (const d of app.db.all<{ file_id: string; state: string }>(
+      'SELECT d.file_id,d.state FROM doc_pages d WHERE d.space_id=? AND d.rowid=(SELECT MAX(x.rowid) FROM doc_pages x WHERE x.file_id=d.file_id AND x.page=d.page)',
+      space,
+    ))
+      if (seen.has(d.file_id)) pageStates[d.state] = (pageStates[d.state] ?? 0) + 1;
+
     const today = Math.floor(app.clock() / DAY) * DAY;
-    const edges = Array.from({ length: DAYS }, (_x, i) => today + (i - DAYS + 2) * DAY); // end of each of the last eight days
+    const edges = Array.from({ length: DAYS }, (_x, i) => today + (i - DAYS + 2) * DAY); // end of each of the last fourteen days
     return {
       projects,
       people,
@@ -162,6 +175,7 @@ export function studioRoutes(r: Routes): void {
         files: edges.map((end) => files.filter((f) => Date.parse(f.created) < end).length),
         waiting: edges.map((end) => waitingAt.filter((t) => t >= end - DAY && t < end).length),
       },
+      pageStates,
       // running and queued first, then the rest by date
       batches: [
         ...batches.filter((b) => b.status === 'running' || b.status === 'queued'),

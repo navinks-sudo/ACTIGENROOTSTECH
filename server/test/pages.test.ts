@@ -135,6 +135,13 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     );
   });
 
+  it('the Studio overview counts pages in each state from the newest run, only in the person’s own workspace', async () => {
+    const o = studio.overview.out.parse((await call(h, admin, 'GET', '/api/studio/overview')).body);
+    assert.equal(o.pageStates.needs_review, 3);
+    const elsewhere = studio.overview.out.parse((await call(h, stranger, 'GET', '/api/studio/overview')).body);
+    assert.deepEqual(elsewhere.pageStates, {});
+  });
+
   it('marks a blank page blank only where the records say so, and invents no text', async () => {
     const typedBlank = await add('blank.png', PNG);
     const nothing = await add('photo.png', PNG);

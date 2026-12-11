@@ -81,7 +81,7 @@ export function ReportsPage(): ReactNode {
         {(o) => {
           const t = o.totals;
           const checked = t.pages === 0 ? 0 : Math.round((Math.min(t.checkedPages, t.pages) / t.pages) * 100);
-          const perDay = addedPerDay(o.trend.files, Math.floor(Date.now() / DAY) * DAY);
+          const perDay = addedPerDay(o.trend.files.slice(-8), Math.floor(Date.now() / DAY) * DAY);
           return (
             <>
               <PageHeader

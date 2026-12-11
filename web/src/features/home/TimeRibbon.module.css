@@ -1,0 +1,290 @@
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 18px;
+  margin-top: 26px;
+}
+/* one colour for each kind of thing that happened */
+[data-kind='added'] {
+  --kind: var(--teal);
+}
+[data-kind='checked'] {
+  --kind: var(--blue);
+}
+[data-kind='person'] {
+  --kind: var(--amber);
+}
+[data-kind='finished'] {
+  --kind: var(--ink2);
+}
+
+.main,
+.otd {
+  padding: 20px 22px;
+  background: var(--surf);
+  border-radius: var(--r3);
+  box-shadow: var(--sh1);
+  min-width: 0;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.h3 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--kind);
+}
+
+/* the fourteen days */
+.days {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.day {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 6px 0 4px;
+  border: 0;
+  border-radius: var(--r1);
+  background: transparent;
+  color: var(--ink2);
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.day:hover {
+  background: color-mix(in srgb, var(--teal) 7%, transparent);
+}
+.day:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.day[aria-pressed='true'] {
+  background: var(--tealbg);
+  color: var(--teal2);
+}
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 12px;
+  height: 56px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+}
+.stack i {
+  display: block;
+  width: 12px;
+  height: calc(var(--h) * 52px);
+  min-height: 4px;
+  border-radius: 3px;
+  background: var(--kind);
+  transform-origin: bottom;
+  animation: grow calc(400ms * var(--m)) var(--ease-out) backwards;
+  animation-delay: calc((250ms + var(--k) * 30ms) * var(--m));
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.dayName {
+  font-size: 11px;
+  color: var(--mut);
+}
+.dayNum {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.today .dayName {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+/* what happened */
+.list {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.listHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.clear {
+  border: 0;
+  background: none;
+  padding: 2px 4px;
+  color: var(--teal);
+  font: 600 13px var(--sans);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.clear:hover {
+  text-decoration: underline;
+}
+.clear:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.group {
+  display: grid;
+  gap: 6px;
+}
+.rows {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: var(--r1);
+  color: var(--ink);
+  font-size: 14px;
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.row:hover {
+  background: color-mix(in srgb, var(--kind) 8%, transparent);
+}
+.row:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+.rowIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 12%, transparent);
+}
+.rowText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowWhen {
+  flex: none;
+  color: var(--mut);
+  font-size: 12.5px;
+}
+.none {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mut);
+}
+
+/* on this day */
+.otd {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 10px;
+  background: var(--surf2);
+}
+.otdDate {
+  margin: -4px 0 0;
+  font-size: 13px;
+  color: var(--mut);
+}
+.otdList {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.otdList li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 14px;
+}
+.otdList a {
+  color: var(--ink);
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+.otdList a:hover {
+  text-decoration-color: currentColor;
+}
+.otdYear {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--teal2);
+}
+.otdNote {
+  margin: auto 0 0;
+  font-size: 12px;
+  color: var(--mut);
+}
+
+@media (max-width: 900px) {
+  .wrap {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 700px) {
+  .main,
+  .otd {
+    padding: 14px;
+    border-radius: var(--r2);
+  }
+  .days {
+    gap: 1px;
+  }
+  .dayName {
+    display: none;
+  }
+}

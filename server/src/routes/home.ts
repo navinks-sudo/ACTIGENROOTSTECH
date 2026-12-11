@@ -6,6 +6,7 @@ import { filePath } from '../files.ts';
 import { HttpError } from '../http.ts';
 import type { Routes } from '../router.ts';
 import { fileVisible } from './features.ts';
+import { onThisDay } from './spaceTools.ts';
 import { outPerson, SELECT as PERSON_SELECT, type PRow } from './people.ts';
 
 interface FRow {
@@ -116,7 +117,7 @@ export function homeRoutes(r: Routes): void {
       space,
     ))
       waiting.push({ id: `j-${j.id}`, tone: 'working', badge: 'Working', text: j.message, to: '/app/features' });
-    const recent = (files?.filter((f) => f.kind === 'photo') ?? []).slice(0, 7).map((f) => ({ id: f.id, name: f.name }));
+    const recent = (files?.filter((f) => f.kind === 'photo') ?? []).slice(0, 7).map((f) => ({ id: f.id, name: f.name, at: f.created }));
     const unread =
       app.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM notices WHERE user_id=? AND space_id=? AND read_at IS NULL', c.user.id, space)
         ?.n ?? 0;
@@ -135,6 +136,60 @@ export function homeRoutes(r: Routes): void {
       recent,
       unread,
     };
+  });
+
+  r.add(home.activity, { guard: { self: true } }, async (c) => {
+    const { app, actor } = c;
+    const space = c.spaceId;
+    if (!space) throw new HttpError(404, 'Not found.', 'not_found');
+    const ok = (no: number): boolean => featureLevel(app, actor, no).level !== 'Hidden';
+    const events: z.infer<typeof home.activity.out>['events'] = [];
+    const strip = (n: string): string => n.replace(/\.[A-Za-z0-9]{2,5}$/, '');
+    if (ok(156)) {
+      for (const f of app.db.all<{ id: string; name: string; living: string; collection_id: string | null; created: string }>(
+        "SELECT id,name,living,collection_id,created FROM files WHERE space_id=? AND status='active' ORDER BY created DESC, rowid DESC LIMIT 200",
+        space,
+      ))
+        if (fileVisible(app, actor, f))
+          events.push({ id: `f-${f.id}`, kind: 'added', text: `${strip(f.name)} added`, at: f.created, to: `/app/files/${f.id}` });
+    }
+    if (ok(153)) {
+      for (const t of app.db.all<{ file_id: string; page: number; at: string; name: string; living: string; collection_id: string | null }>(
+        "SELECT t.file_id,t.page,t.at,f.name,f.living,f.collection_id FROM transcripts t JOIN files f ON f.id=t.file_id WHERE t.space_id=? AND t.state='checked' AND f.status='active' ORDER BY t.at DESC LIMIT 200",
+        space,
+      ))
+        if (fileVisible(app, actor, t))
+          events.push({
+            id: `c-${t.file_id}-${t.page}`,
+            kind: 'checked',
+            text: `Page ${t.page} of ${strip(t.name)} checked`,
+            at: t.at,
+            to: `/app/files/${t.file_id}`,
+          });
+    }
+    if (ok(76)) {
+      for (const p of app.db.all<PRow>(
+        `${PERSON_SELECT} WHERE space_id=? AND merged_into IS NULL ORDER BY created DESC, rowid DESC LIMIT 100`,
+        space,
+      )) {
+        const shown = outPerson(app, actor, p);
+        events.push({
+          id: `p-${p.id}`,
+          kind: 'person',
+          text: `${shown.name} added to the family`,
+          at: p.created,
+          to: `/app/people/${p.id}`,
+        });
+      }
+    }
+    for (const j of app.db.all<{ id: string; name: string; finished: string }>(
+      "SELECT j.id,f.name,j.finished FROM jobs j JOIN features f ON f.no=j.feature_no WHERE j.space_id=? AND j.status='done' AND j.finished IS NOT NULL ORDER BY j.finished DESC LIMIT 100",
+      space,
+    ))
+      events.push({ id: `j-${j.id}`, kind: 'finished', text: `${j.name} finished`, at: j.finished, to: '/app/features' });
+    events.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+    const otd = ok(143) ? onThisDay(app, space) : null;
+    return { events: events.slice(0, 120), onThisDay: otd ? { date: otd.date, items: otd.items } : null };
   });
 
   const mine = (c: { user: { id: string }; spaceId: string }): [string, string] => [c.user.id, c.spaceId];

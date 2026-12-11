@@ -434,3 +434,111 @@ tr:focus-within .flow span {
   padding: 0;
   list-style: none;
 }
+
+/* where every page stands: one band, read in the order a page moves */
+[data-group='waiting'] {
+  --g: var(--line2);
+}
+[data-group='working'] {
+  --g: var(--teal3);
+}
+[data-group='person'] {
+  --g: var(--amber);
+}
+[data-group='ready'] {
+  --g: var(--blue);
+}
+[data-group='approved'] {
+  --g: var(--ok);
+}
+[data-group='exported'] {
+  --g: var(--teal2);
+}
+[data-group='stopped'] {
+  --g: var(--red);
+}
+.flowBox {
+  display: grid;
+  gap: 14px;
+}
+.flowBand {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+}
+.flowBand span {
+  flex: var(--share) 1 0;
+  min-width: 6px;
+  border-radius: 4px;
+  background: var(--g);
+  transform-origin: left;
+  animation: flowIn calc(400ms * var(--m)) var(--ease-out) backwards;
+}
+@keyframes flowIn {
+  from {
+    transform: scaleX(0);
+  }
+}
+.flowKey {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.flowKey li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  color: var(--ink2);
+}
+.flowKey li[data-empty='true'] {
+  color: var(--mut);
+}
+.flowKey i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--g);
+  transform: translateY(-1px);
+}
+.flowKey b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--ink);
+}
+.flowKey a {
+  color: var(--amber);
+  font-weight: 600;
+}
+
+/* how fresh the numbers are */
+.fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 45%, transparent);
+  animation: livePulse calc(2400ms * var(--m)) ease-out infinite;
+}
+@keyframes livePulse {
+  70% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+.kpiDelta {
+  font-size: 12.5px;
+  color: var(--ink2);
+}
+.lastWhen {
+  color: var(--ink2);
+  font-size: 13px;
+}
