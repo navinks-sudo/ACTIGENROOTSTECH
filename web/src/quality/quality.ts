@@ -23,7 +23,7 @@ export function toGray(rgba: Uint8ClampedArray, w: number, h: number): Gray {
 }
 
 /** The angle (degrees) that lines the dark marks up into rows best: text and ruled lines give a sharp answer. */
-export function tiltOf(g: Gray, mean: number, std: number): number {
+export function tiltOf(g: Gray, mean: number, std: number, range = 6): number {
   const xs: number[] = [];
   const ys: number[] = [];
   const dark = mean - std * 0.6;
@@ -37,7 +37,7 @@ export function tiltOf(g: Gray, mean: number, std: number): number {
   if (xs.length < 150) return 0;
   let best = 0;
   let bestScore = -1;
-  for (let a = -6; a <= 6.001; a += 0.25) {
+  for (let a = -range; a <= range + 0.001; a += 0.25) {
     const r = (a * Math.PI) / 180;
     const [sin, cos] = [Math.sin(r), Math.cos(r)];
     const rows = new Map<number, number>();
@@ -53,7 +53,7 @@ export function tiltOf(g: Gray, mean: number, std: number): number {
 }
 
 /** Rows or columns at the edge that are one flat tone, or the black edge of a scanner, as a share of the picture (at most a quarter). */
-function borders(g: Gray): Quality['border'] {
+export function borders(g: Gray): Quality['border'] {
   const at = (x: number, y: number): number => g.px[y * g.w + x] ?? 0;
   const edge = (at(0, 0) + at(g.w - 1, 0) + at(0, g.h - 1) + at(g.w - 1, g.h - 1)) / 4;
   const flat = (vals: number[]): boolean => {

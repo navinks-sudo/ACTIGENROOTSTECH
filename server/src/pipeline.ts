@@ -11,6 +11,8 @@ import { pdfPageTexts } from './pdfText.ts';
 import { currentSettings } from './projectSettings.ts';
 import { checkValue } from '../../shared/projectRules.ts';
 import { detect, isUtf8 } from './sniff.ts';
+import { EngineBadOutput, EngineDown, keepResult, profileFor } from './restorer.ts';
+import { RestoreOptions } from '../../shared/contract/restoration.ts';
 
 export const LEASE_MS = 90_000;
 /** Waits after a temporary problem: 10 seconds, 1 minute, 5 minutes. After the last one the page is failed. */
@@ -43,7 +45,7 @@ interface Outcome {
   to: State;
   reason?: string;
   notCleaned?: boolean;
-  measured?: 'browser' | 'not_measured';
+  measured?: 'engine' | 'browser' | 'not_measured';
   source?: 'person' | 'file_text';
   blank?: boolean;
   ruleFailures?: string[];
@@ -72,7 +74,7 @@ export function toDocPage(r: DocPageRow): DocPage {
     retryAt: r.attempts > 0 && WORKING_STATES.some((s) => s === r.state) ? new Date(r.run_after).toISOString() : null,
     failedStep: PageState.nullable().catch(null).parse(r.failed_step),
     notCleaned: r.not_cleaned === 1,
-    measured: r.measured === 'browser' || r.measured === 'not_measured' ? r.measured : null,
+    measured: r.measured === 'engine' || r.measured === 'browser' || r.measured === 'not_measured' ? r.measured : null,
     source: r.source === 'person' || r.source === 'file_text' ? r.source : null,
     blank: r.blank === 1,
     ruleFailures: parseList(r.rule_failures),
@@ -117,6 +119,7 @@ export function settingsVersion(app: App, collectionId: string | null): string {
 const NOT_READ =
   'Not connected: no reading engine is switched on, so nothing was read from this page. Type the text, then a second person approves it.';
 const NOT_CLEANED = 'Not cleaned: the original was used. No restorer is connected.';
+const RUN_OPTIONS = RestoreOptions.parse({});
 let pdfCache: { id: string; texts: string[] } | null = null;
 
 function readHead(path: string): Buffer {
@@ -159,12 +162,6 @@ function step(app: App, row: DocPageRow, f: FileRow | undefined): Outcome {
       return row.page >= 1 && row.page <= f.pages
         ? { to: 'evaluating' }
         : { to: 'rejected', reason: `The file has ${f.pages} ${f.pages === 1 ? 'page' : 'pages'}; this page is not in it.` };
-    case 'evaluating':
-      // shortcut: the browser measure is shown on screen but not stored, so every page is "not measured"; store it to change this
-      return { to: 'restoring', measured: 'not_measured' };
-    case 'restoring':
-      // shortcut: there is no restorer adapter in this build, so the original is always used and the page is flagged
-      return { to: 'reading', notCleaned: true, reason: NOT_CLEANED };
     case 'reading': {
       const typed = transcriptOf(app, f.id, row.page);
       if (typed)
@@ -226,6 +223,61 @@ function step(app: App, row: DocPageRow, f: FileRow | undefined): Outcome {
   }
 }
 
+/**
+ * Evaluating and restoring call the Restorer interface (Module 3), which may be a service over the network, so they run outside the
+ * database transaction. The original is never written to: a cleaned copy is kept beside it. An engine that is down keeps the original
+ * and flags the page; it does not stop the run.
+ */
+async function engineStep(app: App, row: DocPageRow, f: FileRow | undefined): Promise<Outcome | null> {
+  if ((row.state !== 'evaluating' && row.state !== 'restoring') || !f || f.status !== 'active') return null;
+  const ref = { file_id: f.id, page: row.page, of: 'original' as const };
+  const profile = profileFor(f.kind);
+  if (row.state === 'evaluating') {
+    try {
+      const e = await app.restorer.evaluate(ref, profile, f.space_id);
+      return { to: 'restoring', measured: e.score === null ? 'not_measured' : 'engine' };
+    } catch (e) {
+      if (e instanceof EngineDown || e instanceof EngineBadOutput) return { to: 'restoring', measured: 'not_measured' };
+      throw e;
+    }
+  }
+  let out;
+  try {
+    out = await app.restorer.restore(ref, profile, RUN_OPTIONS, f.space_id);
+  } catch (e) {
+    if (e instanceof EngineDown || e instanceof EngineBadOutput)
+      return { to: 'reading', notCleaned: true, reason: `Not cleaned: ${e.message} The original was used.` };
+    throw e;
+  }
+  if (app.restorer.engine.kind === 'stub') return { to: 'reading', notCleaned: true, reason: NOT_CLEANED };
+  const { image, ...result } = out;
+  await keepResult(app, {
+    space: f.space_id,
+    fileId: f.id,
+    page: row.page,
+    jobId: row.job_id,
+    profile,
+    source: 'pipeline',
+    out: result,
+    options: RUN_OPTIONS,
+    image,
+    review: null,
+    by: row.created_by,
+  });
+  if (result.decision === 'enhanced')
+    return {
+      to: 'reading',
+      notCleaned: false,
+      reason: `${result.label}: a cleaned copy is kept beside the original. The original is unchanged.`,
+    };
+  if (result.decision === 'skipped') return { to: 'reading', notCleaned: false, reason: 'Good already: nothing was changed.' };
+  return {
+    to: 'reading',
+    notCleaned: true,
+    reason: `Not cleaned: ${result.report.reason || 'the copy was not better.'} The original was used.`,
+  };
+}
+
 // ---------------------------------------------------------------- the loop
 
 /** For tests: a problem to raise at a step instead of doing it (a stand-in for a disk or engine that is briefly away). */
@@ -236,7 +288,7 @@ export type Fault = (row: DocPageRow) => Error | null;
  * its wait is over and no live lease holds it. A lease left by a worker that stopped runs out after 90 seconds, then the page is taken over.
  * Returns how many steps were taken.
  */
-export function tick(app: App, o: { owner?: string; limit?: number; fault?: Fault } = {}): number {
+export async function tick(app: App, o: { owner?: string; limit?: number; fault?: Fault } = {}): Promise<number> {
   const owner = o.owner ?? workerName;
   const limit = o.limit ?? 500;
   const jobs = new Set<string>();
@@ -264,7 +316,8 @@ export function tick(app: App, o: { owner?: string; limit?: number; fault?: Faul
     try {
       const fault = o.fault?.(row);
       if (fault) throw fault;
-      app.db.tx(() => apply(app, row, owner, step(app, row, f)));
+      const early = await engineStep(app, row, f);
+      app.db.tx(() => apply(app, row, owner, early ?? step(app, row, f)));
     } catch {
       // any problem at a step counts as temporary: wait and try again, and after the last wait stop the page
       const attempts = row.attempts + 1;
@@ -447,12 +500,15 @@ export function markExported(app: App, space: string, fileIds: Iterable<string>)
 const workerName = `w-${process.pid}-${token(6)}`;
 /** Runs the worker in the server every two seconds. Returns a stop function. */
 export function startWorker(app: App, every = 2000): () => void {
+  let busy = false; // a turn that waits on the restorer must finish before the next one starts
   const timer = setInterval(() => {
-    try {
-      tick(app);
-    } catch (e) {
-      console.error(JSON.stringify({ msg: 'page worker problem', error: e instanceof Error ? e.message : 'unknown' }));
-    }
+    if (busy) return;
+    busy = true;
+    tick(app)
+      .catch((e: unknown) =>
+        console.error(JSON.stringify({ msg: 'page worker problem', error: e instanceof Error ? e.message : 'unknown' })),
+      )
+      .finally(() => (busy = false));
   }, every);
   timer.unref();
   return () => clearInterval(timer);

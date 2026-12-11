@@ -215,4 +215,14 @@ CREATE TABLE sso_identities(space_id TEXT NOT NULL REFERENCES spaces(id), subjec
   PRIMARY KEY(space_id, subject));
 CREATE TABLE sso_flows(state_hash TEXT PRIMARY KEY, space_id TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, bind_hash TEXT NOT NULL, created INTEGER NOT NULL);
 `,
+  // Module 3 restoration results: what was measured and done to a page or photo, and the cleaned copy kept beside the original (never over
+  // it). One row per try; Studio accepts or rejects a row, a re-run adds a new one, so the history stays.
+  `
+CREATE TABLE restorations(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  page INTEGER NOT NULL, job_id TEXT, profile TEXT NOT NULL CHECK(profile IN ('document','certificate','photo','film_frame')),
+  source TEXT NOT NULL CHECK(source IN ('pipeline','browser','engine')), decision TEXT NOT NULL CHECK(decision IN ('enhanced','skipped','kept_original')),
+  label TEXT NOT NULL CHECK(label IN ('Cleaned','Restored with AI','Original')), report TEXT NOT NULL, options TEXT NOT NULL DEFAULT '{}', image TEXT,
+  review TEXT CHECK(review IN ('pending','accepted','rejected')), review_note TEXT NOT NULL DEFAULT '', reviewed_by TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX restorations_file ON restorations(space_id, file_id, page);
+`,
 ];
