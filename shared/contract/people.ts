@@ -45,6 +45,8 @@ export const PersonDetail = z.object({
   files: z.array(z.object({ id: Id, name: z.string() })),
   /** Photos this person is named in, by a box someone drew around their face. */
   photos: z.array(z.object({ id: Id, name: z.string() })),
+  /** Feature 120: the person's picture, cut from a face box (shares of the photo). Null when none was chosen. */
+  picture: z.object({ fileId: Id, x: z.number(), y: z.number(), w: z.number(), h: z.number() }).nullable().default(null),
   /** The record or the moment of a recording each link was saved from, when it came from one (family tree intake). */
   linkSources: z.array(
     z.object({

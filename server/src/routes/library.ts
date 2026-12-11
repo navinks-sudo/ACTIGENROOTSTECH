@@ -1,4 +1,5 @@
 import { readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { FileOut, library } from '../../../shared/contract/library.ts';
 import { sourceNote, splitLines } from '../../../shared/recordText.ts';
@@ -15,6 +16,7 @@ import { stripJpegExif } from '../sniff.ts';
 import { recall, remember, idemKey } from '../idempotency.ts';
 import { latestSteps, markExported, refreshJob } from '../pipeline.ts';
 import { fileVisible } from './features.ts';
+import { imagePath } from '../restorer.ts';
 import { gedcomFor } from './people.ts';
 
 const toOut = (f: FileRow): FileOut => ({
@@ -408,6 +410,7 @@ export function libraryRoutes(r: Routes): void {
     const f = loadFile(app, c.spaceId, c.params.id ?? '');
     app.db.tx(() => {
       app.db.run("UPDATE files SET status='removed' WHERE id=?", f.id);
+      app.db.run('DELETE FROM restorations WHERE file_id=? AND space_id=?', f.id, c.spaceId);
       app.db.run(
         'UPDATE space_usage SET used_bytes=MAX(0,used_bytes-?), used_files=MAX(0,used_files-1) WHERE space_id=?',
         f.size,
@@ -416,6 +419,8 @@ export function libraryRoutes(r: Routes): void {
       audit(app.db, { space: c.spaceId, actor: c.user.id, role: c.actor.baseRole, action: 'file.remove', target: f.name, rid: c.rid });
     });
     await rm(filePath(app, c.spaceId, f.id), { force: true });
+    // cleaned copies kept beside it go with it
+    await rm(imagePath(app, join('restored', c.spaceId, f.id)), { recursive: true, force: true });
     return { ok: true as const };
   });
 }

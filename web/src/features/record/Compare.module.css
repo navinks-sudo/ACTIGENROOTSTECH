@@ -28,6 +28,12 @@
 .after {
   clip-path: inset(0 0 0 var(--pos));
 }
+.frame[data-sweep] .after {
+  transition: clip-path calc(700ms * var(--m, 1)) var(--ease-in-out);
+}
+.frame[data-sweep] .line {
+  transition: left calc(700ms * var(--m, 1)) var(--ease-in-out);
+}
 .line {
   position: absolute;
   top: 0;
@@ -49,7 +55,7 @@
   background: #fff;
   box-shadow: var(--sh2);
   transform: translate(-50%, -50%);
-  transition: transform calc(160ms * var(--m, 1)) ease-out;
+  transition: transform calc(160ms * var(--m, 1)) var(--ease-out);
 }
 .frame:hover .grip,
 .frame:focus-visible .grip {

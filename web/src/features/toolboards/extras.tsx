@@ -12,6 +12,7 @@ import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { NotConnected } from '../../ui/NotConnected.tsx';
+import { FaceRules, ForgetFace } from '../photos/FaceRules.tsx';
 import styles from './ToolBoard.module.css';
 
 const nameOf = (p: PersonOut): string => (p.masked ? 'Private (may be alive)' : p.name);
@@ -64,9 +65,11 @@ export function Faces(): ReactNode {
       sortValue: (p) => (p.facePermission ? 0 : 1),
       sortWords: ['allowed first', 'off first'],
     },
+    { id: 'forget', header: 'On request', cell: (p) => <ForgetFace person={p} onDone={q.reload} />, phoneHidden: true },
   ];
   return (
     <section aria-labelledby="faces-title" className={styles.stack}>
+      <FaceRules />
       <div className={styles.panel}>
         <h2 id="faces-title">Face finder works only for people who agreed</h2>
         <p>

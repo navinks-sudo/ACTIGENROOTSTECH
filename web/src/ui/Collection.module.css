@@ -72,9 +72,10 @@
 .item:hover {
   transform: translateY(calc(-3px * var(--m)));
 }
+/* new rows and cards arrive one after another: 40 ms apart, the first eight only (motion/tokens.ts stagger) */
 .arrive {
-  animation: arrive calc(380ms * var(--m)) var(--ease-out) backwards;
-  animation-delay: calc(var(--i, 0) * 28ms * var(--m));
+  animation: arrive var(--dur-slow) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms * var(--m));
 }
 @keyframes arrive {
   from {
@@ -403,10 +404,20 @@
 .empty p {
   margin: 0;
 }
+/* a soft light passes over the grey shapes (transform only) */
 .skeleton {
+  position: relative;
+  overflow: hidden;
   border-radius: var(--r2);
-  background: linear-gradient(100deg, var(--paper2) 30%, var(--surf2) 50%, var(--paper2) 70%) 0 0 / 300% 100%;
-  animation: shimmer calc(1400ms * var(--m)) linear infinite;
+  background: var(--paper2);
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, var(--surf2) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sheen calc(1400ms * var(--m)) var(--ease-in-out) infinite;
 }
 .vGrid .skeleton {
   height: 230px;
@@ -417,9 +428,9 @@
 .vTable .skeleton {
   height: 48px;
 }
-@keyframes shimmer {
+@keyframes sheen {
   to {
-    background-position: -150% 0;
+    transform: translateX(100%);
   }
 }
 

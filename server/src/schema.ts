@@ -214,5 +214,47 @@ CREATE TABLE sso_configs(space_id TEXT PRIMARY KEY REFERENCES spaces(id), issuer
 CREATE TABLE sso_identities(space_id TEXT NOT NULL REFERENCES spaces(id), subject TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created TEXT NOT NULL,
   PRIMARY KEY(space_id, subject));
 CREATE TABLE sso_flows(state_hash TEXT PRIMARY KEY, space_id TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, bind_hash TEXT NOT NULL, created INTEGER NOT NULL);
+`, // Module 5 photos: photos cut by hand from an album page (the page is never changed), tags a person types on a photo, and the face box a
+  // person chose as someone's picture (feature 120; deleted with the box).
+  `
+CREATE TABLE album_photos(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), album_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  photo_id TEXT NOT NULL UNIQUE REFERENCES files(id) ON DELETE CASCADE, x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX album_photos_album ON album_photos(album_id);
+CREATE TABLE photo_tags(file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, space_id TEXT NOT NULL, tag TEXT NOT NULL COLLATE NOCASE, by TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY(file_id, tag));
+ALTER TABLE people ADD COLUMN picture_tag TEXT REFERENCES face_tags(id) ON DELETE SET NULL;
+`,
+  // Module 4 Audio: one job per recording, moved step by step by the server's worker (leases, retries, pieces that resume), the stretches of
+  // speech with their times and every change to them, chapters, and people, places and dates marked on a stretch of time.
+  `
+CREATE TABLE audio_jobs(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, batch_id TEXT,
+  status TEXT NOT NULL CHECK(status IN ('queued','preparing','improving','transcribing','speakers','joining','needs_review','done','failed','cancelled')),
+  settings TEXT NOT NULL, catalogue TEXT, duration_ms INTEGER, given_ms INTEGER, measures TEXT, measured_by TEXT CHECK(measured_by IN ('server','browser')), filters TEXT NOT NULL DEFAULT '[]',
+  improve_note TEXT NOT NULL DEFAULT '', film INTEGER NOT NULL DEFAULT 0, speakers TEXT NOT NULL DEFAULT '{}', chapters TEXT NOT NULL DEFAULT '[]',
+  attempts INTEGER NOT NULL DEFAULT 0, run_after INTEGER NOT NULL DEFAULT 0, lease_until INTEGER, lease_owner TEXT, reason TEXT NOT NULL DEFAULT '', failed_step TEXT,
+  approved_by TEXT, approved_at TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX audio_jobs_due ON audio_jobs(status, run_after);
+CREATE INDEX audio_jobs_file ON audio_jobs(space_id, file_id);
+CREATE TABLE audio_pieces(job_id TEXT NOT NULL REFERENCES audio_jobs(id) ON DELETE CASCADE, space_id TEXT NOT NULL, piece INTEGER NOT NULL, from_ms INTEGER NOT NULL, to_ms INTEGER,
+  status TEXT NOT NULL CHECK(status IN ('queued','done','not_connected','failed')), attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(job_id, piece));
+CREATE TABLE audio_segments(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, job_id TEXT NOT NULL REFERENCES audio_jobs(id) ON DELETE CASCADE, piece INTEGER,
+  from_ms INTEGER NOT NULL, to_ms INTEGER NOT NULL, speaker TEXT, text TEXT NOT NULL, confidence REAL, source TEXT NOT NULL CHECK(source IN ('person','engine')),
+  version INTEGER NOT NULL DEFAULT 1, by TEXT NOT NULL, at TEXT NOT NULL, CHECK(from_ms>=0 AND to_ms>from_ms));
+CREATE INDEX audio_segments_job ON audio_segments(job_id, from_ms);
+CREATE TABLE audio_edits(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, segment_id INTEGER NOT NULL REFERENCES audio_segments(id) ON DELETE CASCADE,
+  old TEXT NOT NULL, new TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE audio_marks(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, job_id TEXT NOT NULL REFERENCES audio_jobs(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK(kind IN ('person','place','date')), value TEXT NOT NULL, from_ms INTEGER NOT NULL, to_ms INTEGER NOT NULL, quote TEXT NOT NULL DEFAULT '',
+  by TEXT NOT NULL, at TEXT NOT NULL, CHECK(from_ms>=0 AND to_ms>from_ms));
+`,
+  // Module 3 restoration results: what was measured and done to a page or photo, and the cleaned copy kept beside the original (never over
+  // it). One row per try; Studio accepts or rejects a row, a re-run adds a new one, so the history stays.
+  `
+CREATE TABLE restorations(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  page INTEGER NOT NULL, job_id TEXT, profile TEXT NOT NULL CHECK(profile IN ('document','certificate','photo','film_frame')),
+  source TEXT NOT NULL CHECK(source IN ('pipeline','browser','engine')), decision TEXT NOT NULL CHECK(decision IN ('enhanced','skipped','kept_original')),
+  label TEXT NOT NULL CHECK(label IN ('Cleaned','Restored with AI','Original')), report TEXT NOT NULL, options TEXT NOT NULL DEFAULT '{}', image TEXT,
+  review TEXT CHECK(review IN ('pending','accepted','rejected')), review_note TEXT NOT NULL DEFAULT '', reviewed_by TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX restorations_file ON restorations(space_id, file_id, page);
 `,
 ];

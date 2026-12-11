@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { faces, MAX_BOXES, MIN_SIDE } from '../../../../shared/contract/faces.ts';
+import { faces, MAX_BOXES, MIN_SIDE, type FaceTag } from '../../../../shared/contract/faces.ts';
 import type { FileOut } from '../../../../shared/contract/library.ts';
 import { people } from '../../../../shared/contract/people.ts';
 import { call, contentUrl } from '../../api.ts';
@@ -9,6 +9,8 @@ import { Button } from '../../ui/Button.tsx';
 import { NotConnected } from '../../ui/NotConnected.tsx';
 import { cssVars } from '../../ui/cssVars.ts';
 import { cx } from '../../ui/cx.ts';
+import { FaceCut } from '../photos/FaceCut.tsx';
+import { dayText } from '../../format.ts';
 import s from './FaceBoxes.module.css';
 
 interface Box {
@@ -28,15 +30,36 @@ const place = (b: Box): ReturnType<typeof cssVars> =>
   cssVars({ '--x': `${b.x * 100}%`, '--y': `${b.y * 100}%`, '--w': `${b.w * 100}%`, '--h': `${b.h * 100}%` });
 
 /** Names on a photo, drawn by hand: a box around a face and who it is. Shown to the roles that may see face boxes (feature 77). */
-export function FaceBoxes({ file }: { file: FileOut }): ReactNode {
+export function FaceBoxes({ file, studio = false }: { file: FileOut; studio?: boolean }): ReactNode {
   const level = useLevel();
   const me = useMe();
   const l = level(77);
   if (l === undefined || l === 'Hidden' || file.kind !== 'photo') return null;
-  return <Boxes file={file} canTag={l === 'Full' || l === 'Limited'} canAgree={me.baseRole === 'Admin' && level(136) === 'Full'} />;
+  const cut = level(120);
+  return (
+    <Boxes
+      file={file}
+      studio={studio}
+      canTag={l === 'Full' || l === 'Limited'}
+      canAgree={me.baseRole === 'Admin' && level(136) === 'Full'}
+      canPicture={cut === 'Full' || cut === 'Limited'}
+    />
+  );
 }
 
-function Boxes({ file, canTag, canAgree }: { file: FileOut; canTag: boolean; canAgree: boolean }): ReactNode {
+function Boxes({
+  file,
+  studio,
+  canTag,
+  canAgree,
+  canPicture,
+}: {
+  file: FileOut;
+  studio: boolean;
+  canTag: boolean;
+  canAgree: boolean;
+  canPicture: boolean;
+}): ReactNode {
   const q = useData(() => call(faces.list, {}, { id: file.id }), file.id);
   const folk = useData(
     () => (canTag ? call(people.list, { limit: 200, offset: 0 }) : Promise.resolve({ people: [], total: 0 })),
@@ -115,6 +138,28 @@ function Boxes({ file, canTag, canAgree }: { file: FileOut; canTag: boolean; can
       setProblem(msg(e));
     }
   };
+  const [pictured, setPictured] = useState('');
+  const setPicture = async (t: FaceTag): Promise<void> => {
+    setProblem('');
+    try {
+      await call(faces.picture, { tagId: t.id }, { id: t.personId });
+      setPictured(t.id);
+    } catch (e) {
+      setProblem(msg(e));
+    }
+  };
+
+  if (q.data && !q.data.allowed)
+    return (
+      <section className={s.wrap} aria-labelledby={`faces-${file.id}`}>
+        <h3 id={`faces-${file.id}`} className={s.title}>
+          Names on this photo
+        </h3>
+        <p className={s.small}>
+          Faces are switched off for this space, so no boxes are drawn or shown. An Admin can switch them on under Faces.
+        </p>
+      </section>
+    );
 
   return (
     <section className={s.wrap} aria-labelledby={`faces-${file.id}`}>
@@ -134,7 +179,7 @@ function Boxes({ file, canTag, canAgree }: { file: FileOut; canTag: boolean; can
       >
         <img className={s.pic} src={contentUrl(file.id)} alt={file.name} draggable={false} />
         {tags.map((t, n) => (
-          <span key={t.id} className={s.box} style={place(t)} aria-hidden="true">
+          <span key={t.id} className={s.box} style={{ ...place(t), ...cssVars({ '--i': n }) }} aria-hidden="true">
             <span className={s.tagName}>
               {n + 1}. {t.name}
             </span>
@@ -220,10 +265,28 @@ function Boxes({ file, canTag, canAgree }: { file: FileOut; canTag: boolean; can
       ) : tags.length > 0 ? (
         <ol className={s.list} aria-label="Names on this photo">
           {tags.map((t) => (
-            <li key={t.id}>
+            <li key={t.id} className={s.named}>
+              <FaceCut fileId={file.id} box={t} name={t.name} size={40} />
               <span>
-                <b>{t.name}</b> <span className={s.small}>named by {t.by}</span>
+                <b>{t.name}</b>{' '}
+                <span className={s.small}>
+                  named by {t.by}
+                  {studio
+                    ? `, ${dayText(t.at)} · box ${Math.round(t.x * 100)}, ${Math.round(t.y * 100)}, ${Math.round(t.w * 100)} × ${Math.round(t.h * 100)} % · score: none (drawn by hand)`
+                    : ''}
+                </span>
               </span>
+              {canPicture ? (
+                <Button
+                  variant="quiet"
+                  size="sm"
+                  icon={pictured === t.id ? 'check' : 'user'}
+                  onClick={() => void setPicture(t)}
+                  aria-label={`Use this face as the picture of ${t.name}`}
+                >
+                  {pictured === t.id ? 'Their picture now' : 'Use as their picture'}
+                </Button>
+              ) : null}
               {canTag ? (
                 <Button
                   variant="quiet"
@@ -241,6 +304,30 @@ function Boxes({ file, canTag, canAgree }: { file: FileOut; canTag: boolean; can
       ) : q.status === 'ready' ? (
         <p className={s.small}>No one is named on this photo yet.</p>
       ) : null}
+      {studio ? <History fileId={file.id} stamp={tags.map((t) => t.id).join()} /> : null}
     </section>
+  );
+}
+
+/** Studio: every name given and taken away on this photo, oldest first, with who and when. Made by hand; no engine and no scores. */
+function History({ fileId, stamp }: { fileId: string; stamp: string }): ReactNode {
+  const q = useData(() => call(faces.history, {}, { id: fileId }), `face-history-${fileId}-${stamp}`);
+  const events = q.data?.events ?? [];
+  if (!events.length) return null;
+  return (
+    <details className={s.history}>
+      <summary>Name history ({events.length})</summary>
+      <ol>
+        {events.map((e, n) => (
+          <li key={n} data-act={e.action}>
+            <b>{e.action === 'named' ? 'Named' : 'Removed'}</b> {e.name}{' '}
+            <span className={s.small}>
+              by {e.by}, {dayText(e.at)}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className={s.small}>Made by: people, by hand. No face was found or matched by a machine.</p>
+    </details>
   );
 }

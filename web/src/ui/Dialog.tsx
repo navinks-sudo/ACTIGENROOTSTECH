@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { DIALOG_MS, exitMs } from '../lib/motion.ts';
 import { IconButton } from './Button.tsx';
 import styles from './Dialog.module.css';
 
@@ -12,16 +13,33 @@ export interface DialogProps {
   buttons?: ReactNode;
 }
 
-/** A pop-up window over the page. It is the browser's own modal dialog, so focus stays inside it, Escape closes it and the page behind cannot be reached. Pressing the dark area closes it too. */
+/** A pop-up window over the page. It is the browser's own modal dialog, so focus moves into it and stays inside it, Escape closes it
+ * and the page behind cannot be reached. Pressing the dark area closes it too, and focus goes back to what opened it.
+ * It grows in from 95 percent and fades out a little faster (Dialog.module.css); its words stay while it fades. */
 export function Dialog({ open, onClose, title, children, note, buttons }: DialogProps): ReactNode {
   const ref = useRef<HTMLDialogElement>(null);
+  const opener = useRef<Element | null>(null);
   const id = useId();
+  const [shown, setShown] = useState(open);
+  if (open && !shown) setShown(true);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      opener.current = document.activeElement;
+      d.showModal();
+    }
     if (!open && d.open) d.close();
+    if (!open && opener.current instanceof HTMLElement && opener.current.isConnected) {
+      opener.current.focus();
+      opener.current = null;
+    }
   }, [open]);
+  useEffect(() => {
+    if (open || !shown) return;
+    const t = window.setTimeout(() => setShown(false), exitMs(DIALOG_MS));
+    return () => window.clearTimeout(t);
+  }, [open, shown]);
   return (
     <dialog
       ref={ref}
@@ -32,7 +50,7 @@ export function Dialog({ open, onClose, title, children, note, buttons }: Dialog
         if (e.target === ref.current) onClose();
       }}
     >
-      {open ? (
+      {shown ? (
         <div className={styles.body}>
           <div className={styles.head}>
             <h2 id={id}>{title}</h2>

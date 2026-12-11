@@ -11,6 +11,7 @@ import { Button } from '../../ui/Button.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { Icon, type IconName } from '../../ui/Icon.tsx';
 import { Tabs, type TabItem } from '../../ui/Tabs.tsx';
+import { FaceCut } from '../photos/FaceCut.tsx';
 import { EditDialog, ShareDialog } from './Dialogs.tsx';
 import { FactsTab } from './FactsTab.tsx';
 import { HistoryTab } from './HistoryTab.tsx';
@@ -173,7 +174,9 @@ function Person({
       </nav>
       <section className={s.hero} aria-labelledby="page-title">
         <div className={s.portrait}>
-          {portrait ? (
+          {data.detail.picture ? (
+            <FaceCut fileId={data.detail.picture.fileId} box={data.detail.picture} name={person.name} fill />
+          ) : portrait ? (
             <img src={contentUrl(portrait.id)} alt={`A photo that mentions ${person.name}: ${portrait.name}`} />
           ) : (
             <Icon name="user" size={40} />

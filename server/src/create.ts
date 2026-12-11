@@ -5,6 +5,7 @@ import { notConnected, type Engine } from './engine.ts';
 import { Limiter } from './limiter.ts';
 import { Routes } from './router.ts';
 import { makeScanner, type Scanner } from './scanner.ts';
+import { makeRestorer, type Restorer } from './restorer.ts';
 import { authRoutes } from './routes/auth.ts';
 import { accountRoutes } from './routes/account.ts';
 import { featureRoutes } from './routes/features.ts';
@@ -16,6 +17,7 @@ import { homeRoutes } from './routes/home.ts';
 import { libraryRoutes } from './routes/library.ts';
 import { miscRoutes } from './routes/misc.ts';
 import { faceRoutes } from './routes/faces.ts';
+import { photoRoutes } from './routes/photos.ts';
 import { peopleRoutes } from './routes/people.ts';
 import { familyRoutes } from './routes/family.ts';
 import { personRoutes } from './routes/person.ts';
@@ -29,14 +31,17 @@ import { studio2Routes } from './routes/studio2.ts';
 import { projectRoutes } from './routes/projects.ts';
 import { spaceToolRoutes } from './routes/spaceTools.ts';
 import { pageRoutes } from './routes/pages.ts';
+import { audioRoutes } from './routes/audio.ts';
+import { restorationRoutes } from './routes/restoration.ts';
 
-export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
+export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number; restorer?: Restorer } = {}): App {
   return {
     cfg,
     db: new Db(cfg.dataDir),
     limiter: new Limiter(),
     engine: o.engine ?? notConnected,
     scanner: o.scanner ?? makeScanner(cfg),
+    restorer: o.restorer ?? makeRestorer(cfg),
     clock: o.clock ?? Date.now,
   };
 }
@@ -52,6 +57,7 @@ export function buildRoutes(): Routes {
   peopleRoutes(r);
   familyRoutes(r);
   faceRoutes(r);
+  photoRoutes(r);
   personRoutes(r);
   miscRoutes(r);
   planRoutes(r);
@@ -66,6 +72,8 @@ export function buildRoutes(): Routes {
   researchRoutes(r);
   researchProjectRoutes(r);
   pageRoutes(r);
+  audioRoutes(r);
+  restorationRoutes(r);
   return r;
 }
 export { loadConfig };

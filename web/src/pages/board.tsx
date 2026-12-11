@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { boards, type Board } from '../../../shared/contract/boards.ts';
 import { RequestAccessCard } from '../access.tsx';
+import { ArchiveRestore } from '../features/archives/ArchiveRestore.tsx';
 import { call } from '../api.ts';
 import { library } from '../../../shared/contract/library.ts';
 import { Tree, useFrame, type Patch } from '../canvasView.tsx';
@@ -79,5 +80,14 @@ export function BoardPage({ id, patch }: { id: string; patch?: Patch }): ReactNo
 const FILE_BOARD = { paper: 'S4-03', text: 'S4-03', photo: 'S4-04', film: 'S4-05', tape: 'S4-06' } as const;
 export function FileBoardPage({ id }: { id: string }): ReactNode {
   const q = useData(() => call(library.file, {}, { id }), `file-${id}`);
-  return <StateView q={q}>{(f) => <BoardPage id={FILE_BOARD[f.file.kind]} />}</StateView>;
+  return (
+    <StateView q={q}>
+      {(f) => (
+        <>
+          <ArchiveRestore file={f.file} />
+          <BoardPage id={FILE_BOARD[f.file.kind]} />
+        </>
+      )}
+    </StateView>
+  );
 }

@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { SUCCESS_HOLD } from '../lib/motion.ts';
 import { Icon, type IconMotion, type IconName } from './Icon.tsx';
 import { VisuallyHidden } from './VisuallyHidden.tsx';
 import { cx } from './cx.ts';
@@ -6,8 +7,9 @@ import styles from './Button.module.css';
 
 export type ButtonVariant = 'primary' | 'ghost' | 'quiet' | 'danger';
 export type ButtonSize = 'sm' | 'md' | 'lg';
-/** idle: ready. loading: working (clicks are ignored, a screen reader hears "Working"). success: done (a check mark draws, a screen reader hears "Done"). */
-export type ButtonState = 'idle' | 'loading' | 'success';
+/** idle: ready. loading: working (clicks are ignored, a screen reader hears "Working"). success: done (a check mark draws, a screen reader hears "Done").
+ * error: it did not work (the button shakes gently, a screen reader hears "That did not work"; it can be pressed again). Say why in words next to it. */
+export type ButtonState = 'idle' | 'loading' | 'success' | 'error';
 /** Shows a state without the pointer, for the kit page and for pictures. */
 export type ForcedState = 'hover' | 'pressed' | 'focus';
 
@@ -27,6 +29,12 @@ export interface ButtonProps extends Look, Native {
 
 function Feedback({ state }: { state: ButtonState }): ReactNode {
   if (state === 'idle') return null;
+  if (state === 'error')
+    return (
+      <VisuallyHidden>
+        <span role="status">That did not work</span>
+      </VisuallyHidden>
+    );
   return (
     <>
       <span className={styles.overlay} aria-hidden="true">
@@ -43,6 +51,7 @@ function classes(look: Look, extra?: string): string {
   const { variant = 'primary', size = 'md', state = 'idle' } = look;
   return cx(styles.btn, styles[variant], styles[size], state !== 'idle' && styles[state], extra);
 }
+const pressable = (state: ButtonState): boolean => state === 'idle' || state === 'error';
 
 export function Button({
   variant,
@@ -64,7 +73,7 @@ export function Button({
       data-icon-scope=""
       data-force={force}
       aria-busy={state === 'loading' || undefined}
-      onClick={state === 'idle' ? onClick : undefined}
+      onClick={pressable(state) ? onClick : undefined}
     >
       <span className={styles.label}>
         {icon ? <Icon name={icon} motion={iconMotion} /> : null}
@@ -103,7 +112,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       aria-busy={state === 'loading' || undefined}
-      onClick={state === 'idle' ? onClick : undefined}
+      onClick={pressable(state) ? onClick : undefined}
     >
       <span className={styles.label}>
         <Icon name={icon} size={size === 'sm' ? 16 : 20} motion={iconMotion} />
@@ -147,4 +156,35 @@ export function ToggleButton({
       </span>
     </button>
   );
+}
+
+/** Runs async work behind a button: working while it runs, a check mark for a moment when it is done, a gentle shake when it failed. */
+export function useAsyncState(): [ButtonState, (work: () => Promise<unknown>) => Promise<boolean>] {
+  const [state, setState] = useState<ButtonState>('idle');
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const run = useCallback(async (work: () => Promise<unknown>): Promise<boolean> => {
+    window.clearTimeout(timer.current);
+    setState('loading');
+    let ok = true;
+    try {
+      await work();
+    } catch {
+      ok = false;
+    }
+    setState(ok ? 'success' : 'error');
+    timer.current = window.setTimeout(() => setState('idle'), ok ? SUCCESS_HOLD : SUCCESS_HOLD / 2);
+    return ok;
+  }, []);
+  return [state, run];
+}
+
+export interface AnimatedButtonProps extends Omit<ButtonProps, 'state' | 'onClick'> {
+  /** The work. If it throws, the button shakes: show the reason in words next to it (set it inside onAction before throwing). */
+  onAction: () => Promise<unknown>;
+}
+/** A Button that shows its own working, done and failed states for async work. */
+export function AnimatedButton({ onAction, ...rest }: AnimatedButtonProps): ReactNode {
+  const [state, run] = useAsyncState();
+  return <Button {...rest} state={state} onClick={() => void run(onAction)} />;
 }

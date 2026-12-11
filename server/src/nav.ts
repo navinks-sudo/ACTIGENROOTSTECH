@@ -123,6 +123,8 @@ export function navFor(app: App, a: Actor, forAccount?: 'individual' | 'enterpri
       if (visible(featureLevel(app, a, 159).level)) out.push({ key: 'nav.collections', to: '/studio/collections', group: 'main' });
       if (visible(featureLevel(app, a, 156).level)) out.push({ key: 'nav.readingroom', to: '/studio/reading-room', group: 'main' });
       if (visible(featureLevel(app, a, 154).level)) out.push({ key: 'nav.team', to: '/studio/team', group: 'main' });
+      // The Studio's people page: the tree intake with evidence, duplicates, face permission. The family tree itself stays under its area.
+      if (visible(featureLevel(app, a, 76).level)) out.push({ key: 'nav.people', to: '/studio/people', group: 'main' });
     }
     for (const area of AREAS)
       if ((perArea.get(area) ?? 0) > 0)

@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type RefCallback, type RefObject } from 'react';
+import { play, type PresetName } from '../lib/motion.ts';
 import { duration, easing } from './tokens.ts';
 import { usePrefersReducedMotion } from './preference.tsx';
+
+/** The reduced-motion-aware way to play a preset from lib/motion.ts: with reduced motion a move becomes a short fade, or nothing. */
+export function useMotion(): { reduced: boolean; play: (el: Element | null, name: PresetName) => Animation | null } {
+  const reduced = usePrefersReducedMotion();
+  const run = useCallback((el: Element | null, name: PresetName) => play(el, name, reduced), [reduced]);
+  return { reduced, play: run };
+}
 
 /** Whether an element is on screen. With reduced motion, or where the browser cannot tell, it is always "in view" so the final state shows. */
 export function useInView<T extends Element>(opts: { once?: boolean; margin?: string } = {}): [RefCallback<T>, boolean] {
@@ -51,7 +59,7 @@ export function usePointerSpot<T extends HTMLElement>(): RefObject<T | null> {
 
 /** A number that runs up to its target once (and again when the target changes). Reduced motion shows the target at once. */
 export function useCountUp(target: number, opts: { ms?: number; from?: number } = {}): number {
-  const { ms = duration.hero * 1.6, from = 0 } = opts;
+  const { ms = duration.hero, from = 0 } = opts;
   const reduced = usePrefersReducedMotion();
   const [shown, setShown] = useState(reduced ? target : from);
   const last = useRef(reduced ? target : from);

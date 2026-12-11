@@ -1,16 +1,20 @@
-// Every duration, easing and spring the app uses, in one place. motion.css carries the same numbers as CSS variables for style sheets.
-export const duration = { fast: 120, base: 200, slow: 360, hero: 700 } as const;
+// The names the motion kit has always used, taken from the app's one set of tokens (lib/motion.ts). motion.css carries the same numbers as CSS variables.
+import { bezier, duration as d, ease, spring } from '../lib/motion.ts';
+
+export const duration = { instant: d.instant, fast: d.fast, base: d.base, slow: d.slow, hero: d.reveal } as const;
 export type DurationName = keyof typeof duration;
 
 export const easing = {
-  out: 'cubic-bezier(0.25, 1, 0.5, 1)',
-  inOut: 'cubic-bezier(0.65, 0, 0.35, 1)',
+  out: bezier(ease.out),
+  in: bezier(ease.in),
+  /** the standard curve, for things moving on screen */
+  inOut: bezier(ease.standard),
   /** A small overshoot. */
   spring: 'cubic-bezier(0.34, 1.3, 0.64, 1)',
 } as const;
 
 /** The gap between neighbours that arrive one after another, and the most steps counted so a long list does not crawl. */
-export const stagger = { step: 45, max: 14 } as const;
+export const stagger = { step: 40, max: 8 } as const;
 export const staggerDelay = (index: number): number => Math.min(index, stagger.max) * stagger.step;
 
 export interface Spring {
@@ -19,7 +23,7 @@ export interface Spring {
 }
 export const springs = {
   soft: { stiffness: 170, damping: 22 },
-  snappy: { stiffness: 320, damping: 26 },
+  snappy: spring,
 } as const satisfies Record<string, Spring>;
 
 /** How long a spring takes to come to rest, in ms (mass 1): long enough to include the overshoot and let it die away. */

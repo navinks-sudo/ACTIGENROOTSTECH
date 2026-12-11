@@ -1,0 +1,97 @@
+/* Top right on a computer, newest on top; at the bottom on a phone, newest nearest the thumb. */
+.wrap {
+  position: fixed;
+  top: 84px;
+  right: 16px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+  --toast-from: translateY(calc(-16px * var(--m)));
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px 10px 14px;
+  border-radius: var(--r2, 12px);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--sh2);
+  /* the list sits outside the app frame, so it names the font itself */
+  font: 500 13.5px/1.4 var(--sans, 'DM Sans', system-ui, sans-serif);
+  pointer-events: auto;
+  animation: arrive var(--dur-base) var(--ease-out) both;
+}
+.toast > svg {
+  flex: none;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.action,
+.close {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  min-height: 30px;
+  border: 0;
+  border-radius: var(--r1, 8px);
+  background: transparent;
+  color: inherit;
+  font: 600 13.5px var(--sans, 'DM Sans', system-ui, sans-serif);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.action {
+  padding: 0 12px;
+  background: color-mix(in srgb, var(--paper) 16%, transparent);
+}
+.close {
+  width: 30px;
+  opacity: 0.75;
+}
+.close:hover {
+  background: color-mix(in srgb, var(--paper) 14%, transparent);
+}
+.action:hover {
+  background: color-mix(in srgb, var(--paper) 26%, transparent);
+}
+.action:focus-visible,
+.close:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 1px;
+}
+.leaving {
+  animation: leave var(--dur-base-exit) var(--ease-in) both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: var(--toast-from);
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: var(--toast-from);
+  }
+}
+
+@media (max-width: 700px) {
+  .wrap {
+    top: auto;
+    bottom: 80px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    flex-direction: column;
+    --toast-from: translateY(calc(16px * var(--m)));
+  }
+}

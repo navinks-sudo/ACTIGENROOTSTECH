@@ -30,6 +30,10 @@ const Env = z.object({
   ACTIGEN_CLAMD_PORT: int(1, 65535).default(3310),
   ACTIGEN_SCAN_REQUIRED: flag.default(false),
   ACTIGEN_AI_ENGINE: z.enum(['none']).default('none'),
+  // Module 3 restorer. stub: pass-through, nothing is changed. http: the restoration service at ACTIGEN_RESTORER_URL (POST /v1/restoration/run, /evaluate).
+  ACTIGEN_RESTORER: z.enum(['stub', 'http']).default('stub'),
+  ACTIGEN_RESTORER_URL: z.string().default(''),
+  ACTIGEN_RESTORER_TOKEN: z.string().default(''),
   // Admins and platform staff must use a second step. On by default in production; local and test runs can leave it off.
   ACTIGEN_ADMIN_MFA: flag.optional(),
   ACTIGEN_DISK_ALERT_MB: int(1, 10_000_000).default(2048),
@@ -114,6 +118,8 @@ export interface Config {
   clamdPort: number;
   scanRequired: boolean;
   aiEngine: 'none';
+  /** Where pages and photos are cleaned. url is empty for the stub. The token is never printed. */
+  restorer: { kind: 'stub' | 'http'; url: string; token: string };
   diskAlertBytes: number;
   adminMfa: boolean;
   social: SocialConfig;
@@ -138,6 +144,8 @@ export function loadConfig(env: NodeJS.ProcessEnv, root = resolve(import.meta.di
     throw new Error('Settings are not valid:\n  ACTIGEN_PUBLIC_ORIGIN is required in production');
   if (e.ACTIGEN_ENV === 'production' && !e.ACTIGEN_COOKIE_SECURE)
     throw new Error('Settings are not valid:\n  production needs secure cookies');
+  if (e.ACTIGEN_RESTORER === 'http' && !URL.canParse(e.ACTIGEN_RESTORER_URL))
+    throw new Error('Settings are not valid:\n  ACTIGEN_RESTORER=http needs ACTIGEN_RESTORER_URL, e.g. http://127.0.0.1:8103');
   if (e.ACTIGEN_DEV_IDP && (e.ACTIGEN_ENV === 'production' || !loopback))
     throw new Error('Settings are not valid:\n  ACTIGEN_DEV_IDP is allowed only on a loopback address, never in production');
   const on = (...v: string[]): boolean => v.every((x) => x.trim() !== '');
@@ -196,6 +204,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, root = resolve(import.meta.di
     clamdPort: e.ACTIGEN_CLAMD_PORT,
     scanRequired: e.ACTIGEN_SCAN_REQUIRED,
     aiEngine: e.ACTIGEN_AI_ENGINE,
+    restorer: { kind: e.ACTIGEN_RESTORER, url: e.ACTIGEN_RESTORER_URL.trim().replace(/\/+$/, ''), token: e.ACTIGEN_RESTORER_TOKEN.trim() },
     diskAlertBytes: e.ACTIGEN_DISK_ALERT_MB * 1024 * 1024,
     adminMfa: e.ACTIGEN_ADMIN_MFA ?? e.ACTIGEN_ENV === 'production',
   };

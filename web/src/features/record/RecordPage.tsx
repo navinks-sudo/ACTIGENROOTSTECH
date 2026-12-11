@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { library, type FileOut } from '../../../../shared/contract/library.ts';
 import type { DocPage } from '../../../../shared/contract/studio.ts';
 import { longDate, sourceNote, splitLines } from '../../../../shared/recordText.ts';
@@ -13,9 +13,10 @@ import { Tabs } from '../../ui/Tabs.tsx';
 import { SampleTags } from '../roots/kit.tsx';
 import { AiLab } from './AiLab.tsx';
 import { Census } from './Census.tsx';
+import { CleanCopy } from './CleanCopy.tsx';
 import { Compare, type Mark } from './Compare.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
-import { FaceBoxes } from './FaceBoxes.tsx';
+import { PhotoPanels } from '../photos/PhotoDetails.tsx';
 import { FoundPanel } from './FoundTabs.tsx';
 import { PhotoWords } from './PhotoWords.tsx';
 import { Scenes } from './Scenes.tsx';
@@ -37,6 +38,7 @@ import {
 import { POSTCARD } from './sample.ts';
 import { useListen } from './useListen.ts';
 import { SampleReading, WordsTab } from './WordsTab.tsx';
+import { Workbench } from '../audio/Workbench.tsx';
 import s from './Record.module.css';
 
 /** The screen for one file of an Individual account: the file itself, what has been saved about it, and every way to correct, clean, listen to and export it. */
@@ -68,6 +70,10 @@ function Record({
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
   const [cleaned, setCleaned] = useState<{ url: string; label: string } | null>(null);
+  // the cleaned copy kept beside the original (Module 3, simple view)
+  const [kept, setKept] = useState<{ url: string; label: string } | null>(null);
+  const showKept = useCallback((url: string | null, label: string) => setKept(url ? { url, label } : null), []);
+  const run = level(14);
 
   const edit = level(37);
   const canEdit = edit === 'Full' || edit === 'Limited';
@@ -136,8 +142,8 @@ function Record({
     if (l) marks.push({ id: 'say', top: l.top, left: l.left, width: l.right - l.left, height: 4.1, tone: 'line' });
   }
 
-  const after = cleaned?.url ?? (postcard ? POSTCARD.after : null);
-  const afterLabel = cleaned?.label ?? 'Cleaned (sample)';
+  const after = cleaned?.url ?? kept?.url ?? (postcard ? POSTCARD.after : null);
+  const afterLabel = cleaned?.label ?? kept?.label ?? 'Cleaned (sample)';
 
   return (
     <div className={s.page}>
@@ -204,12 +210,14 @@ function Record({
             <p className={s.hint}>
               {cleaned
                 ? 'Drag the handle to compare your original with the copy the AI lab made in this browser.'
-                : 'Drag the handle to compare the original card with the cleaned copy. Marked words are ones the reader was not sure about. The cleaned copy is a prepared example.'}
+                : kept
+                  ? 'Drag the handle to compare your original with the cleaned copy.'
+                  : 'Drag the handle to compare the original card with the cleaned copy. Marked words are ones the reader was not sure about. The cleaned copy is a prepared example.'}
             </p>
           ) : null}
           {step?.notCleaned ? <p className={s.hint}>Not cleaned: the original was used.</p> : null}
-          {media === 'image' && after === null ? (
-            <p className={s.hint}>Use the AI lab below to make a cleaned copy here, next to your original.</p>
+          {media === 'image' && (variant === 'paper' || variant === 'photo') ? (
+            <CleanCopy file={file} page={page} photo={variant === 'photo'} canRun={run === 'Full'} onShow={showKept} />
           ) : null}
           {media === 'image' && (variant === 'paper' || variant === 'photo') ? (
             <AiLab file={file} onResult={(url, label) => setCleaned(url ? { url, label } : null)} />
@@ -217,7 +225,7 @@ function Record({
           {media === 'image' && variant === 'photo' ? (
             <PhotoWords file={file} onResult={(url, label) => setCleaned(url ? { url, label } : null)} onNotes={() => setTab('words')} />
           ) : null}
-          {media === 'image' && variant === 'photo' ? <FaceBoxes file={file} /> : null}
+          {media === 'image' && variant === 'photo' ? <PhotoPanels file={file} /> : null}
         </div>
 
         <section className={s.found} aria-label="What ACTIGEN found">
@@ -232,7 +240,30 @@ function Record({
             />
           </div>
           <div role="tabpanel" id={`rec-panel-${shown}`} aria-labelledby={`rec-tab-${shown}`} className={s.panelBody}>
-            {shown === 'words' ? (
+            {shown === 'words' && timed ? (
+              <>
+                <Workbench file={file} view="simple" player={player} />
+                {pages.some((p) => p.text.trim()) ? (
+                  <details className={s.about}>
+                    <summary>Words typed earlier on this file</summary>
+                    <WordsTab
+                      file={file}
+                      variant={variant}
+                      pages={pages}
+                      page={Math.min(page, Math.max(file.pages, 1))}
+                      onPage={setPage}
+                      canEdit={canEdit}
+                      canCheck={canEdit}
+                      reload={reload}
+                      speaking={null}
+                      word={null}
+                      time={time}
+                      onSeek={seek}
+                    />
+                  </details>
+                ) : null}
+              </>
+            ) : shown === 'words' ? (
               <>
                 {postcard ? <SampleReading speaking={listen.speaking} word={listen.word} /> : null}
                 {postcard ? <h3 className={s.sub}>Words saved for this file</h3> : null}

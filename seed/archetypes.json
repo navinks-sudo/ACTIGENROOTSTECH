@@ -233,6 +233,127 @@
     },
     {
       "nos": [
+        43,
+        44
+      ],
+      "archetype": "ai_task",
+      "component": "task",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "One job per recording moves through checking, measuring, five-minute pieces and chapters on the server's worker (leases, retries, resume at the unfinished piece). Words and speakers are typed and timed by a person, with every change kept; speech to words and speaker finding need engines, which are not connected, so nothing is written by itself.",
+      "endpoints": [
+        "GET /api/audio/jobs",
+        "POST /api/audio/jobs",
+        "GET /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/cancel",
+        "POST /api/audio/jobs/:id/retry",
+        "DELETE /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/measures",
+        "POST /api/audio/jobs/:id/segments",
+        "PUT /api/audio/jobs/:id/segments/:seg",
+        "DELETE /api/audio/jobs/:id/segments/:seg",
+        "GET /api/audio/jobs/:id/segments/:seg/history",
+        "PUT /api/audio/jobs/:id/speakers",
+        "PUT /api/audio/jobs/:id/chapters",
+        "POST /api/audio/jobs/:id/chapters/rules",
+        "POST /api/audio/jobs/:id/marks",
+        "DELETE /api/audio/jobs/:id/marks/:mark",
+        "PUT /api/audio/jobs/:id/catalogue",
+        "POST /api/audio/jobs/:id/approve",
+        "GET /api/audio/jobs/:id/export",
+        "GET /api/audio/search",
+        "GET /api/files/:id/content"
+      ],
+      "tests": [
+        "server/test/audio.test.ts",
+        "shared/test/audioText.test.ts",
+        "web/test/audio.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        46,
+        47,
+        101,
+        148
+      ],
+      "archetype": "ai_task",
+      "component": "task",
+      "ai": false,
+      "status": "built",
+      "note": "Chapters from pauses and speaker changes (simple rules), subtitles and text exported as SRT, VTT, text and JSON, search that returns the time something was said, and the original recording never changed; no voice copy can be made.",
+      "endpoints": [
+        "GET /api/audio/jobs",
+        "POST /api/audio/jobs",
+        "GET /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/cancel",
+        "POST /api/audio/jobs/:id/retry",
+        "DELETE /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/measures",
+        "POST /api/audio/jobs/:id/segments",
+        "PUT /api/audio/jobs/:id/segments/:seg",
+        "DELETE /api/audio/jobs/:id/segments/:seg",
+        "GET /api/audio/jobs/:id/segments/:seg/history",
+        "PUT /api/audio/jobs/:id/speakers",
+        "PUT /api/audio/jobs/:id/chapters",
+        "POST /api/audio/jobs/:id/chapters/rules",
+        "POST /api/audio/jobs/:id/marks",
+        "DELETE /api/audio/jobs/:id/marks/:mark",
+        "PUT /api/audio/jobs/:id/catalogue",
+        "POST /api/audio/jobs/:id/approve",
+        "GET /api/audio/jobs/:id/export",
+        "GET /api/audio/search",
+        "GET /api/files/:id/content"
+      ],
+      "tests": [
+        "server/test/audio.test.ts",
+        "shared/test/audioText.test.ts",
+        "web/test/audio.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        65
+      ],
+      "archetype": "ai_task",
+      "component": "task",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "People, places and dates are marked by a person on a stretch of time, with the words said then kept as evidence. Hearing names by itself needs an engine, which is not connected.",
+      "endpoints": [
+        "GET /api/audio/jobs",
+        "POST /api/audio/jobs",
+        "GET /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/cancel",
+        "POST /api/audio/jobs/:id/retry",
+        "DELETE /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/measures",
+        "POST /api/audio/jobs/:id/segments",
+        "PUT /api/audio/jobs/:id/segments/:seg",
+        "DELETE /api/audio/jobs/:id/segments/:seg",
+        "GET /api/audio/jobs/:id/segments/:seg/history",
+        "PUT /api/audio/jobs/:id/speakers",
+        "PUT /api/audio/jobs/:id/chapters",
+        "POST /api/audio/jobs/:id/chapters/rules",
+        "POST /api/audio/jobs/:id/marks",
+        "DELETE /api/audio/jobs/:id/marks/:mark",
+        "PUT /api/audio/jobs/:id/catalogue",
+        "POST /api/audio/jobs/:id/approve",
+        "GET /api/audio/jobs/:id/export",
+        "GET /api/audio/search",
+        "GET /api/files/:id/content"
+      ],
+      "tests": [
+        "server/test/audio.test.ts",
+        "shared/test/audioText.test.ts",
+        "web/test/audio.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
         109
       ],
       "archetype": "people",
@@ -445,12 +566,16 @@
       "component": "face",
       "ai": false,
       "status": "built",
-      "note": "Face permission can only be given or withdrawn by an Admin, and each change is written to the history.",
+      "note": "Face permission can only be given or withdrawn by an Admin, and each change is written to the history. Withdrawing it takes away the picture cut from the face; an Admin can delete all of a person's face data at once, and switch faces off for the whole space.",
       "endpoints": [
-        "PUT /api/people/:id/face"
+        "PUT /api/people/:id/face",
+        "DELETE /api/people/:id/face-data",
+        "GET /api/space/faces",
+        "PUT /api/space/faces"
       ],
       "tests": [
-        "server/test/findings.test.ts"
+        "server/test/findings.test.ts",
+        "server/test/photos.test.ts"
       ]
     },
     {
@@ -595,6 +720,67 @@
       ],
       "tests": [
         "server/test/library.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        12
+      ],
+      "archetype": "album",
+      "component": "task",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "A person draws a rectangle around each photo on an album page, moves and resizes it; each becomes a photo of its own, as private as the page, and the page is never changed. Finding the photos on the page by itself needs a picture engine, which is not connected.",
+      "endpoints": [
+        "GET /api/files/:id/album",
+        "POST /api/files/:id/album",
+        "DELETE /api/album-photos/:id",
+        "POST /api/features/:n/upload"
+      ],
+      "tests": [
+        "server/test/photos.test.ts",
+        "web/test/photos.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        77
+      ],
+      "archetype": "faces",
+      "component": "task",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "Boxes around faces are drawn and named by hand, for people who agreed, with the history of every name given and taken away. Finding faces by itself needs the AI engine, which is not connected; nothing is ever matched.",
+      "endpoints": [
+        "GET /api/files/:id/faces",
+        "POST /api/files/:id/faces",
+        "DELETE /api/faces/:id",
+        "GET /api/files/:id/faces/history"
+      ],
+      "tests": [
+        "server/test/faces.test.ts",
+        "server/test/photos.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        120
+      ],
+      "archetype": "faces",
+      "component": "task",
+      "ai": false,
+      "status": "built",
+      "note": "A named face box becomes the person's picture on their page: that part of the photo, shown, not copied. Deleting the box or withdrawing permission takes it away.",
+      "endpoints": [
+        "PUT /api/people/:id/picture",
+        "GET /api/people/:id"
+      ],
+      "tests": [
+        "server/test/photos.test.ts",
+        "web/test/photos.test.ts",
+        "server/test/roles.test.ts"
       ]
     }
   ]

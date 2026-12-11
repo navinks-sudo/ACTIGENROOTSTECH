@@ -153,10 +153,10 @@ export const DocPage = z.object({
   retryAt: Iso.nullable(),
   /** The step a failed page stopped at; Retry starts again there. */
   failedStep: PageState.nullable(),
-  /** No restorer was connected, so the original page was used. */
+  /** The original page was used: no restorer is connected, it could not be reached, or its copy was not better. The reason says which. */
   notCleaned: z.boolean(),
-  /** Whether a quality measure was saved for this page. */
-  measured: z.enum(['browser', 'not_measured']).nullable(),
+  /** Whether a quality measure was saved for this page: by the restoring engine, in the browser, or not at all. */
+  measured: z.enum(['engine', 'browser', 'not_measured']).nullable(),
   /** Where the text came from: a person typed it, or it was taken from the text inside the file. Null while there is none. */
   source: z.enum(['person', 'file_text']).nullable(),
   blank: z.boolean(),

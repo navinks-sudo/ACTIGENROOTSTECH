@@ -1,6 +1,8 @@
+import { z } from 'zod';
 import { faces, MAX_BOXES, type FaceTag } from '../../../shared/contract/faces.ts';
 import { audit } from '../audit.ts';
 import { decideFeature } from '../authz.ts';
+import type { App } from '../context.ts';
 import { newId, now } from '../db.ts';
 import type { FileRow } from '../files.ts';
 import { HttpError } from '../http.ts';
@@ -13,6 +15,11 @@ import { find, outPerson, room, SELECT, type PRow } from './people.ts';
 // Nothing here finds or matches a face by itself. A person is named only if they agreed (their face permission, feature 136).
 const FACES = 77;
 const PERMISSION = 136;
+const CUTOUT = 120;
+
+/** The space's switch for faces (Module 5 "faces allowed"). On unless an Admin switched it off. */
+export const facesAllowed = (app: App, spaceId: string): boolean =>
+  app.db.one<{ value: string }>("SELECT value FROM space_settings WHERE space_id=? AND key='faces.allowed'", spaceId)?.value !== 'off';
 
 interface TagRow {
   id: string;
@@ -24,6 +31,7 @@ interface TagRow {
   by: string;
   at: string;
 }
+const Detail = z.object({ person: z.string() });
 const TAG = 'SELECT id,person_id,x,y,w,h,by,at FROM face_tags';
 
 /** The photo, if this person may see it. Other kinds of file have no faces to name. */
@@ -52,12 +60,19 @@ function tagOut(c: Ctx, t: TagRow): FaceTag {
 export function faceRoutes(r: Routes): void {
   r.add(faces.list, { guard: { feature: FACES, action: 'view' } }, async (c) => {
     const f = photo(c, c.params.id ?? '');
-    return { tags: c.app.db.all<TagRow>(`${TAG} WHERE file_id=? ORDER BY at, id`, f.id).map((t) => tagOut(c, t)), max: MAX_BOXES };
+    if (!facesAllowed(c.app, c.spaceId)) return { tags: [], max: MAX_BOXES, allowed: false };
+    return {
+      tags: c.app.db.all<TagRow>(`${TAG} WHERE file_id=? ORDER BY at, id`, f.id).map((t) => tagOut(c, t)),
+      max: MAX_BOXES,
+      allowed: true,
+    };
   });
 
   r.add(faces.add, { guard: { feature: FACES, action: 'correct' } }, async (c, i) => {
     const { app } = c;
     const f = photo(c, c.params.id ?? '');
+    if (!facesAllowed(app, c.spaceId))
+      throw new HttpError(403, 'Faces are switched off for this space. An Admin can switch them on under Faces.', 'faces_off');
     const id = newId();
     app.db.tx(() => {
       if ((app.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM face_tags WHERE file_id=?', f.id)?.n ?? 0) >= MAX_BOXES)
@@ -144,5 +159,84 @@ export function faceRoutes(r: Routes): void {
       rid: c.rid,
     });
     return { ok: true as const };
+  });
+
+  r.add(faces.history, { guard: { feature: FACES, action: 'view' } }, async (c) => {
+    const f = photo(c, c.params.id ?? '');
+    if (!facesAllowed(c.app, c.spaceId)) return { events: [] };
+    const rows = c.app.db.all<{ action: string; actor: string | null; detail: string; at: string }>(
+      "SELECT action,actor,detail,at FROM audit WHERE space_id=? AND action IN ('face.named','face.removed') AND json_extract(detail,'$.file')=? ORDER BY seq LIMIT 500",
+      c.spaceId,
+      f.id,
+    );
+    return {
+      events: rows.map((e) => {
+        const pid = Detail.safeParse(JSON.parse(e.detail)).data?.person ?? '';
+        const p = c.app.db.one<PRow>(`${SELECT} WHERE id=?`, pid);
+        return {
+          action: e.action === 'face.named' ? ('named' as const) : ('removed' as const),
+          name: p ? outPerson(c.app, c.actor, p).name : 'Someone no longer in this space',
+          by: c.app.db.one<{ name: string }>('SELECT name FROM users WHERE id=?', e.actor ?? '')?.name ?? 'Someone',
+          at: e.at,
+        };
+      }),
+    };
+  });
+
+  r.add(faces.picture, { guard: { feature: CUTOUT, action: 'correct' } }, async (c, i) => {
+    const { app } = c;
+    const p = find(app, c.spaceId, c.params.id ?? '');
+    if (!p) throw new HttpError(404, 'That person is not here.', 'not_found');
+    if (i.tagId) {
+      const t = app.db.one<{ file_id: string; person_id: string }>(
+        'SELECT file_id,person_id FROM face_tags WHERE id=? AND space_id=?',
+        i.tagId,
+        c.spaceId,
+      );
+      if (!t || t.person_id !== p.id) throw new HttpError(404, 'That box is not one of this person.', 'not_found');
+      photo(c, t.file_id);
+      if (!p.face_permission)
+        throw new HttpError(403, `${outPerson(app, c.actor, p).name} has not allowed their face to be named.`, 'face_not_allowed');
+    }
+    app.db.run('UPDATE people SET picture_tag=? WHERE id=?', i.tagId, p.id);
+    audit(app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: i.tagId ? 'face.picture_set' : 'face.picture_cleared',
+      target: p.id,
+      detail: { box: i.tagId },
+      rid: c.rid,
+    });
+    return { ok: true as const };
+  });
+
+  // On request (or when the family asks): every box of this person goes at once, with their picture, and permission is switched off.
+  r.add(faces.forget, { guard: { feature: PERMISSION, action: 'admin' } }, async (c) => {
+    const { app } = c;
+    const p = find(app, c.spaceId, c.params.id ?? '');
+    if (!p) throw new HttpError(404, 'That person is not here.', 'not_found');
+    let out = { deletedBoxes: 0, deletedPicture: false };
+    app.db.tx(() => {
+      const pic = app.db.one<{ picture_tag: string | null }>('SELECT picture_tag FROM people WHERE id=?', p.id)?.picture_tag ?? null;
+      const boxes = app.db.run(
+        'DELETE FROM face_tags WHERE space_id=? AND person_id IN (SELECT id FROM people WHERE id=? OR merged_into=?)',
+        c.spaceId,
+        p.id,
+        p.id,
+      );
+      app.db.run('UPDATE people SET face_permission=0, face_by=?, picture_tag=NULL WHERE id=? OR merged_into=?', c.user.id, p.id, p.id);
+      out = { deletedBoxes: boxes, deletedPicture: pic !== null };
+      audit(app.db, {
+        space: c.spaceId,
+        actor: c.user.id,
+        role: c.actor.baseRole,
+        action: 'face.data_deleted',
+        target: p.id,
+        detail: out,
+        rid: c.rid,
+      });
+    });
+    return out;
   });
 }

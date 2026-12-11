@@ -64,6 +64,21 @@ export function outPerson(app: App, a: Actor, p: PRow): PersonOut {
     sample: !!p.sample,
   };
 }
+/** Feature 120: the face box chosen as this person's picture, if its photo may be opened by this person and faces are on. */
+function pictureOf(app: App, a: Actor, id: string): { fileId: string; x: number; y: number; w: number; h: number } | null {
+  if (
+    app.db.one<{ value: string }>(
+      "SELECT value FROM space_settings WHERE space_id=(SELECT space_id FROM people WHERE id=?) AND key='faces.allowed'",
+      id,
+    )?.value === 'off'
+  )
+    return null;
+  const t = app.db.one<{ file_id: string; x: number; y: number; w: number; h: number; living: string; collection_id: string | null }>(
+    "SELECT t.file_id,t.x,t.y,t.w,t.h,f.living,f.collection_id FROM people p JOIN face_tags t ON t.id=p.picture_tag JOIN files f ON f.id=t.file_id AND f.status='active' WHERE p.id=?",
+    id,
+  );
+  return t && fileVisible(app, a, t) ? { fileId: t.file_id, x: t.x, y: t.y, w: t.w, h: t.h } : null;
+}
 export const find = (app: App, space: string, id: string): PRow | undefined =>
   app.db.one<PRow>(`${SELECT} WHERE id=? AND space_id=? AND merged_into IS NULL`, id, space);
 const one = (app: App, space: string, id: string): PRow => {
@@ -252,6 +267,7 @@ export function peopleRoutes(r: Routes): void {
             )
             .filter((f) => fileVisible(app, c.actor, f))
             .map((f) => ({ id: f.id, name: f.name })),
+      picture: me.masked ? null : pictureOf(app, c.actor, p.id),
       linkSources: me.masked
         ? []
         : app.db
@@ -345,7 +361,13 @@ export function peopleRoutes(r: Routes): void {
   });
   r.add(people.face, { guard: { feature: 136, action: 'admin' } }, async (c, i) => {
     const p = one(c.app, c.spaceId, c.params.id ?? '');
-    c.app.db.run('UPDATE people SET face_permission=?, face_by=? WHERE id=?', i.allowed ? 1 : 0, c.user.id, p.id);
+    // Withdrawing permission also takes away the picture cut from their face (the boxes stay: they are what people said, and the Admin can delete them all).
+    c.app.db.run(
+      `UPDATE people SET face_permission=?, face_by=?${i.allowed ? '' : ', picture_tag=NULL'} WHERE id=?`,
+      i.allowed ? 1 : 0,
+      c.user.id,
+      p.id,
+    );
     audit(c.app.db, {
       space: c.spaceId,
       actor: c.user.id,
