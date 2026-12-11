@@ -224,7 +224,10 @@ const en = {
   'enrol.button': 'Turn on',
   'enrol.done': 'I have saved them',
   'enrol.recovery': 'Save these recovery codes somewhere safe. Each works once, and they are not shown again.',
-  'enrol.step1': 'Add this key to your authenticator app (choose "enter a key"), then type the 6-digit code it shows.',
+  'enrol.step1':
+    'Scan this QR code with your authenticator app (Google Authenticator, Microsoft Authenticator or similar), then type the 6-digit code it shows.',
+  'enrol.qr': 'QR code to scan with your authenticator app',
+  'enrol.key': 'Cannot scan? Choose "enter a key" in the app and type this key:',
   'enrol.step1b': 'The key is shown only now. Keep it private.',
   'enrol.sub': 'Your space asks for a second step when you sign in.',
   'enrol.title': 'Set up the second step',

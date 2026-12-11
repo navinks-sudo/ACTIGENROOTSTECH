@@ -11,7 +11,7 @@ const SPOT = [
 ];
 // features with a working screen of their own (web/src/features/spacetools/routes.tsx): not the shared board frame, so not in the spot check
 const OWN = new Set([6, 7, 11, 143, 157, 158, 160, 161]);
-const READY = "document.querySelector('h1') && document.body.innerText.includes('Build note:')";
+const READY = "document.querySelector('h1') && document.querySelector('nav[aria-label=Steps]')";
 const CONTRAST = `(() => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 1;
   const cx = cv.getContext('2d', { willReadFrequently: true });
@@ -55,7 +55,7 @@ await scenario({ name: 'tools', port: 8094, email: 'sam.okafor@walsh.example.tes
     ] as const) {
       await t.open(`/app/tools/${n}`, w, h, READY);
       const body = await page.eval<string>('document.body.innerText');
-      const parts = ['Viewing as', 'Who can do what', 'Recorded, private and checked', 'Build note:'].filter(
+      const parts = ['Choose', 'Settings', 'Run', 'Check', 'Done', 'Who can use this'].filter(
         (p) => !body.toLowerCase().includes(p.toLowerCase()),
       );
       check(`${id(n)} at ${w}: the shared parts are all there`, parts.length === 0, parts.join(', '));
@@ -98,28 +98,6 @@ await scenario({ name: 'tools', port: 8094, email: 'sam.okafor@walsh.example.tes
     problems.length === 0,
     problems.slice(0, 4).join(' || '),
   );
-  // saved results: none on a fresh page; after one is saved, a Results card appears in a Collection (Grid, Thumbnails, Table)
-  const heading = "[...document.querySelectorAll('h2')].some((h) => h.innerText === 'Results')";
-  await t.open('/app/tools/5', 1440, 900, READY);
-  check('a fresh page has no Results card', !(await page.eval<boolean>(heading)));
-  // two results: a list of one shows no view buttons, as there is nothing to switch between
-  const save = (text: string): Promise<number> =>
-    page.eval<number>(
-      `(async () => { const s = await fetch('/api/session').then((r) => r.json()); const r = await fetch('/api/features/5/results', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': s.csrf }, body: JSON.stringify({ body: { text: ${JSON.stringify(text)} } }) }); return r.status; })()`,
-    );
-  const saved = [await save('Peg is on the left, Tom on the right'), await save('The dog is Rex')];
-  check(
-    'two results are saved',
-    saved.every((x) => x === 200 || x === 201),
-    saved.join(','),
-  );
-  await t.open('/app/tools/5', 1440, 900, READY);
-  await page.until(heading, 'the Results card');
-  const views = await page.eval<string>(
-    "[...document.querySelectorAll('[role=group][aria-label=\"Show as\"] button')].map((b) => b.innerText.trim()).join(',')",
-  );
-  check('the Results card offers Grid, Thumbnails and Table', views === 'Grid,Thumbnails,Table', views);
-  check('the saved words are listed', (await page.eval<string>('document.body.innerText')).includes('Peg is on the left'));
-  await t.shot('S11-005-results-1440.png');
+  // saved results now show on the file they came from: e2e/familyTools.ts runs that whole flow
   check('no errors in the console and no refused calls', t.noise().length === 0, JSON.stringify(t.noise()).slice(0, 300));
 });

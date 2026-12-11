@@ -131,7 +131,7 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
 
       {sample ? <h2 className={styles.exampleHead}>See an example</h2> : null}
       {sample ? (
-        <div className={styles.grid}>
+        <div className={styles.grid} data-sample={n}>
           <div className={styles.column}>
             <Panel title="Example" aside={<Chip tone="amber">Example, not your file</Chip>}>
               <div className={styles.stack}>

@@ -560,7 +560,7 @@ async function screensWalk(s: Session): Promise<void> {
     await s.settle();
     await sc.open(s);
     await wait(900);
-    await b.eval("(() => { const h = document.querySelector('h1'); h.tabIndex = -1; h.focus(); })()"); // Tab then starts from the heading, as a person reading down the page would
+    await b.eval("(() => { const m = document.querySelector('main, .main'); m.tabIndex = -1; m.focus(); })()"); // Tab then starts at the top of the page body (the section bar sits above the heading)
     const stops: { name: string; mark: boolean; tag: string }[] = [];
     for (let i = 0; i < 160; i++) {
       await pressKey(b, 'Tab', 'Tab', 9);

@@ -551,19 +551,19 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
   );
   check('S4-12: Stop this pass ends it, and the list says Stopped', true);
 
-  // the prepared example sits under the Task card
-  await t.open('/app/tools/27', 1440, 900, 'document.querySelector(\'[data-sample="27"]\')');
+  // the example sits under the tool steps (tool 37 has one)
+  await t.open('/app/tools/37', 1440, 900, 'document.querySelector(\'[data-sample="37"]\')');
   // the role letters higher up the tool page belong to another part of it, so only the prepared example is measured here
-  await look(t, 'S11-027', '/app/tools/27', await t.text('h1'), 'document.querySelector(\'[data-sample="27"]\')', '[data-sample="27"]');
-  await t.open('/app/tools/27', 1440, 900, 'document.querySelector(\'[data-sample="27"]\')');
+  await look(t, 'S11-037', '/app/tools/37', await t.text('h1'), 'document.querySelector(\'[data-sample="37"]\')', '[data-sample="37"]');
+  await t.open('/app/tools/37', 1440, 900, 'document.querySelector(\'[data-sample="37"]\')');
   check(
-    'S11-027: the prepared example is under the Task card and says Sample',
-    /Sample/.test(await t.text('[data-sample="27"]')) && /prepared example/.test(await t.text('[data-sample="27"]')),
+    'S11-037: the example is under the tool steps and says it is an example',
+    /Example, not your file/.test(await t.text('[data-sample="37"]')),
   );
-  await page.eval('document.querySelector(\'[data-sample="27"]\').scrollIntoView()');
-  await page.shot(join(SHOTS, 'S11-027-sample-1440.png'));
-  await t.open('/app/tools/27', 390, 844, 'document.querySelector(\'[data-sample="27"]\')');
-  check('S11-027: the example fits at 390', await t.fits());
+  await page.eval('document.querySelector(\'[data-sample="37"]\').scrollIntoView()');
+  await page.shot(join(SHOTS, 'S11-037-sample-1440.png'));
+  await t.open('/app/tools/37', 390, 844, 'document.querySelector(\'[data-sample="37"]\')');
+  check('S11-037: the example fits at 390', await t.fits());
   await page.viewport(1440, 900);
 
   // the visitor: a link with the code opens the guest page with the code already in the box, and the code lets them in

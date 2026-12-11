@@ -1,4 +1,5 @@
-import { useState, type SyntheticEvent, type ReactNode } from 'react';
+import { useEffect, useState, type SyntheticEvent, type ReactNode } from 'react';
+import QRCode from 'qrcode';
 import { admin } from '../../../shared/contract/admin.ts';
 import { auth } from '../../../shared/contract/auth.ts';
 import { call } from '../api.ts';
@@ -201,6 +202,21 @@ export function Guest(): ReactNode {
   );
 }
 
+// The authenticator link drawn as a QR code, made in the browser so the key never leaves this page.
+function EnrolQr({ uri }: { uri: string }): ReactNode {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let live = true;
+    void QRCode.toDataURL(uri, { margin: 1, width: 200 }).then((u) => live && setSrc(u));
+    return () => {
+      live = false;
+    };
+  }, [uri]);
+  return src ? (
+    <img src={src} width={200} height={200} alt={t('enrol.qr')} data-enrol-qr="" style={{ borderRadius: 8, alignSelf: 'center' }} />
+  ) : null;
+}
+
 export function EnrolFlow({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }): ReactNode {
   const start = useData(() => call(auth.mfaStart), 'enrol');
   const [code, setCode] = useState('');
@@ -229,6 +245,8 @@ export function EnrolFlow({ onDone, onCancel }: { onDone: () => void; onCancel: 
       {(d) => (
         <form className="stack" onSubmit={confirm}>
           <p>{t('enrol.step1')}</p>
+          <EnrolQr uri={d.uri} />
+          <p className="hint">{t('enrol.key')}</p>
           <code style={{ wordBreak: 'break-all', background: 'var(--paper2)', padding: 8, borderRadius: 8 }}>{d.secret}</code>
           <p className="hint">{t('enrol.step1b')}</p>
           <Err text={f.error} />

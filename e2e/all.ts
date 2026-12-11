@@ -34,6 +34,7 @@ const runs = [
   'noboards.ts',
   'ask.ts',
   'voice.ts',
+  'twostep.ts',
   'tree.ts',
 ];
 const failed = runs.filter(
