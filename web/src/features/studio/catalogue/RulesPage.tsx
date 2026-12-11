@@ -28,8 +28,9 @@ export function RulesPage(): ReactNode {
   const may = me.platform['roles.manage'] !== undefined && me.platform['roles.manage'] !== 'Hidden';
   const q = useResource(async () => {
     const list = await call(features.list, {});
+    const open = new Set(list.features.filter((f) => f.level !== 'Hidden').map((f) => f.no));
     const saved = await Promise.all(
-      ALL.map(
+      ALL.filter((r) => open.has(r.no)).map(
         async (r) =>
           [
             r.no,
@@ -95,36 +96,38 @@ export function RulesPage(): ReactNode {
               {RULE_GROUPS.map((g) => (
                 <Panel key={g.id} title={g.title} aside={<Chip tone="teal">{g.note}</Chip>}>
                   <div role="group" aria-label={g.title}>
-                    {g.rows.map((r) => {
-                      const f = names.get(r.no);
-                      return (
-                        <div key={r.no} className={styles.rule}>
-                          <span className={styles.no}>{r.no}</span>
-                          {r.chip ? (
-                            <span className={styles.ruleText}>
-                              <b>{f?.name ?? `Feature ${r.no}`}</b>
-                              <span>{r.hint}</span>
+                    {g.rows
+                      .filter((r) => names.get(r.no)?.level !== 'Hidden')
+                      .map((r) => {
+                        const f = names.get(r.no);
+                        return (
+                          <div key={r.no} className={styles.rule}>
+                            <span className={styles.no}>{r.no}</span>
+                            {r.chip ? (
+                              <span className={styles.ruleText}>
+                                <b>{f?.name ?? `Feature ${r.no}`}</b>
+                                <span>{r.hint}</span>
+                              </span>
+                            ) : (
+                              <Switch
+                                label={f?.name ?? `Feature ${r.no}`}
+                                hint={r.hint}
+                                on={value(r)}
+                                locked={r.locked ?? false}
+                                onChange={(on) => setMine({ ...mine, [r.no]: on })}
+                              />
+                            )}
+                            <span className={styles.ruleEnd}>
+                              {f ? <Chip tone={TAG_TONE[f.tag]}>{f.tag}</Chip> : null}
+                              {r.locked ? (
+                                <Chip icon="lock">{r.on ? 'Locked on' : 'Locked off'}</Chip>
+                              ) : r.chip ? (
+                                <Chip tone="teal">{r.chip}</Chip>
+                              ) : null}
                             </span>
-                          ) : (
-                            <Switch
-                              label={f?.name ?? `Feature ${r.no}`}
-                              hint={r.hint}
-                              on={value(r)}
-                              locked={r.locked ?? false}
-                              onChange={(on) => setMine({ ...mine, [r.no]: on })}
-                            />
-                          )}
-                          <span className={styles.ruleEnd}>
-                            {f ? <Chip tone={TAG_TONE[f.tag]}>{f.tag}</Chip> : null}
-                            {r.locked ? (
-                              <Chip icon="lock">{r.on ? 'Locked on' : 'Locked off'}</Chip>
-                            ) : r.chip ? (
-                              <Chip tone="teal">{r.chip}</Chip>
-                            ) : null}
-                          </span>
-                        </div>
-                      );
-                    })}
+                          </div>
+                        );
+                      })}
                   </div>
                   {g.footer ? <p className={styles.foot}>{g.footer}</p> : null}
                 </Panel>

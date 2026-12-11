@@ -17,7 +17,7 @@ import { TOOL_GROUPS } from './toolGroups.ts';
 
 const STATE: Record<FeatureCard['status'], string> = {
   built: 'Ready',
-  built_except_ai: 'Type the result until the engine is on',
+  built_except_ai: 'Type it yourself for now',
   not_built: 'Preview',
 };
 

@@ -6,6 +6,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { FAMILY_FEATURES } from '../shared/familyFeatures.ts';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Browser } from './cdp.ts';
@@ -107,6 +108,8 @@ function hiddenCells(): Set<string> {
     )
     .all())
     out.add(`${String(r.n)}:${String(r.role)}`);
+  // family and personal features are hidden from every role of an organisation until its Admin switches them on
+  for (const n of FAMILY_FEATURES) for (const role of Object.keys(WHO)) out.add(`${n}:${role}`);
   db.close();
   return out;
 }

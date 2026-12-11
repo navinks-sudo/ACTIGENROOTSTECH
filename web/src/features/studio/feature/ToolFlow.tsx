@@ -103,10 +103,17 @@ export function ToolFlow({
       window.setTimeout(() => setTyping('idle'), 1500);
       if (!last) setLast({ job: null, approver: r.approval?.approver ?? '', problem: '' });
       results.reload();
-      toast(r.approval ? `Sent for approval to ${r.approval.approver}.` : 'Kept. It waits in the Review queue for a second person.', {
-        tone: 'ok',
-        action: { label: 'Open the Review queue', onAction: () => navigate('/studio/review') },
-      });
+      // your role may check its own result (the server decides); then it counts at once and shows on the file
+      if (r.result?.state === 'accepted')
+        toast('Saved as checked. It shows on the file.', {
+          tone: 'ok',
+          action: fileHref ? { label: 'Open the file', onAction: () => navigate(fileHref) } : undefined,
+        });
+      else
+        toast(r.approval ? `Sent for approval to ${r.approval.approver}.` : 'Kept. It waits in the Review queue for a second person.', {
+          tone: 'ok',
+          action: { label: 'Open the Review queue', onAction: () => navigate('/studio/review') },
+        });
     } catch (e) {
       setProblem(say(e));
       setTyping('idle');
@@ -141,9 +148,9 @@ export function ToolFlow({
       <nav className={styles.steps} aria-label="Steps">
         <ol>
           {STEPS.map((s, i) => (
-            <li key={s} data-done={(done[i] && i !== current) || undefined} aria-current={i === current ? 'step' : undefined}>
+            <li key={s} data-done={(done[i] && i < current) || undefined} aria-current={i === current ? 'step' : undefined}>
               <button type="button" className={cx(styles.stepBtn, i === current && styles.stepOn)} onClick={() => go(i)}>
-                <span className={styles.stepDot}>{done[i] && i !== current ? <Icon name="check" size={13} /> : i + 1}</span>
+                <span className={styles.stepDot}>{done[i] && i < current ? <Icon name="check" size={13} /> : i + 1}</span>
                 {s}
               </button>
             </li>
@@ -259,7 +266,11 @@ export function ToolFlow({
                     <Button state={typing} disabled={typed.trim().length < 2 || (needsFile && !file)} onClick={() => void keep()}>
                       Keep it for review
                     </Button>
-                    <span className={styles.mut}>A second person checks it before it counts.</span>
+                    <span className={styles.mut}>
+                      {d.can.approve === 'allow'
+                        ? 'Your role checks it as you keep it. A result about a person still needs a second person.'
+                        : 'A second person checks it before it counts.'}
+                    </span>
                   </div>
                 </div>
               ) : (

@@ -60,7 +60,7 @@ export function StudioFeaturePage({ params, series }: { params: StudioParams; se
   if (detail.status === 'error' && detail.error.status === 403)
     return (
       <div className={styles.page}>
-        <PageHeader title="This tool is not open to you" sub="Your role does not include it. You can ask for it below." />
+        <PageHeader title="This tool is not part of your role" sub="Your role does not include it. You can ask for it below." />
         <div className="fr">
           <RequestAccessCard error={detail.error} feature={n} />
         </div>
