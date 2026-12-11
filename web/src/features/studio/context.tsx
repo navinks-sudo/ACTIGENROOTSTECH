@@ -50,7 +50,8 @@ export function useStudio(): StudioValue {
 }
 /** A page names where it is, and the pages above it, for the line at the top of the Studio ("Projects / Family photographs / Postcard"). */
 export function useCrumb(text: string, parents: Crumb[] = []): void {
-  const { setCrumb } = useStudio();
+  // outside the Studio (a family account's tool page) there is no crumb line, so this does nothing
+  const setCrumb = useContext(Ctx)?.setCrumb ?? noCrumb;
   const key = JSON.stringify([...parents, { label: text }]);
   useEffect(() => {
     const trail: unknown = JSON.parse(key);
@@ -58,6 +59,7 @@ export function useCrumb(text: string, parents: Crumb[] = []): void {
     return () => setCrumb([]);
   }, [key, setCrumb]);
 }
+const noCrumb = (): void => undefined;
 const isCrumb = (c: unknown): c is Crumb => typeof c === 'object' && c !== null && 'label' in c && typeof c.label === 'string';
 
 /** A file page: Projects, then the file's project (when it has one), then the file. */

@@ -9,7 +9,8 @@ import { Chip } from '../../../ui/Chip.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { useToast } from '../../../ui/Toast.tsx';
 import { cx } from '../../../ui/cx.ts';
-import { fileHome } from '../files/toolsFor.ts';
+import { familyWords } from '../../tools/model.ts';
+import { familyHome, fileHome } from '../files/toolsFor.ts';
 import { useResource } from '../hooks.ts';
 import { saveText } from '../kit/download.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
@@ -18,11 +19,14 @@ import { Status } from '../kit/Status.tsx';
 import type { Value } from './BlockView.tsx';
 import styles from './feature.module.css';
 
-const STEPS = ['Choose', 'Settings', 'Run', 'Review', 'Done'] as const;
+const STUDIO_STEPS = ['Choose', 'Settings', 'Run', 'Review', 'Done'] as const;
+/** A family checks a result; the Studio reviews it. */
+const FAMILY_STEPS = ['Choose', 'Settings', 'Run', 'Check', 'Done'] as const;
 const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
 const words = (r: Result): string => Object.values(r.body).map(String).join(' · ') || 'Result';
 
-/** The one way through every tool: choose a file, settings, run, review, done. The bar at the top marks where you are; Next goes on. */
+/** The one way through every tool: choose a file, settings, run, review, done. The bar at the top marks where you are; Next goes on.
+ * A family account gets the same flow in its own words (Owner and Member, Check), with links into its own app. */
 export function ToolFlow({
   d,
   values,
@@ -38,6 +42,9 @@ export function ToolFlow({
   const toast = useToast();
   const { query } = useRoute();
   const n = d.feature.no;
+  const family = me.accountType === 'individual';
+  const STEPS = family ? FAMILY_STEPS : STUDIO_STEPS;
+  const role = (text: string): string => (family ? familyWords(text) : text);
   const needsFile = d.feature.archetype !== 'device' && d.feature.archetype !== 'connect' && d.feature.archetype !== 'mail';
   const files = useResource(() => call(library.files, { limit: 200, offset: 0 }), `tool-files-${n}`);
   const [file, setFile] = useState(() => query.get('file') ?? '');
@@ -53,7 +60,7 @@ export function ToolFlow({
   const canDecide = d.can.approve !== 'deny';
   const canExport = d.can.export !== 'deny';
   const chosen = files.data?.files.find((x) => x.id === file);
-  const fileHref = chosen ? fileHome(chosen) : '';
+  const fileHref = chosen ? (family ? familyHome(chosen) : fileHome(chosen)) : '';
   const list = results.data?.results ?? [];
   const accepted = list.filter((r) => r.state === 'accepted');
   const waiting = list.filter((r) => r.state === 'draft');
@@ -110,10 +117,14 @@ export function ToolFlow({
           action: fileHref ? { label: 'Open the file', onAction: () => navigate(fileHref) } : undefined,
         });
       else
-        toast(r.approval ? `Sent for approval to ${r.approval.approver}.` : 'Kept. It waits in the Review queue for a second person.', {
-          tone: 'ok',
-          action: { label: 'Open the Review queue', onAction: () => navigate('/studio/review') },
-        });
+        toast(
+          r.approval
+            ? `Sent for approval to ${r.approval.approver}.`
+            : family
+              ? 'Kept. It waits under Check for a second person.'
+              : 'Kept. It waits in the Review queue for a second person.',
+          family ? { tone: 'ok' } : { tone: 'ok', action: { label: 'Open the Review queue', onAction: () => navigate('/studio/review') } },
+        );
     } catch (e) {
       setProblem(say(e));
       setTyping('idle');
@@ -187,7 +198,7 @@ export function ToolFlow({
                       Open this file
                     </Link>
                   ) : f.files.length === 0 ? (
-                    <Link className={styles.link} to="/studio/files">
+                    <Link className={styles.link} to={family ? '/app/add' : '/studio/files'}>
                       Add a file first
                     </Link>
                   ) : null}
@@ -222,7 +233,7 @@ export function ToolFlow({
               {d.can.run === 'request' ? 'Ask for approval to run' : 'Run'}
             </Button>
             {!canRun ? (
-              <span className={styles.mut}>Your role ({me.roleLabel}) cannot run this. An Admin or Operator can.</span>
+              <span className={styles.mut}>{role(`Your role (${me.roleLabel}) cannot run this. An Admin or Operator can.`)}</span>
             ) : needsFile && !file ? (
               <span className={styles.mut}>Choose a file first.</span>
             ) : null}
@@ -264,7 +275,7 @@ export function ToolFlow({
                   />
                   <div className={styles.footer}>
                     <Button state={typing} disabled={typed.trim().length < 2 || (needsFile && !file)} onClick={() => void keep()}>
-                      Keep it for review
+                      {family ? 'Keep it to check' : 'Keep it for review'}
                     </Button>
                     <span className={styles.mut}>
                       {d.can.approve === 'allow'
@@ -281,19 +292,25 @@ export function ToolFlow({
         </Panel>
       </section>
 
-      <section id="tool-step-3" className={styles.stepPanel} aria-label="Review">
+      <section id="tool-step-3" className={styles.stepPanel} aria-label={STEPS[3]}>
         <Panel
-          title="4. Review"
+          title={`4. ${STEPS[3]}`}
           aside={
-            <Link className={styles.link} to="/studio/review">
-              Review queue
-            </Link>
+            family ? null : (
+              <Link className={styles.link} to="/studio/review">
+                Review queue
+              </Link>
+            )
           }
         >
           <Status q={results} rows={1}>
             {() =>
               list.length === 0 ? (
-                <p className={styles.mut}>Nothing to check yet. A result from Run, or one you type, waits here and in the Review queue.</p>
+                <p className={styles.mut}>
+                  {family
+                    ? 'Nothing to check yet. A result from Run, or one you type, waits here.'
+                    : 'Nothing to check yet. A result from Run, or one you type, waits here and in the Review queue.'}
+                </p>
               ) : (
                 <ul className={styles.results}>
                   {list.map((x) => (
@@ -318,7 +335,11 @@ export function ToolFlow({
               )
             }
           </Status>
-          {waiting.length > 0 && !canDecide ? <p className={styles.mut}>A checker decides on these in the Review queue.</p> : null}
+          {waiting.length > 0 && !canDecide ? (
+            <p className={styles.mut}>
+              {family ? 'The Owner or a Checker decides on these.' : 'A checker decides on these in the Review queue.'}
+            </p>
+          ) : null}
           {problem ? (
             <p className={styles.problem} role="alert">
               {problem}

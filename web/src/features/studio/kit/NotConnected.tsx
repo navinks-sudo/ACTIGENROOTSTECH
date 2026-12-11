@@ -14,11 +14,14 @@ export function NotConnected({ what, why }: { what: string; why: string }): Reac
       <p>
         <b>{what}: not connected.</b> {why}{' '}
         {admin ? (
-          <Link className={styles.link} to="/studio/connections">
+          <Link className={styles.link} to={me.accountType === 'individual' ? '/app/tools/160' : '/studio/connections'}>
             How to connect it →
           </Link>
         ) : (
-          <span>Ask your Admin to connect it. Until then you can still add, sort, check and export files by hand.</span>
+          <span>
+            {me.accountType === 'individual' ? 'Ask the Owner' : 'Ask your Admin'} to connect it. Until then you can still add, sort, check
+            and export files by hand.
+          </span>
         )}
       </p>
     </div>

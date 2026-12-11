@@ -15,6 +15,8 @@ export interface BlockCtx {
   locked: boolean;
   /** What a sample button does: point to the real action further down the page. */
   act: () => void;
+  /** Rewords sample text for the account (a family reads Owner where the Studio says Admin). */
+  words?: (text: string) => string;
 }
 
 const CHIP: Record<Tone, ChipTone> = { ok: 'ok', warn: 'amber', bad: 'red', info: 'teal', plain: 'neutral' };
@@ -59,6 +61,7 @@ export function BlockView({ blocks, path, ctx }: { blocks: Block[]; path: string
 
 function One({ b, k, ctx }: { b: Block; k: string; ctx: BlockCtx }): ReactNode {
   const { values, set } = ctx;
+  const w = ctx.words ?? ((x: string): string => x);
   switch (b.t) {
     case 'group':
       return (
@@ -67,11 +70,11 @@ function One({ b, k, ctx }: { b: Block; k: string; ctx: BlockCtx }): ReactNode {
         </div>
       );
     case 'text':
-      if (b.badge) return <Chip tone={CHIP[b.tone ?? 'plain']}>{b.text}</Chip>;
-      if (b.head) return <h3 className={styles.head}>{b.text}</h3>;
+      if (b.badge) return <Chip tone={CHIP[b.tone ?? 'plain']}>{w(b.text)}</Chip>;
+      if (b.head) return <h3 className={styles.head}>{w(b.text)}</h3>;
       return (
         <p className={styles.text} data-small={b.small || undefined} data-strong={b.strong || undefined}>
-          {b.text}
+          {w(b.text)}
         </p>
       );
     case 'kv':
@@ -85,7 +88,7 @@ function One({ b, k, ctx }: { b: Block; k: string; ctx: BlockCtx }): ReactNode {
     case 'note':
       return (
         <p className={styles.note} role="note" data-tone={b.tone}>
-          {b.text}
+          {w(b.text)}
         </p>
       );
     case 'image':

@@ -11,6 +11,8 @@ import { Chip } from '../../ui/Chip.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import { SampleTags } from '../roots/kit.tsx';
+import { FileResults } from '../studio/files/FileResults.tsx';
+import { FileTools } from '../studio/files/ToolCatalog.tsx';
 import { AiLab } from './AiLab.tsx';
 import { Census } from './Census.tsx';
 import { CleanCopy } from './CleanCopy.tsx';
@@ -156,6 +158,7 @@ function Record({
         <div className={s.between}>
           <h1 className={s.title}>{title}</h1>
           <div className={s.row}>
+            <FileTools file={file} size="sm" />
             <Button variant="ghost" size="sm" icon="link" onClick={() => void copy()}>
               Copy source note
             </Button>
@@ -296,6 +299,7 @@ function Record({
               <FoundPanel file={file} variant={variant} tab={shown} example={example} pages={pages} />
             )}
           </div>
+          <FileResults fileId={file.id} />
           <details className={s.about}>
             <summary>About this file</summary>
             <dl className={s.facts}>

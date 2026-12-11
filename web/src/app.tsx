@@ -3,7 +3,6 @@ import { ChangePassword, Guest, Invite, MfaEnrol, NotFound, Reset, SpacePicker }
 import { ConfirmEmail, Forgot, MfaCode, PricingPage, OpenPage, SignIn, SignUp, Sso, Verify } from './pages/authBoards.tsx';
 import { DevMail } from './pages/devMail.tsx';
 import { AllFeatures, AreaPage } from './pages/home.tsx';
-import { FeaturePage } from './pages/feature.tsx';
 import { Landing } from './pages/landing.tsx';
 import { FirstRun, SocialStep } from './pages/socialStep.tsx';
 import { BoardPage } from './pages/board.tsx';
@@ -43,7 +42,9 @@ const HelpPage = lazy(() => import('./features/help/HelpPage.tsx').then((m) => (
 const HelpCorner = lazy(() => import('./features/help/HelpPage.tsx').then((m) => ({ default: m.HelpCorner })));
 const CreditsPage = lazy(() => import('./features/credits/CreditsPage.tsx').then((m) => ({ default: m.CreditsPage })));
 const SettingsRoute = lazy(() => import('./features/settings/SettingsPage.tsx').then((m) => ({ default: m.SettingsRoute })));
-const ToolPage = lazy(() => import('./features/tools/ToolPage.tsx').then((m) => ({ default: m.ToolPage })));
+const FamilyToolPage = lazy(() =>
+  import('./features/studio/feature/StudioFeaturePage.tsx').then((m) => ({ default: m.StudioFeaturePage })),
+);
 const HomePage = lazy(() => import('./features/home/HomePage.tsx').then((m) => ({ default: m.HomePage })));
 const DevKitPage = lazy(() => import('./features/devkit/DevKitPage.tsx').then((m) => ({ default: m.DevKitPage })));
 const SamplesReviewPage = lazy(() =>
@@ -160,14 +161,15 @@ function Routes(): ReactNode {
   if ((m = at('/boards/:id')) && /^S\d{1,2}-\d{2}$/.test(m.id ?? '')) return <BoardPage id={m.id ?? ''} />;
   return <NotFound />;
 }
-/** A feature's own page. A family account gets the typed page; any other account type still gets the board it had. */
+/** A feature's own page: its own screen if it has one, otherwise the step-by-step tool page (the Studio's, for an organisation or an archive). */
 function FeaturePageFor({ n }: { n: number }): ReactNode {
   const me = useMe();
   const own = ownToolPage(n);
   if (own) return own;
   // An organisation or an archive opens the working Studio page of the feature, not the drawing of it.
   if (me.accountType !== 'individual') return <Redirect to={`/studio/tools/${n}`} />;
-  return <ToolPage n={n} fallback={<FeaturePage n={n} />} />;
+  // A family account gets the same step-by-step tool page as the Studio, in its own app and words.
+  return <FamilyToolPage params={{ n: String(n) }} series="S12" />;
 }
 const Redirect = ({ to }: { to: string }): ReactNode => {
   useEffect(() => navigate(to, true), [to]);
