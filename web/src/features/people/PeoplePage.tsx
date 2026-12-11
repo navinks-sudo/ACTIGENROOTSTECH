@@ -6,6 +6,7 @@ import { navigate } from '../../router.tsx';
 import { ErrorState, useData } from '../../ui.tsx';
 import { Chip } from '../../ui/Chip.tsx';
 import { Collection, type Column } from '../../ui/Collection.tsx';
+import { parseView } from '../../ui/collection.ts';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
@@ -50,8 +51,12 @@ const COLUMNS: readonly Column<PersonOut>[] = [
 export function PeoplePage(): ReactNode {
   const q = useData(() => call(people.list, { limit: 200, offset: 0 }), 'people-page');
   const [text, setText] = useState('');
-  // The tree opens first, as on the big family-history sites; ?view=list opens the list.
-  const [view, setView] = useState(() => (new URLSearchParams(location.search).get('view') === 'list' ? 'list' : 'tree'));
+  // The tree opens first, as on the big family-history sites; ?view=list opens the list, and so does the list's own ?view=grid|thumbs|table
+  // (the list writes its look into the address), so a reload or a shared link keeps the list.
+  const [view, setView] = useState(() => {
+    const v = new URLSearchParams(location.search).get('view');
+    return v === 'list' || parseView(v) ? 'list' : 'tree';
+  });
   const shown = useMemo(() => {
     const word = text.trim().toLowerCase();
     return (q.data?.people ?? []).filter((p) => !word || p.name.toLowerCase().includes(word));

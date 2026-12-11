@@ -441,24 +441,33 @@ await scenario({ name: 'person', port: 8151, email: OWNER }, async (t) => {
     (await bar()).includes('The records themselves are unchanged'),
   );
   await page.click('Ask about these');
-  await page.until("location.pathname === '/app/ask' && document.querySelector('#main form')", 'the Ask page', 6000);
+  // The chat Ask page: the two records arrive attached to the question, and the answer draws only on them.
+  await page.until(
+    "location.pathname === '/app/ask' && document.querySelectorAll('ul[aria-label=\"Attached files\"] li').length === 2",
+    'the Ask page with the two records attached',
+    6000,
+  );
+  const attached = await t.text('ul[aria-label="Attached files"]');
   check(
     t,
-    'Library: Ask about these opens Ask, looking only in the two records',
-    (await here(t)).includes('in=') && (await t.text('#main')).includes('Looking only in 2 chosen records'),
-    `${await here(t)} ${(await t.text('#main')).slice(0, 120)}`,
+    'Library: Ask about these opens Ask with the two records attached',
+    (await here(t)).includes('in=') && attached.includes(WEDDING) && attached.includes(REUNION),
+    `${await here(t)} ${attached.replace(/\s+/g, ' ')}`,
   );
   await q(
     t,
-    "(() => { const el = document.querySelector('input[aria-label=\"Your question\"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'wedding'); el.dispatchEvent(new Event('input', { bubbles: true })); })()",
+    "(() => { const el = document.querySelector('#ask-input'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, 'wedding'); el.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => el.form.requestSubmit(), 50); })()",
   );
-  await q(t, "[...document.querySelectorAll('#main form button')].find((b) => b.innerText.trim() === 'Ask').click()");
-  await page.until("/[1-9]\\d* items?, shown as/.test(document.querySelector('#main').innerText)", 'the results', 6000);
+  await page.until(
+    "(() => { const a = [...document.querySelectorAll('article[aria-label=Answer]')].at(-1); return a && !a.hasAttribute('aria-busy') && a.innerText.length > 0; })()",
+    'the answer',
+    10000,
+  );
   await wait(500);
-  const found = await t.text('#main');
+  const found = await q<string>(t, "[...document.querySelectorAll('article[aria-label=Answer]')].at(-1).innerText");
   check(
     t,
-    'Library: the results stay inside the two records',
+    'Library: the answer stays inside the two records',
     found.includes('Wedding speech') && !found.includes('Christmas'),
     found.replace(/\s+/g, ' ').slice(0, 200),
   );

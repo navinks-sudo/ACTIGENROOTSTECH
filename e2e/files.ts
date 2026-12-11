@@ -17,7 +17,7 @@ await scenario({ name: 'files', port: 8101, email: 'maeve.walsh@walsh.example.te
     ['/app/photos', 'Photos & albums', '48 photos', 'Thumbnails', 'S4-09'],
     ['/app/videos', 'Videos', '3 films', 'Grid', 'S4-05'],
     ['/app/audio', 'Audio', '5 recordings', 'Grid', 'S4-06'],
-    ['/app/tree', 'Family tree', '23 people', 'Grid', 'S4-07'],
+    ['/app/tree?view=list', 'Family tree', '23 people', 'Grid', 'S4-07'],
   ] as const;
   for (const [path, title, count, first, board] of AREAS) {
     await t.open(path, 1440, 900, READY);
@@ -93,7 +93,8 @@ await scenario({ name: 'files', port: 8101, email: 'maeve.walsh@walsh.example.te
   check('Timelines: Open goes to the person', true);
 
   // the phone
-  for (const path of [...AREAS.map((a) => a[0]), '/app/history']) {
+  // a list look in the address (?view=grid) also opens the Family tree on its list
+  for (const path of [...AREAS.map((a) => a[0].split('?')[0] ?? a[0]), '/app/history']) {
     for (const v of ['grid', 'thumbs', 'table']) {
       await t.open(`${path}?view=${v}`, 390, 844, READY);
       check(`${path} at 390 in ${v}: nothing runs off the side`, await t.fits());

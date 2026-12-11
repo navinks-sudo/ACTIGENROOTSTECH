@@ -338,8 +338,10 @@ await scenario({ name: 'roots-pages', port: 8103, email: 'sam.okafor@walsh.examp
     treeText.includes('Dashed lines') && treeText.includes('Voice to tree: not connected'),
   );
   check(
-    'tree: the list is still the first tab',
-    await page.eval<boolean>("document.querySelector('#main [role=tab]')?.textContent.includes('List')"),
+    'tree: the diagram is the first tab and opens first; the list is the next tab',
+    await page.eval<boolean>(
+      "(() => { const tabs = [...document.querySelectorAll('#main [role=tab]')]; return tabs[0]?.textContent.includes('Tree diagram') && tabs[0].getAttribute('aria-selected') === 'true' && (tabs[1]?.textContent.includes('List') ?? false); })()",
+    ),
   );
   const person = await page.eval<string>("document.querySelector('#main [aria-label=\"Family tree diagram\"] a').getAttribute('href')");
   await page.eval('document.querySelector("#main [aria-label=\\"Family tree diagram\\"] a").click()');
