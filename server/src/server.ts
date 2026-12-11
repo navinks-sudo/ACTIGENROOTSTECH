@@ -235,7 +235,7 @@ export function createHandler(app: App, routes: Routes): (req: IncomingMessage, 
         const site = req.headers['sec-fetch-site'];
         if (typeof site === 'string' && !['same-origin', 'none'].includes(site)) throw new HttpError(403, 'Request refused.', 'cross_site');
         const origin = req.headers.origin;
-        if (typeof origin === 'string' && origin !== app.cfg.origin) throw new HttpError(403, 'Request refused.', 'cross_site');
+        if (typeof origin === 'string' && !sameOrigin(app.cfg, origin)) throw new HttpError(403, 'Request refused.', 'cross_site');
       }
       if (m === null) throw new HttpError(404, 'Not found.', 'not_found');
       if (m === 'method') throw new HttpError(405, 'Not allowed.', 'method');
@@ -281,4 +281,12 @@ export function makeServer(app: App, routes: Routes): Server {
   server.headersTimeout = 15_000;
   server.keepAliveTimeout = 5_000;
   return server;
+}
+
+/** The app's own address. On this computer (local mode) localhost and 127.0.0.1 on the same port are the same place, so either is accepted. */
+export function sameOrigin(cfg: { origin: string; env: string }, origin: string): boolean {
+  if (origin === cfg.origin) return true;
+  if (cfg.env !== 'local') return false;
+  const twin = (o: string): string => o.replace('://localhost:', '://127.0.0.1:');
+  return twin(origin) === twin(cfg.origin);
 }
