@@ -3,11 +3,13 @@
 // and does what it says against the real server (add and remove an event, edit, share, link, history, ask the Owner, list export).
 // It starts its own copy of the app on port 8151 with a fresh sample database. Pictures go to evidence/screens/person.
 // Run:  node --env-file=.local/env e2e/person.ts        (the app must be built first: npm run build)
+import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { picture } from './fixtures.ts';
 import { root, scenario, wait, type Run } from './harness.ts';
 
 const SHOTS = resolve(root, '..', '..', 'evidence', 'screens', 'person');
+mkdirSync(SHOTS, { recursive: true });
 process.env.ACTIGEN_SHOTS ??= SHOTS;
 const READY = "document.querySelector('#page-title')";
 const BANNED = /\b(Gemini|GPT|ChatGPT|OpenAI|Anthropic|Claude|Hedra|D-ID|Runway|Kling|Veo|Wan|LLM|Qwen|Surya|Tesseract|model)\b/;

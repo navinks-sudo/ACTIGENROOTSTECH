@@ -151,11 +151,18 @@ export class Browser {
     if (!ok) throw new Error(`No list "${label}" with "${option}"`);
   }
   /** Gives a file chooser on the page these files, as if a person had picked them. */
-  async setFiles(selector: string, files: string[]): Promise<void> {
+  async setFiles(selector: string, files: string[], tries = 3): Promise<void> {
     const doc = await this.send('DOM.getDocument', {});
     const found = await this.send('DOM.querySelector', { nodeId: (doc.root as { nodeId: number }).nodeId, selector });
     if (!found.nodeId) throw new Error(`No chooser matches ${selector}`);
-    await this.send('DOM.setFileInputFiles', { nodeId: found.nodeId, files });
+    try {
+      await this.send('DOM.setFileInputFiles', { nodeId: found.nodeId, files });
+    } catch (e) {
+      // the page re-drew the chooser between finding it and filling it: find it again
+      if (tries <= 1 || !String(e).includes('Could not find node')) throw e;
+      await new Promise((r) => setTimeout(r, 200));
+      await this.setFiles(selector, files, tries - 1);
+    }
   }
   text(): Promise<string> {
     return this.eval<string>('document.body.innerText');

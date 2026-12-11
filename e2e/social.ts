@@ -151,16 +151,10 @@ try {
     await snap('org-1-one-more-step', w);
     await page.click('Continue');
     await page.until("location.pathname === '/welcome'", 'the first-run guide for an organisation', 10000);
-    await page.until(
-      "document.body.innerText.includes('Continue to Home') && document.body.innerText.toLowerCase().includes('first run')",
-      'the guide bar',
-      8000,
-    );
-    check(
-      label('an Archives person is told the guide is for Archives'),
-      (await page.text()).includes('This guide is for an Archives account.'),
-    );
-    await page.click('Continue to Home');
+    // an Archives account has its own first-run guide: four real setup steps, each can be skipped
+    await page.until("document.body.innerText.includes('Set up your archive')", 'the Archives first-run guide', 8000);
+    check(label('an Archives person gets the Archives first-run guide'), (await page.text()).includes('Skip for now'));
+    await page.click('Skip for now');
     await page.until("location.pathname === '/app/home'", 'Studio home', 8000);
     await ready();
     check(

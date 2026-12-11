@@ -318,7 +318,8 @@ await scenario({ name: 'rootsshell', port: 8102, email: 'sam.okafor@walsh.exampl
     (await page.eval<string>("localStorage.getItem('actigen.theme') ?? ''")) === '',
   );
   await page.eval("localStorage.setItem('actigen.theme', 'dark')");
-  await t.open('/app/settings', 1440, 900, "document.querySelector('#main')");
+  // Settings is a typed screen for an Individual now; a feature page is still drawn from its board
+  await t.open('/app/tools/5', 1440, 900, "document.querySelector('#main h1')");
   check(
     'theme: a screen drawn as a picture stays light inside the dark shell',
     await page.eval<boolean>(

@@ -336,7 +336,10 @@ try {
         check(`${label}: page check`, problems.length === 0, problems.slice(0, 3).join('; '));
         const contrast = await b.eval<{ checked: number; bad: string[] }>(CONTRAST);
         check(`${label}: contrast (${contrast.checked} texts)`, contrast.bad.length === 0, contrast.bad.slice(0, 4).join('; '));
-        const denied = await b.eval<boolean>("Boolean(document.querySelector('[role=alert]'))");
+        // a refusal is the Studio's alert, or, on a feature with a screen of its own, the refusal page with its request-access card
+        const denied = await b.eval<boolean>(
+          "Boolean(document.querySelector('[role=alert]')) || [...document.querySelectorAll('h1')].some((h) => h.innerText.trim() === 'This tool is not part of your role')",
+        );
         check(
           `${label}: opens${says ? ' (and says no)' : ''}`,
           says ? denied : !denied,

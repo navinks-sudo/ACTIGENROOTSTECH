@@ -88,7 +88,7 @@ const CONTRAST = `(() => {
   const seen = new Set();
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     const el = n.parentElement;
-    if (!el || seen.has(el) || !n.textContent.trim() || el.closest('[disabled],[aria-disabled=true],.sr-only,script,style')) continue;
+    if (!el || seen.has(el) || !n.textContent.trim() || el.closest('[disabled],[aria-disabled=true],[aria-hidden=true],.sr-only,script,style')) continue;
     seen.add(el);
     const st = getComputedStyle(el);
     if (st.visibility === 'hidden' || st.display === 'none' || el.offsetParent === null && st.position !== 'fixed') continue;
@@ -206,8 +206,14 @@ try {
     }
     for (const f of list) {
       await s.go(f.route);
-      const text = await b.text();
-      const denied = text.includes('You cannot open this yet') || text.includes('is not part of your role');
+      const says = (t: string): boolean => t.includes('You cannot open this yet') || t.includes('is not part of your role');
+      let text = await b.text();
+      // the last page's heading can still be up for a moment before the refusal arrives, so a Hidden page gets one more look
+      if (f.level === 'Hidden' && !says(text)) {
+        await wait(800);
+        text = await b.text();
+      }
+      const denied = says(text);
       if (f.level === 'Hidden') {
         swept.hiddenAsked++;
         if (!denied) problems.push(`feature ${f.no} is Hidden but its page opened`);
@@ -314,22 +320,24 @@ try {
 
   // ---- 3b. the Admin pages: change a permission, see it in the history, invite someone who then joins ----
   await s.go('/admin/roles');
-  const before = await b.eval<string>("document.querySelector('select[aria-label^=\"Viewer:\"]')?.value ?? ''");
+  const before = await b.eval<string>("document.querySelector('table select')?.value ?? ''");
   await b.eval(
-    "(() => { const el = document.querySelector('select[aria-label^=\"Viewer:\"]'); const o = [...el.options].find((x) => x.value !== el.value); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, o.value); el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
+    "(() => { const el = document.querySelector('table select'); const o = [...el.options].find((x) => x.value !== el.value); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, o.value); el.dispatchEvent(new Event('change', { bubbles: true })); return true; })()",
   );
   await b.click('Save roles');
   await b.until("document.body.innerText.includes('Roles saved')", 'roles to be saved', 6000);
   await s.go('/admin/audit/events');
   await b.until("document.body.innerText.toLowerCase().includes('role')", 'the history to show the role change', 6000);
-  await b.click('Check the history');
-  await b.until("document.body.innerText.includes('complete and unchanged')", 'the history check', 6000);
+  await b.click('Check the log is intact');
+  await b.until("document.body.innerText.includes('The log is intact')", 'the history check', 6000);
   record('a role change is saved, shows in the history, and the history check passes', before !== '');
   await s.go('/admin/users/invite');
-  await b.fill('E-mail address', `new.${stamp}@walsh.example.test`);
-  await b.click('Make the invitation');
-  await b.until("document.body.innerText.includes('Invitation link made')", 'the invitation link', 6000);
-  const inviteLink = await b.eval<string>("(document.body.innerText.match(new RegExp('/invite/[A-Za-z0-9_-]+')) || [''])[0]");
+  await b.fill('E-mail addresses', `new.${stamp}@walsh.example.test`);
+  await b.click('Make invitation link');
+  await b.until('document.querySelector(\'input[aria-label="Invitation link"]\')', 'the invitation link', 6000);
+  const inviteLink = await b.eval<string>(
+    "(document.querySelector('input[aria-label=\"Invitation link\"]').value.match(new RegExp('/invite/[A-Za-z0-9_-]+')) || [''])[0]",
+  );
   await s.signOut();
   await b.goto(`${base}${inviteLink}`);
   await b.until("document.querySelector('form')", 'the invitation page', 8000);

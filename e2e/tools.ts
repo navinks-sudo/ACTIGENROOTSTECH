@@ -9,6 +9,8 @@ const SPOT = [
   1, 3, 5, 10, 14, 19, 20, 25, 28, 33, 35, 41, 52, 60, 66, 77, 81, 82, 85, 91, 100, 108, 112, 114, 120, 126, 133, 140, 147, 152, 158, 159,
   161,
 ];
+// features with a working screen of their own (web/src/features/spacetools/routes.tsx): not the shared board frame, so not in the spot check
+const OWN = new Set([6, 7, 11, 143, 157, 158, 160, 161]);
 const READY = "document.querySelector('h1') && document.body.innerText.includes('Build note:')";
 const CONTRAST = `(() => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 1;
@@ -42,7 +44,7 @@ const STICKS_OUT = `[...document.querySelectorAll('main *')].filter((e) => { con
 await scenario({ name: 'tools', port: 8094, email: 'sam.okafor@walsh.example.test' }, async (t) => {
   const { page, check } = t;
   const id = (n: number): string => `S11-${String(n).padStart(3, '0')}`;
-  for (const n of SPOT) {
+  for (const n of SPOT.filter((x) => !OWN.has(x))) {
     const feature = await page.eval<{ feature: { title: string } }>(`fetch('/api/features/${n}').then((r) => r.json())`).then(
       (j) => ({ title: j.feature.title }),
       () => ({ title: '' }),
@@ -85,7 +87,7 @@ await scenario({ name: 'tools', port: 8094, email: 'sam.okafor@walsh.example.tes
   // every one of the 161 at phone width: nothing past the side, every control named
   const problems: string[] = [];
   for (let n = 1; n <= 161; n++) {
-    await t.open(`/app/tools/${n}`, 390, 844, READY);
+    await t.open(`/app/tools/${n}`, 390, 844, OWN.has(n) ? "document.querySelector('h1')" : READY);
     const out = await page.eval<string[]>(STICKS_OUT);
     const names = await t.a11y();
     if (!(await t.fits()) || out.length || names.length)
