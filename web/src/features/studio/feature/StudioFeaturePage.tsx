@@ -13,6 +13,7 @@ import { useResource } from '../hooks.ts';
 import { ScanCoach } from '../../tools/ScanCoach.tsx';
 import { ToolFlow } from './ToolFlow.tsx';
 import { RequestAccessCard } from '../../../access.tsx';
+import { Fold } from '../kit/Fold.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -205,11 +206,16 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
         </div>
       ) : null}
 
-      <details className={styles.who} open={series === 'S13' || undefined}>
-        <summary>
-          Who can use this
-          <span className={styles.mut}>{series === 'S13' ? `Showing the ${roleName(viewing)} view` : 'What each role may do here'}</span>
-        </summary>
+      <Fold
+        className={styles.who}
+        open={series === 'S13'}
+        summary={
+          <>
+            Who can use this
+            <span className={styles.mut}>{series === 'S13' ? `Showing the ${roleName(viewing)} view` : 'What each role may do here'}</span>
+          </>
+        }
+      >
         <div className={styles.viewing}>
           <span className={styles.viewLabel} id={`viewing-${n}`}>
             Viewing as
@@ -263,7 +269,7 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
             </Link>
           </p>
         ) : null}
-      </details>
+      </Fold>
     </div>
   );
 }

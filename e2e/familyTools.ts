@@ -74,9 +74,14 @@ await scenario({ name: 'familyTools', port: 8220, email: OWNER }, async (t) => {
     'a link goes back to the file',
     await page.eval<boolean>(`!!document.querySelector('#main a[href="/app/files/${paper?.id ?? ''}"]')`),
   );
+  const folded = await page.eval<boolean>(
+    "!document.querySelector('#main details[open]') && !!document.querySelector('#main details summary')",
+  );
+  await clickSel('#main details summary');
+  await wait(300);
   check(
     '"Who can use this" is folded away and names Owner and Member',
-    (await page.eval<boolean>("!document.querySelector('#main details[open]') && !!document.querySelector('#main details summary')")) &&
+    folded &&
       (await page.eval<boolean>(
         "(() => { const w = document.querySelector('#main details')?.textContent ?? ''; return w.includes('Owner') && w.includes('Member') && !w.includes('Operator'); })()",
       )),
@@ -290,6 +295,8 @@ await scenario({ name: 'familyTools', port: 8220, email: OWNER }, async (t) => {
       listedNos.every((n) => shown.has(n)),
       listedNos.filter((n) => !shown.has(n)).join(','),
     );
+    await clickSel('dialog[open] details summary');
+    await wait(300);
     const ask = await page.eval<string[]>("[...document.querySelectorAll('dialog[open] details a')].map((a) => a.getAttribute('href'))");
     check(
       'Nora: the hidden ones can be asked for',

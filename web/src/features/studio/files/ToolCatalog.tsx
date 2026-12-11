@@ -10,6 +10,7 @@ import { Dialog } from '../../../ui/Dialog.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { Fold } from '../kit/Fold.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Status } from '../kit/Status.tsx';
 import kit from '../kit/kit.module.css';
@@ -40,10 +41,10 @@ export function ToolCatalog({ file, only }: { file?: Pick<FileOut, 'id' | 'kind'
           const asked = mine.flatMap((g) => g.nos.filter((n) => (!only || only.includes(n)) && byNo.get(n)?.level === 'Hidden'));
           const ask =
             asked.length > 0 ? (
-              <details className={styles.ask}>
-                <summary>
-                  {asked.length} more {asked.length === 1 ? 'tool is' : 'tools are'} not part of your role. Ask for one
-                </summary>
+              <Fold
+                className={styles.ask}
+                summary={`${asked.length} more ${asked.length === 1 ? 'tool is' : 'tools are'} not part of your role. Ask for one`}
+              >
                 <ul>
                   {asked.map((n) => (
                     <li key={n}>
@@ -53,7 +54,7 @@ export function ToolCatalog({ file, only }: { file?: Pick<FileOut, 'id' | 'kind'
                     </li>
                   ))}
                 </ul>
-              </details>
+              </Fold>
             ) : null;
           const groups = mine
             .map((g) => ({
