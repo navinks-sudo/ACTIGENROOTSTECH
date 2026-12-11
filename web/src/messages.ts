@@ -504,6 +504,7 @@ const en = {
   'share.t.file': 'File',
   'share.t.person': 'Person',
   'share.t.tree': 'Family tree',
+  'share.t.answer': 'An answer from Ask',
   'share.tree': 'The family tree',
   'share.what': 'What to share',
   'public.from': 'Shared from {space}. This link works until {when}.',

@@ -4,7 +4,8 @@ import { library } from '../../../../shared/contract/library.ts';
 import { Refusal } from '../../../../shared/schema.ts';
 import { call, csrfHeaders, upload } from '../../api.ts';
 import { navigate, useRoute } from '../../router.tsx';
-import { useMe } from '../../session.tsx';
+import { useLevel, useMe } from '../../session.tsx';
+import { dayText } from '../../format.ts';
 import { msg, useData } from '../../ui.tsx';
 import { Button, IconButton } from '../../ui/Button.tsx';
 import { Dialog } from '../../ui/Dialog.tsx';
@@ -44,6 +45,8 @@ function useOnline(): boolean {
 export function AskPage(): ReactNode {
   const me = useMe();
   const toast = useToast();
+  const level = useLevel();
+  const canLink = level(142) === 'Full' || level(142) === 'Limited';
   const now = useNow();
   const online = useOnline();
   const { query } = useRoute();
@@ -366,9 +369,27 @@ export function AskPage(): ReactNode {
     },
     onShare: (m: MessageOut) => {
       const q = messages.find((x) => x.id === m.parentId);
-      // Chats have no read-only link in the app's sharing yet, so Share copies the words and their sources.
       copy(chatAsText(active?.title ?? 'Ask', q ? [q, m] : [m]), 'Question and answer, as text,');
     },
+    onShareLink:
+      canLink && activeId
+        ? (m: MessageOut) =>
+            void call(chat.share, { kind: 'family_link', days: 14 }, { id: activeId, mid: m.id }).then(
+              (r) => {
+                // The server gives the whole address; keep the part from /s/ on, under the address this browser is using.
+                const link = window.location.origin + r.link.slice(r.link.lastIndexOf('/s/'));
+                void (navigator.clipboard?.writeText(link) ?? Promise.reject(new Error('no clipboard'))).then(
+                  () =>
+                    toast(
+                      `Link copied. It shows only this question and answer, until ${dayText(r.share.expires)}. Stop it any time in Sharing.`,
+                      { tone: 'ok' },
+                    ),
+                  () => toast(`Link made: ${link}`, { tone: 'ok' }),
+                );
+              },
+              (e: unknown) => toast(msg(e), { tone: 'bad' }),
+            )
+        : null,
     onBranch: (m: MessageOut, i: number) => {
       const sib = siblingsOf(messages, m)[i];
       if (sib) setLeaf(leafOf(messages, sib).id);

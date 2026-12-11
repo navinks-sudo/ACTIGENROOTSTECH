@@ -27,7 +27,7 @@ interface Row {
   views: number;
   by: string;
 }
-const TYPE_ICON: Record<string, IconName> = { person: 'user', file: 'file', tree: 'tree' };
+const TYPE_ICON: Record<string, IconName> = { person: 'user', file: 'file', tree: 'tree', answer: 'search' };
 const LINK_WORD: Record<ShareOut['kind'], string> = { family_link: 'Family link', public_page: 'Public page' };
 const DID: Record<string, string> = { 'share.created': 'made a link', 'share.revoked': 'stopped a link' };
 
@@ -73,11 +73,13 @@ export function SharingPage(): ReactNode {
         what:
           s.targetType === 'tree'
             ? 'The family tree'
-            : person
-              ? person.masked
-                ? 'Private person'
-                : person.name
-              : (file?.name ?? 'Something that is no longer here'),
+            : s.targetType === 'answer'
+              ? 'An answer from Ask'
+              : person
+                ? person.masked
+                  ? 'Private person'
+                  : person.name
+                : (file?.name ?? 'Something that is no longer here'),
         icon: TYPE_ICON[s.targetType] ?? 'share',
         link: LINK_WORD[s.kind],
         until: dayText(s.expires),

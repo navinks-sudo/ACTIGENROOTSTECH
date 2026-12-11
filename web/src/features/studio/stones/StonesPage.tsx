@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { library } from '../../../../../shared/contract/library.ts';
 import { call } from '../../../api.ts';
 import { Meter } from '../../../motion/Meter.tsx';
-import { navigate } from '../../../router.tsx';
+import { Link, navigate } from '../../../router.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
@@ -39,15 +39,28 @@ const quote = (s: string): string => `"${s.replace(/"/g, '""')}"`;
 export function StonesPage({ params }: { params: StudioParams }): ReactNode {
   const id = params.id ?? '';
   const { level, ready } = useStudio();
+  // A cemetery is a project (a collection) whose photos are stones, so an old cemetery address carries the project's id.
   const q = useResource(async () => {
-    const [cols, st] = await Promise.all([call(library.collections, {}), loadStones(id)]);
-    return { name: cols.collections.find((c) => c.id === id)?.name ?? 'Project', ...st };
+    const name = (await call(library.collections, {})).collections.find((c) => c.id === id)?.name;
+    return name === undefined ? null : { name, ...(await loadStones(id)) };
   }, `stones-${id}`);
   if (ready && level(3) === 'Hidden') return <Closed who="people who may work on headstones" />;
   return (
     <div className={kit.page}>
       <Status q={q} rows={6}>
-        {(d) => <Stones id={id} name={d.name} stones={d.stones} total={d.total} />}
+        {(d) =>
+          d ? (
+            <Stones id={id} name={d.name} stones={d.stones} total={d.total} />
+          ) : (
+            <div className={kit.problem} role="alert">
+              <h1 tabIndex={-1}>This cemetery is not here.</h1>
+              <p>The link may be old, or the project may have been removed or renamed.</p>
+              <Link className={kit.link} to="/studio/projects">
+                Go to the projects
+              </Link>
+            </div>
+          )
+        }
       </Status>
     </div>
   );

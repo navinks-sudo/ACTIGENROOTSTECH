@@ -12,6 +12,7 @@ import { limitFor } from '../limits.ts';
 import { hidesLiving, isPrivate, LIVING_NAME } from '../privacy.ts';
 import type { Routes } from '../router.ts';
 import type { UserRow } from '../session.ts';
+import { sharedAnswer } from './chat.ts';
 import { fileVisible } from './features.ts';
 
 export interface PRow {
@@ -868,8 +869,19 @@ export function peopleRoutes(r: Routes): void {
     let person: PersonOut | null = null;
     let file: { id: string; name: string; kind: string } | null = null;
     let list: PersonOut[] = [];
+    let answer: z.infer<typeof people.openShare.out>['answer'] = null;
     let title = 'Shared with you';
-    if (s.target_type === 'person') {
+    if (s.target_type === 'answer') {
+      const a = sharedAnswer(c.app, s.space_id, s.target_id);
+      if (!a) throw new HttpError(404, 'This link has ended.', 'link_ended');
+      answer = {
+        question: a.question,
+        text: a.text,
+        engine: a.engine,
+        sources: a.sources.map(({ n, title: t, open }) => ({ n, title: t, open })),
+      };
+      title = 'An answer from Ask';
+    } else if (s.target_type === 'person') {
       const p = find(c.app, s.space_id, s.target_id);
       if (!p || isLiving(c.app, s.space_id, p)) throw new HttpError(404, 'This link has ended.', 'link_ended');
       person = outPerson(c.app, visitor, p);
@@ -885,7 +897,7 @@ export function peopleRoutes(r: Routes): void {
         .map((p) => outPerson(c.app, visitor, p));
       title = 'Family tree';
     }
-    return { kind: s.kind, title, person, file, people: list, spaceName, expires: new Date(s.expires).toISOString() };
+    return { kind: s.kind, title, person, file, people: list, answer, spaceName, expires: new Date(s.expires).toISOString() };
   });
   r.pub(
     people.shareFile,
@@ -894,6 +906,22 @@ export function peopleRoutes(r: Routes): void {
       if (s.target_type !== 'file') throw new HttpError(404, 'This link has ended.', 'link_ended');
       // The place the picture was taken is removed from the copy that leaves the space.
       await sendFile(c.app, c.req, c.res, visitorFile(c.app, { space_id: s.space_id, target_id: s.target_id }), {
+        attachment: false,
+        stripGps: true,
+        rid: c.rid,
+      });
+    },
+    { raw: true },
+  );
+  r.pub(
+    people.shareSource,
+    async (c) => {
+      const { s } = openShare(c);
+      // Only a source file that has a working link of its own; every other source is shown by name only.
+      const src =
+        s.target_type === 'answer' ? sharedAnswer(c.app, s.space_id, s.target_id)?.sources.find((x) => String(x.n) === c.params.n) : null;
+      if (!src?.fileId) throw new HttpError(404, 'This link has ended.', 'link_ended');
+      await sendFile(c.app, c.req, c.res, visitorFile(c.app, { space_id: s.space_id, target_id: src.fileId }), {
         attachment: false,
         stripGps: true,
         rid: c.rid,

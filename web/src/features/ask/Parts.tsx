@@ -125,7 +125,12 @@ export function ItemMenu({
   items,
   onClose,
 }: {
-  items: { icon: 'edit' | 'pin' | 'trash' | 'download' | 'file' | 'upload' | 'folder'; label: string; run: () => void; danger?: boolean }[];
+  items: {
+    icon: 'edit' | 'pin' | 'trash' | 'download' | 'file' | 'upload' | 'folder' | 'link' | 'copy';
+    label: string;
+    run: () => void;
+    danger?: boolean;
+  }[];
   onClose: () => void;
 }): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
@@ -201,6 +206,8 @@ export interface MessageActions {
   onRate: (m: MessageOut, rating: number, note: string) => void;
   onSpeak: (m: MessageOut) => void;
   onShare: (m: MessageOut) => void;
+  /** Makes a read-only link to this answer. Null when the role may not make links. */
+  onShareLink: ((m: MessageOut) => void) | null;
   onBranch: (m: MessageOut, i: number) => void;
 }
 export function MessageView({
@@ -228,6 +235,7 @@ export function MessageView({
   const [draft, setDraft] = useState(m.text);
   const [noting, setNoting] = useState(false);
   const [note, setNote] = useState(m.ratingNote);
+  const [sharing, setSharing] = useState(false);
   const temp = m.id.startsWith('tmp-');
   if (m.role === 'user')
     return (
@@ -381,7 +389,29 @@ export function MessageView({
                 onClick={() => act.onSpeak(m)}
               />
             ) : null}
-            <IconButton size="sm" icon="share" label="Share as text" onClick={() => act.onShare(m)} />
+            {act.onShareLink && !temp && m.status === 'done' ? (
+              <span className={styles.itemMenu}>
+                <IconButton
+                  size="sm"
+                  icon="share"
+                  label="Share this answer"
+                  aria-haspopup="menu"
+                  aria-expanded={sharing}
+                  onClick={() => setSharing((v) => !v)}
+                />
+                {sharing ? (
+                  <ItemMenu
+                    onClose={() => setSharing(false)}
+                    items={[
+                      { icon: 'link', label: 'Make a link to view it', run: () => act.onShareLink?.(m) },
+                      { icon: 'copy', label: 'Copy as text', run: () => act.onShare(m) },
+                    ]}
+                  />
+                ) : null}
+              </span>
+            ) : (
+              <IconButton size="sm" icon="share" label="Share as text" onClick={() => act.onShare(m)} />
+            )}
           </div>
         )}
         {noting ? (

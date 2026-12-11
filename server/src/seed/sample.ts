@@ -10,7 +10,7 @@ import { seedCanvas } from './canvas.ts';
 import { newId, now } from '../db.ts';
 import { filePath } from '../files.ts';
 import { detect, isUtf8 } from '../sniff.ts';
-import { seedEnterpriseExtras } from './enterpriseSample.ts';
+import { MARLOW_SEX, seedEnterpriseExtras } from './enterpriseSample.ts';
 
 // Everything here is made up and marked "Sample". The photographs are the public-domain pictures that came with the design files.
 // sex: as written in the sample papers; Mil is left unknown, so the tree shows that shape too.
@@ -357,6 +357,23 @@ function seedWalshPack(app: App, assets: string, fam: string, owner: string): vo
   N('tape', 'Tape written out', 'Aunt Peg talks about the crossing, 6 min.', '2026-11-26T11:00:00Z', '/app/audio', 'Open', true);
 }
 
+/** Brings a database seeded before the tree used sex (or before event titles lost their "(Sample)" ending) up to date. Only spaces marked
+ * sample, and only their sample people; a sex someone already recorded is kept. Safe to run again: the second run changes nothing. */
+export function backfillSamples(app: App): { people: number; events: number } {
+  const sexes = new Map<string, 'female' | 'male'>([...MARLOW_SEX, ...PEOPLE.flatMap((p) => (p.sex ? [[p.name, p.sex] as const] : []))]);
+  const IN_SAMPLE = 'space_id IN (SELECT id FROM spaces WHERE sample=1)';
+  let people = 0;
+  let events = 0;
+  app.db.tx(() => {
+    for (const [name, sex] of sexes)
+      people += app.db.run(`UPDATE people SET sex=? WHERE ${IN_SAMPLE} AND sample=1 AND name=? AND sex='unknown'`, sex, name);
+    events = app.db.run(`UPDATE events SET title=substr(title,1,length(title)-9) WHERE ${IN_SAMPLE} AND title LIKE '% (Sample)'`);
+    if (people + events > 0)
+      audit(app.db, { space: null, actor: null, role: null, action: 'seed.backfill', target: 'sample spaces', detail: { people, events } });
+  });
+  return { people, events };
+}
+
 /** Two sample workspaces and one platform support person. Passwords come from the caller; they are never written to a file or printed. */
 export async function seedSample(app: App, assets: string, password: string, guestCode: string | null): Promise<string[]> {
   const made: string[] = [];
@@ -402,13 +419,14 @@ export async function seedSample(app: App, assets: string, password: string, gue
   const marlow = (name: string, born: string, died: string): string => {
     const id = newId();
     app.db.run(
-      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,sample,created) VALUES(?,?,?,?,?,?,0,1,?)',
+      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,sex,sample,created) VALUES(?,?,?,?,?,?,0,?,1,?)',
       id,
       org,
       name,
       born,
       died,
       died ? 1 : 0,
+      MARLOW_SEX.get(name) ?? 'unknown',
       now(),
     );
     return id;
