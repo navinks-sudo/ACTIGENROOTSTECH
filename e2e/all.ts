@@ -29,6 +29,8 @@ const runs = [
   'capture.ts',
   'studio2.ts',
   'person.ts',
+  'motion.ts',
+  'module25.ts',
 ];
 const failed = runs.filter(
   (f) => spawnSync(process.execPath, [`e2e/${f}`], { cwd: root, stdio: 'inherit', env: process.env }).status !== 0,

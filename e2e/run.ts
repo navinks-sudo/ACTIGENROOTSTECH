@@ -196,7 +196,8 @@ try {
     );
     const problems: string[] = [];
     // The menu: every link in it must open a page that works.
-    const nav = await b.eval<string[]>("[...document.querySelectorAll('.side a.navlink, .rail a')].map((a) => a.getAttribute('href'))");
+    const nav = await b.eval<string[]>("[...document.querySelectorAll('.side a.nav, .rail a')].map((a) => a.getAttribute('href'))");
+    if (nav.length === 0) problems.push('the side menu has no links');
     for (const href of [...new Set(nav)]) {
       await s.go(href);
       const p = await s.checks();
@@ -241,7 +242,7 @@ try {
   const sam = await b.text();
   record(
     'support person with no pass reaches no space',
-    /Choose a space/.test(sam) && !(await b.eval<boolean>("Boolean(document.querySelector('.side a.navlink'))")),
+    /Choose a space/.test(sam) && !(await b.eval<boolean>("Boolean(document.querySelector('.side a.nav'))")),
     sam.slice(0, 100),
   );
   await s.signOut();
@@ -261,11 +262,14 @@ try {
   const stamp = String(Date.now()).slice(-6);
   const file = join(dataDir, `e2e-${stamp}.png`);
   writeFileSync(file, png());
-  await b.click('Add anything');
-  await b.until("document.querySelector('input[type=file]')", 'the file chooser');
-  await b.setFiles('input[type=file]:not([capture])', [file]);
-  await b.until("document.body.innerText.includes('Saved')", 'the upload to finish', 15000);
-  record('Add anything: a picture goes in, is checked, and is kept', true);
+  // Home is where sign-in lands; its Add anything card is the way in there (the top bar leaves it out on Home).
+  await b.until("document.querySelector('section[aria-labelledby=add-title] input[type=file]')", 'the Add anything card');
+  await b.setFiles('section[aria-labelledby=add-title] input[type=file]', [file]);
+  const kept = `fetch('/api/files?limit=50&offset=0', { credentials: 'same-origin' }).then((r) => r.json()).then((j) => (j.files ?? []).some((f) => f.name === 'e2e-${stamp}.png'))`;
+  await b.until(`document.querySelector('section[aria-labelledby=add-title] ol')`, 'the steps in the card', 8000);
+  let saved = false;
+  for (let i = 0; i < 30 && !saved; i++) saved = (await b.eval<boolean>(kept)) || (await wait(500), false);
+  record('Add anything: a picture goes in, is checked, and is kept', saved);
   if (REAL_SCREENS) {
     await s.go('/app/tools/156');
     const browseText = await b.text();

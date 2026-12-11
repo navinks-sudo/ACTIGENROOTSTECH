@@ -182,10 +182,19 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
     "S4-38: the picture just added is in the list of the person's own files",
     (await t.text('#main')).includes('home-test-picture.png'),
   );
-  await look(t, 'S4-39', '/app/albums/split', 'Album pages and photo backs', "document.querySelectorAll('#main table').length === 2");
+  // S4-39 is now the album-page picker (Module 2): every photo as a contact sheet, each opening the page cutter.
+  await look(
+    t,
+    'S4-39',
+    '/app/albums/split',
+    'Album pages',
+    'document.querySelector(\'#main ul[aria-label="Your photos"] a[href^="/app/albums/"]\')',
+  );
   check(
-    'S4-39: the same picture is listed among photos, with both tools',
-    (await t.text('#main')).includes('home-test-picture.png') && (await t.text('#main')).includes('Front and back pairing'),
+    'S4-39: the same picture is on the contact sheet and opens the album page cutter',
+    await page.eval<boolean>(
+      "[...document.querySelectorAll('#main ul[aria-label=\"Your photos\"] a')].some((a) => a.innerText.includes('home-test-picture.png') && /^\\/app\\/albums\\/[^/]+$/.test(a.getAttribute('href')))",
+    ),
   );
   await look(t, 'S4-54', '/app/faces', 'Faces in your photos and films', "document.querySelectorAll('#main table').length === 2");
   check('S4-54: it says finding a face is not connected', (await t.text('#main')).includes('Finding the same face: not connected'));
@@ -217,15 +226,16 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
     await page.eval<boolean>("!!document.querySelector('#main input[role=switch]')"),
   );
   await page.click('Sign-in and security');
-  await page.until('document.querySelector(\'form[aria-label="Change password"]\')', 'the sign-in tab', 4000);
+  // the password form is named by its heading, Password
+  await page.until('document.querySelector(\'form[aria-labelledby=pw-title]\')', 'the sign-in tab', 4000);
   await page.until("document.body.innerText.includes('signed in')", 'the sessions list', 5000);
   const signin = await t.text('#main');
   check(
     'S4-14: the sign-in tab has the password form, the two-step status and where you are signed in',
     ['Two-step code', 'signed in', 'Passkeys: not connected'].every((w) => signin.includes(w)),
   );
-  await type(t, 'form[aria-label="Change password"] input[autocomplete=current-password]', 'not-my-password-1');
-  await type(t, 'form[aria-label="Change password"] input[autocomplete=new-password]', 'another-new-password-2');
+  await type(t, 'form[aria-labelledby=pw-title] input[autocomplete=current-password]', 'not-my-password-1');
+  await type(t, 'form[aria-labelledby=pw-title] input[autocomplete=new-password]', 'another-new-password-2');
   await page.click('Change password');
   await page.until("document.querySelector('#main [role=alert]')", 'the refusal', 5000);
   check('S4-14: a wrong current password is refused in plain words', (await t.text('#main [role=alert]')).length > 5);

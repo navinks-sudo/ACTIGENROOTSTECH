@@ -38,7 +38,16 @@ async function viewsFlow(
   const at = await b.eval<string>('location.pathname');
   await b.eval(`localStorage.removeItem('actigen.view.${id}')`);
   await b.goto(`${await b.eval<string>('location.origin')}${at}`);
-  await b.until('document.querySelector(\'[role=group][aria-label="Show as"]\')', 'the view buttons');
+  const SHORT = "[...document.querySelectorAll('[role=status]')].map((x) => x.textContent).find((x) => /^[01] items?, shown as/.test(x))";
+  await b.until(`document.querySelector('[role=group][aria-label="Show as"]') || ${SHORT}`, 'the view buttons or a short list');
+  // A list of none or one has nothing to switch between, so it shows no view buttons (the list component's rule).
+  const short = await b.eval<string | null>(`(${SHORT}) ?? null`);
+  if (short && !(await b.eval<boolean>('!!document.querySelector(\'[role=group][aria-label="Show as"]\')'))) {
+    report(`a short list (${short}) shows no view buttons`, true);
+    if (short.startsWith('0'))
+      report('says plainly that there is nothing to list', /no |nothing/i.test(await b.eval<string>('document.body.innerText')));
+    return;
+  }
   const names = await b.eval<string[]>(
     '[...document.querySelectorAll(\'[role=group][aria-label="Show as"] button\')].map((x) => x.innerText.trim())',
   );
@@ -131,7 +140,13 @@ async function editorFlow(b: Browser, role: StudioRole, report: Report, view: nu
   if (/not open to you/.test(text)) return;
   const names = await b.eval<string[]>("[...document.querySelectorAll('[role=tab]')].map((t) => t.textContent.trim())");
   report('has Slider, Side by side and History', names.join(',') === 'Slider,Side by side,History', names.join(','));
-  report('is drawn in the dark frame', await b.eval<boolean>("document.querySelector('main').closest('.dark') !== null"));
+  // Only the picture stage is dark now; the page, top bar and rail stay light.
+  report(
+    view === 0 ? 'the picture sits on a dark stage, the page itself stays light' : 'the page itself stays light',
+    await b.eval<boolean>(
+      `document.querySelector('main').closest('.dark') === null && (${view} !== 0 || document.querySelector('main .dark') !== null)`,
+    ),
+  );
   report('says the enhanced copy is not connected', /not connected/i.test(text) || /Sample/.test(text));
   if (view === 0) {
     const zoom = await b.eval<boolean>("[...document.querySelectorAll('[role=group][aria-label=Zoom] button')].length === 3");
@@ -336,7 +351,14 @@ export const STUDIO_CASES: StudioCase[] = [
     check: async (b, role, report) => {
       const text = await b.text();
       if (/not open to you/.test(text)) return;
-      report('says plainly what is sample or not connected', /(Scores: not connected|Auto-tune: not connected)/.test(text));
+      // a Viewer gets the simple view: which copy is shown, and no scores or steps at all
+      report(
+        'says plainly what is sample or not connected',
+        role === 'Viewer'
+          ? /(The original is shown\. No cleaned copy has been kept|A cleaned copy is shown)/.test(text) &&
+              !/Scores|Auto-tune log/.test(text)
+          : /(Scores: not connected|Auto-tune: not connected)/.test(text),
+      );
       report(
         'lists the restoration tools with their state',
         /Stain and yellowing removal/.test(text) && /(Ready|Preview|Later)/.test(text),
@@ -369,13 +391,23 @@ export const STUDIO_CASES: StudioCase[] = [
     roles: ALL,
     feature: 18,
     check: async (b, role, report) => {
+      // the recording's words load after the page: wait for the start card or the transcript before reading what it says
+      await b
+        .until(
+          "/not open to you/.test(document.body.innerText) || !!document.querySelector('section[aria-label=Transcript]') || /Nobody has written|Transcribe this recording/.test(document.body.innerText)",
+          'the words of the recording',
+        )
+        .catch(() => undefined);
       const text = await b.text();
       if (/not open to you/.test(text)) return;
       report('has a real audio player', await b.eval<boolean>("!!document.querySelector('audio[src]')"));
       report(
         'draws the waveform from the file',
         await b
-          .until('document.querySelectorAll(\'[role=slider][aria-label^="Original recording"]\').length === 1', 'the waveform to be drawn')
+          .until(
+            '!!document.querySelector(\'[role=slider][aria-label="Where you are in the recording"][data-drawn]\')',
+            'the waveform to be drawn',
+          )
           .then(
             () => true,
             () => false,
@@ -383,7 +415,8 @@ export const STUDIO_CASES: StudioCase[] = [
       );
       report(
         'says plainly what is sample or not connected',
-        /(Written by AI \(sample\)|Speech to words: not connected|Speech to words)/.test(text),
+        /(Speech to words[^.]*not connected|Writing the words down by itself: not connected)/.test(text),
+        text.slice(0, 300),
       );
       report(
         'has no enhanced copy to accept',
@@ -392,16 +425,15 @@ export const STUDIO_CASES: StudioCase[] = [
         ),
       );
       if (role === 'Admin') {
+        // No words exist yet: start the job (the server measures and cuts the sound), then type a line as a person would.
+        await b.eval("[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Start').click()");
+        await b.until('!!document.querySelector(\'form[aria-label="Add the words said"] textarea\')', 'the form to type the words', 30000);
         await b.eval(
-          "(() => { const t = document.getElementById('tape-text'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'Recorded in the kitchen, summer 1971.'); t.dispatchEvent(new Event('input', { bubbles: true })); })()",
+          "(() => { const t = document.querySelector('form[aria-label=\"Add the words said\"] textarea'); const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set; set.call(t, 'Recorded in the kitchen, summer 1971.'); t.dispatchEvent(new Event('input', { bubbles: true })); })()",
         );
+        await b.eval("[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Save and go on').click()");
         await b.until(
-          "[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Save the words' && !x.disabled)",
-          'the Save the words button',
-        );
-        await b.eval("[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Save the words').click()");
-        await b.until(
-          "[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Save the words' && x.disabled)",
+          "[...document.querySelectorAll('section[aria-label=Transcript] ol li')].some((x) => x.textContent.includes('Recorded in the kitchen, summer 1971.'))",
           'the words to be saved',
         );
         report('typed words are saved', true);

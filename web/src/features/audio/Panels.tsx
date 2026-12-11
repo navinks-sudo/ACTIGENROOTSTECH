@@ -62,7 +62,7 @@ export function StartPanel({
     return (
       <div className={s.startCard}>
         <Icon name="wave" size={22} />
-        <p>Nobody has written down the words of this recording yet.</p>
+        <p>Nobody has written down the words of this recording yet. Speech to words is not connected, so a person types them.</p>
       </div>
     );
   return (

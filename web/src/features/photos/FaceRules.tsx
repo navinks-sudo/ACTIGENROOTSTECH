@@ -10,11 +10,17 @@ import { Icon } from '../../ui/Icon.tsx';
 import s from './Photos.module.css';
 
 const PERMISSION = 136;
+/** Faces (the server guards the faces switch with it); a role without it is not asked about the switch at all. */
+const FACES = 77;
 
 /** The space's faces switch and, per person, deleting everything about their face. Admin only; everyone else sees the state. */
 export function FaceRules({ onChange }: { onChange?: () => void }): ReactNode {
   const level = useLevel();
-  const admin = level(PERMISSION) === 'Full';
+  // undefined while the levels load: wait, so a role without faces never calls for them
+  return (level(FACES) ?? 'Hidden') === 'Hidden' ? null : <FaceRule admin={level(PERMISSION) === 'Full'} onChange={onChange} />;
+}
+
+function FaceRule({ admin, onChange }: { admin: boolean; onChange?: (() => void) | undefined }): ReactNode {
   const rule = useData(() => call(photos.facesRule, {}), 'faces-rule');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');

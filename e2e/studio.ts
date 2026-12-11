@@ -13,7 +13,7 @@ import { STUDIO_CASES, type StudioCase } from './studioCases.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const shots = resolve(root, '..', '..', 'evidence', 'screens', 'studio');
-const PORT = 8092;
+const PORT = Number(process.env.E2E_PORT) || 8092;
 const base = `http://127.0.0.1:${PORT}`;
 const password = process.env.SEED_PASSWORD ?? '';
 const dataDir = mkdtempSync(join(tmpdir(), 'actigen-studio-'));
@@ -47,7 +47,8 @@ const check = (name: string, ok: boolean, detail = ''): void => {
 
 const PAGE_CHECK = `(() => {
   const out = [];
-  const vis = (e) => e.offsetParent !== null || getComputedStyle(e).position === 'fixed';
+  // checkVisibility also leaves out what sits in a closed <details>, which still has an offsetParent in Chrome
+  const vis = (e) => (e.checkVisibility ? e.checkVisibility() : e.offsetParent !== null) || getComputedStyle(e).position === 'fixed';
   const h1 = [...document.querySelectorAll('h1')].filter(vis);
   if (h1.length !== 1) out.push('has ' + h1.length + ' main headings');
   for (const i of document.querySelectorAll('img')) if (!i.hasAttribute('alt')) out.push('picture without alt text');
@@ -151,7 +152,10 @@ function firstIds(): { project: string; file: string; tape: string; film: string
   const out = {
     project: text(
       db
-        .prepare('SELECT c.id AS id FROM collections c JOIN spaces s ON s.id=c.space_id WHERE s.account_type=? ORDER BY c.name LIMIT 1')
+        // the fullest project: a list of one item shows no view buttons, so the views would have nothing to switch
+        .prepare(
+          'SELECT c.id AS id FROM collections c JOIN spaces s ON s.id=c.space_id WHERE s.account_type=? ORDER BY (SELECT count(*) FROM files f WHERE f.collection_id=c.id) DESC, c.name LIMIT 1',
+        )
         .get('enterprise')?.id,
     ),
     file: text(

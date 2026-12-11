@@ -485,8 +485,12 @@ await scenario({ name: 'record', port: 8130, email: 'maeve.walsh@walsh.example.t
     !body.includes('prepared example') && !body.includes('96% agree') && !body.includes('AI draft') && !body.includes('Read ·'),
   );
   check(
+    // Module 3: the clean-up panel and the AI lab both sit under the picture; nothing is cleaned until asked.
     'own picture: the AI lab is offered, with no cleaned copy to compare yet',
-    body.includes('AI lab') && body.includes('Use the AI lab below'),
+    body.includes('AI lab') &&
+      (await count(t, 'section[aria-label="Clean up this picture"]')) === 1 &&
+      body.includes('Clean up this picture') &&
+      !body.includes('A cleaned copy sits beside your original'),
   );
   const own = await page.eval<string[]>("[...document.querySelectorAll('[role=tab]')].map((x) => x.innerText.trim())");
   const second = own[1] ?? '';
