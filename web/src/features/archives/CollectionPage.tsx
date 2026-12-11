@@ -7,6 +7,8 @@ import { EnginesPanel } from '../engines/index.ts';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { AddFiles } from '../studio/kit/AddFiles.tsx';
+import { FileTools } from '../studio/files/ToolCatalog.tsx';
+import { fileHome } from '../studio/files/toolsFor.ts';
 import { navigate } from '../../router.tsx';
 import { BulkPanel } from './components/BulkPanel.tsx';
 import { CataloguePanel } from './components/CataloguePanel.tsx';
@@ -182,6 +184,19 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
               ) : null}
             </div>
             <div className={styles.side}>
+              {item.data ? (
+                <div className={styles.itemTools}>
+                  <FileTools file={item.data.item} size="sm" />
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon="file"
+                    onClick={() => navigate(fileHome(item.data?.item ?? { id: '', kind: 'paper' }))}
+                  >
+                    Open the item
+                  </Button>
+                </div>
+              ) : null}
               {item.data ? (
                 <CataloguePanel
                   item={item.data.item}

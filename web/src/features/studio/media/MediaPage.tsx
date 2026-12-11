@@ -9,6 +9,7 @@ import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { cssVars } from '../../../ui/cssVars.ts';
 import { useFileCrumb, useStudio } from '../context.tsx';
+import { FileResults } from '../files/FileResults.tsx';
 import { Workbench } from '../../audio/Workbench.tsx';
 import { RestorePanel, type Manual } from '../editor/RestorePanel.tsx';
 import { AUDIO_TOOL, FILM_TOOL, type EditorTool } from '../editor/tools.ts';
@@ -124,6 +125,7 @@ function Media({ file, kind, tool }: { file: File; kind: 'audio' | 'video'; tool
         </div>
         {settings}
       </div>
+      <FileResults fileId={file.id} />
     </>
   );
 }

@@ -13,6 +13,7 @@ import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { ToolLinks } from '../files/ToolCatalog.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -221,6 +222,7 @@ export function ReviewPage(): ReactNode {
                 sub={`${sorted.length} ${sorted.length === 1 ? 'thing waits' : 'things wait'} for a person. The one waiting longest is first.`}
                 actions={
                   <>
+                    <ToolLinks title="Also" nos={[153, 144]} />
                     <Link to="/studio/claims" className={kit.link}>
                       What the AI claims
                     </Link>

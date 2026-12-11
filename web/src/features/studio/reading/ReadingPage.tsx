@@ -14,6 +14,7 @@ import { PhotoPanels } from '../../photos/PhotoDetails.tsx';
 import { useFileCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
+import { FileResults } from '../files/FileResults.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -214,6 +215,7 @@ function Reader({
           )}
         </Panel>
       </div>
+      <FileResults fileId={file.id} />
       <PhotoPanels file={file} studio />
     </>
   );

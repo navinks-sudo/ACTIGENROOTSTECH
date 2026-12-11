@@ -8,6 +8,8 @@ import { cx } from '../../../ui/cx.ts';
 import { cssVars } from '../../../ui/cssVars.ts';
 import { useBrand } from '../../spacetools/useBrand.ts';
 import { useStudio } from '../context.tsx';
+import { FileTools } from '../files/ToolCatalog.tsx';
+import { toolsFor } from '../files/toolsFor.ts';
 import styles from './StudioShell.module.css';
 
 const PHONE_ITEMS = 4;
@@ -70,9 +72,10 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       label: 'Files',
       icon: 'layers',
       to: '/studio/files',
-      at: ['/studio/files', '/studio/tools', '/studio/video', '/app/area'],
+      at: ['/studio/files', '/studio/video', '/app/area'],
       show: open(level(156)),
     },
+    { id: 'tools', label: 'Tools', icon: 'wand', to: '/studio/tools', at: ['/studio/tools'], show: true },
     { id: 'audio', label: 'Recordings', icon: 'mic', to: '/studio/audio', at: ['/studio/audio'], show: open(level(43)) },
     {
       id: 'review',
@@ -269,6 +272,7 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       </nav>
       <main id="studio-main" className={styles.main}>
         <SectionNav path={path} />
+        <FileBar path={path} />
         {children}
         {me.sample ? <span className={styles.sampleTag}>Sample content</span> : null}
       </main>
@@ -302,6 +306,34 @@ function SectionNav({ path }: { path: string }): ReactNode {
           </Link>
         ))}
       </SlidingPill>
+    </nav>
+  );
+}
+
+/** On a file's pages: the ways to work on that file, and all its tools. */
+function FileBar({ path }: { path: string }): ReactNode {
+  const { file } = useStudio();
+  if (!file) return null;
+  const list = toolsFor(file);
+  const on = list.find((t) => path === t.to || path.startsWith(`${t.to}/`))?.to ?? '';
+  return (
+    <nav className={styles.fileBar} aria-label={`Work on ${file.name}`}>
+      <div className={styles.section}>
+        <SlidingPill activeId={on} className={styles.sectionRow}>
+          {list.map((t) => (
+            <Link
+              key={t.to}
+              to={t.to}
+              data-pill-id={t.to}
+              className={cx(styles.sectionLink, t.to === on && styles.on)}
+              aria-current={t.to === on ? 'page' : undefined}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </SlidingPill>
+      </div>
+      <FileTools file={file} size="sm" />
     </nav>
   );
 }

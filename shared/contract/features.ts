@@ -99,6 +99,8 @@ export const features = {
     z.object({ result: Result.nullable(), approval: Approval.nullable() }),
   ),
   results: ep('GET', '/api/features/:n/results', z.object({ file: Id.optional() }), z.object({ results: z.array(Result) })),
+  /** Every tool result about one file, from the tools this person may see, newest first. */
+  fileResults: ep('GET', '/api/files/:id/results', z.object({}), z.object({ results: z.array(Result) })),
   exportResults: ep(
     'GET',
     '/api/features/:n/export',

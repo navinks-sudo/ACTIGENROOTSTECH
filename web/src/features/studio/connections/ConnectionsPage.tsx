@@ -8,6 +8,7 @@ import { Reveal } from '../../../motion/Reveal.tsx';
 import { staggerDelay } from '../../../motion/tokens.ts';
 import { useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { ToolLinks } from '../files/ToolCatalog.tsx';
 import { Closed } from '../kit/Closed.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
@@ -193,6 +194,7 @@ export function ConnectionsPage(): ReactNode {
           </ul>
         </Panel>
       </div>
+      <ToolLinks title="Set up" nos={[157, 158, 160, 161, 150]} />
       <p className={kit.mutInline}>If a connection fails, files still go in and the result waits. Nothing is lost.</p>
     </div>
   );

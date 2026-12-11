@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { features, type FeatureDetail, type Job, type Result } from '../../../../../shared/contract/features.ts';
-import { library } from '../../../../../shared/contract/library.ts';
+import { useMemo, useState, type ReactNode } from 'react';
+import { features, type FeatureDetail } from '../../../../../shared/contract/features.ts';
 import type { Level } from '../../../../../shared/schema.ts';
 import { ApiError, call } from '../../../api.ts';
 import { PipelineSteps } from '../../../motion/PipelineSteps.tsx';
@@ -10,8 +9,8 @@ import { Chip, type ChipTone } from '../../../ui/Chip.tsx';
 import { Link } from '../../../router.tsx';
 import { useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
-import { toolsFor } from '../files/toolsFor.ts';
-import { NotConnected } from '../kit/NotConnected.tsx';
+import { ToolFlow } from './ToolFlow.tsx';
+import { RequestAccessCard } from '../../../access.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -57,6 +56,16 @@ export function StudioFeaturePage({ params, series }: { params: StudioParams; se
   const n = Number(params.n);
   const detail = useResource(() => call(features.detail, {}, { n }), `fd-${n}`);
   const sample = useResource(() => loadSample(series, n), `fs-${series}-${n}`);
+  // a tool this role may not open says who decides and lets the person ask, instead of a dead end
+  if (detail.status === 'error' && detail.error.status === 403)
+    return (
+      <div className={styles.page}>
+        <PageHeader title="This tool is not open to you" sub="Your role does not include it. You can ask for it below." />
+        <div className="fr">
+          <RequestAccessCard error={detail.error} feature={n} />
+        </div>
+      </div>
+    );
   return (
     <Status q={detail} rows={5}>
       {(d) => <Body d={d} sample={sample.data} series={series} role={params.role ?? ''} />}
@@ -69,7 +78,6 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
   const n = d.feature.no;
   const title = sample?.title || d.feature.title;
   useCrumb(title);
-  const runRef = useRef<HTMLElement>(null);
   const own = PEOPLE.includes(me.role) ? me.role : 'Viewer';
   const fixed = series === 'S13' ? (FROM_ADDRESS[role] ?? own) : null;
   const [picked, setPicked] = useState(own);
@@ -78,28 +86,26 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
   const level: Level = cell?.level ?? 'Hidden';
   const setCtx = useValues(sample, n);
   const locked = level === 'View only' || level === 'Hidden';
-  const act = (): void => runRef.current?.querySelector<HTMLElement>('select, button')?.focus();
+  const act = (): void => document.getElementById('tool-step-2')?.scrollIntoView({ behavior: 'smooth' });
   const itemCtx: BlockCtx = { values: setCtx.values, set: setCtx.set, locked, act };
   const settingsCtx: BlockCtx = { ...itemCtx, locked: level !== 'Full' || d.can.admin !== 'allow' };
   const status = STATUS[d.feature.status];
   const roleLink = series === 'S12' ? ROLE_VIEWS[n] : undefined;
   return (
     <div className={styles.page}>
-      <PageHeader
-        title={title}
-        sub={d.feature.subtitle || sample?.sub}
-        actions={
-          <>
-            <Chip tone={status.tone}>{status.word}</Chip>
-            <Button icon="file" onClick={act}>
-              Choose a file
-            </Button>
-          </>
+      <PageHeader title={title} sub={d.feature.subtitle || sample?.sub} actions={<Chip tone={status.tone}>{status.word}</Chip>} />
+
+      <ToolFlow
+        d={d}
+        values={setCtx.named}
+        settings={
+          sample?.settings.length ? (
+            <SettingsPanel d={d} sample={sample} ctx={settingsCtx} values={setCtx.values} reload={setCtx.reload} />
+          ) : null
         }
       />
 
-      <RunPanel d={d} panelRef={runRef} values={setCtx.named} />
-
+      {sample ? <h2 className={styles.exampleHead}>See an example</h2> : null}
       {sample ? (
         <div className={styles.grid}>
           <div className={styles.column}>
@@ -115,11 +121,6 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
                 </div>
               </Panel>
             ))}
-          </div>
-          <div className={styles.column}>
-            {sample.settings.length ? (
-              <SettingsPanel d={d} sample={sample} ctx={settingsCtx} values={setCtx.values} reload={setCtx.reload} />
-            ) : null}
           </div>
           <div className={styles.column}>
             {sample.scores ? (
@@ -317,7 +318,7 @@ function SettingsPanel({
     }
   };
   return (
-    <Panel title="Settings" aside={<Chip tone="neutral">{mayEdit ? 'You set the defaults' : 'Only an Admin sets the defaults'}</Chip>}>
+    <Panel title="2. Settings" aside={<Chip tone="neutral">{mayEdit ? 'You set the defaults' : 'Only an Admin sets the defaults'}</Chip>}>
       <div className={styles.stack}>
         <BlockView blocks={sample.settings} path="s" ctx={ctx} />
       </div>
@@ -333,152 +334,6 @@ function SettingsPanel({
           <span className={styles.mut}>Values start as examples until someone saves them.</span>
         )}
       </div>
-    </Panel>
-  );
-}
-
-/** The real part: pick a file, run this feature on it, and decide on what comes back. With no engine connected the run says so and starts nothing. */
-function RunPanel({
-  d,
-  panelRef,
-  values,
-}: {
-  d: FeatureDetail;
-  panelRef: RefObject<HTMLElement | null>;
-  values: Record<string, Value>;
-}): ReactNode {
-  const me = useMe();
-  const n = d.feature.no;
-  const files = useResource(() => call(library.files, { limit: 100, offset: 0 }), `ff-${n}`);
-  const results = useResource(() => call(features.results, {}, { n }), `fr-${n}`);
-  const [file, setFile] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [last, setLast] = useState<{ job: Job | null; approver: string; problem: string } | null>(null);
-  const canRun = d.can.run !== 'deny';
-  const run = async (): Promise<void> => {
-    setBusy(true);
-    setLast(null);
-    try {
-      const r = await call(features.runJob, { fileIds: file ? [file] : [], options: values }, { n });
-      setLast({ job: r.job, approver: r.approval?.approver ?? '', problem: '' });
-      results.reload();
-    } catch (e) {
-      setLast({ job: null, approver: '', problem: say(e) });
-    } finally {
-      setBusy(false);
-    }
-  };
-  const decide = async (r: Result, decision: 'accept' | 'reject'): Promise<void> => {
-    try {
-      await call(features.decide, { decision, note: '' }, { n, id: r.id });
-    } catch (e) {
-      setLast({ job: null, approver: '', problem: say(e) });
-    }
-    results.reload();
-  };
-  const needsFile = d.feature.archetype !== 'device' && d.feature.archetype !== 'connect' && d.feature.archetype !== 'mail';
-  return (
-    <Panel
-      title="Run it on a file"
-      aside={
-        <Chip tone={canRun ? 'ok' : 'neutral'}>
-          {d.can.run === 'request' ? 'Needs approval' : canRun ? 'You can run this' : 'Not for your role'}
-        </Chip>
-      }
-    >
-      <section ref={panelRef} className={styles.run} aria-label="Run it on a file">
-        {needsFile ? (
-          <Status q={files} rows={1}>
-            {(f) => (
-              <div className={styles.field}>
-                <label htmlFor={`run-file-${n}`}>File</label>
-                <select id={`run-file-${n}`} value={file} onChange={(e) => setFile(e.target.value)} disabled={!canRun}>
-                  <option value="">{f.files.length ? 'Choose a file' : 'No files yet'}</option>
-                  {f.files.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-          </Status>
-        ) : null}
-        <div className={styles.footer}>
-          <Button state={busy ? 'loading' : 'idle'} disabled={!canRun || (needsFile && !file)} onClick={() => void run()}>
-            {d.can.run === 'request' ? 'Ask for approval to run' : 'Run'}
-          </Button>
-          {!canRun ? (
-            <span className={styles.mut}>Your role ({me.roleLabel}) cannot run this. An Admin or Operator can.</span>
-          ) : needsFile && !file ? (
-            <span className={styles.mut}>Choose one of your files first.</span>
-          ) : null}
-          {file ? (
-            <Link
-              className={styles.link}
-              to={toolsFor({ id: file, kind: files.data?.files.find((x) => x.id === file)?.kind ?? 'paper' })[0]?.to ?? '/studio/files'}
-            >
-              Open this file
-            </Link>
-          ) : null}
-        </div>
-        {!d.engine.connected && d.feature.status === 'built_except_ai' && !last ? (
-          <NotConnected
-            what="The reading engine"
-            why="This tool needs it to make a result, so a run is kept and waits; nothing is made up."
-          />
-        ) : null}
-        {last?.problem ? (
-          <p className={styles.problem} role="alert">
-            {last.problem}
-          </p>
-        ) : null}
-        {last?.approver ? (
-          <p className={styles.banner} role="status" data-tone="info">
-            Sent for approval to {last.approver}. Nothing has run yet.
-          </p>
-        ) : null}
-        {last?.job?.status === 'not_connected' ? (
-          <NotConnected
-            what={d.feature.title}
-            why={last.job.message || 'No reading engine is switched on for this workspace yet, so nothing was started.'}
-          />
-        ) : null}
-        {last?.job && last.job.status !== 'not_connected' ? (
-          <p className={styles.banner} role="status" data-tone={last.job.status === 'failed' ? 'bad' : 'ok'}>
-            {last.job.message || `The run is ${last.job.status}.`}
-          </p>
-        ) : null}
-      </section>
-      <h3 className={styles.sub}>Results</h3>
-      <Status q={results} rows={1}>
-        {(r) =>
-          r.results.length === 0 ? (
-            <p className={styles.mut}>No results yet.</p>
-          ) : (
-            <ul className={styles.results}>
-              {r.results.map((x) => (
-                <li key={x.id}>
-                  <span className={styles.resultText}>{Object.values(x.body).map(String).join(' · ') || 'Result'}</span>
-                  <Chip tone={x.state === 'accepted' ? 'ok' : x.state === 'rejected' ? 'red' : 'amber'}>
-                    {x.state === 'draft' ? 'Waiting for a check' : x.state === 'accepted' ? 'Accepted' : 'Rejected'}
-                  </Chip>
-                  {x.state === 'draft' && d.can.approve !== 'deny' ? (
-                    <>
-                      <Button size="sm" onClick={() => void decide(x, 'accept')}>
-                        Accept
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => void decide(x, 'reject')}>
-                        Reject
-                      </Button>
-                    </>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )
-        }
-      </Status>
     </Panel>
   );
 }

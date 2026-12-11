@@ -18,7 +18,7 @@ import layout from '../kit/layout.module.css';
 import { ago } from '../projects/derive.ts';
 
 /** The ways things come in: microfilm reels, tapes and films, whole books, shoeboxes, hands-free capture, album pages, fronts and backs. */
-const CAPTURE = [4, 5, 9, 10, 11, 12, 13];
+const CAPTURE = [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 interface Line {
   card: FeatureCard;
   last: StudioBatch | null;

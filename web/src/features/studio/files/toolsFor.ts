@@ -19,3 +19,7 @@ export function toolsFor(f: Pick<FileOut, 'id' | 'kind'>): Tool[] {
   ];
   return f.kind === 'photo' ? [repair, read, ...rest] : [read, repair, ...rest];
 }
+
+/** The page that shows one file and what has been found about it. */
+export const fileHome = (f: Pick<FileOut, 'id' | 'kind'>): string =>
+  f.kind === 'tape' ? `/studio/audio/${f.id}` : f.kind === 'film' ? `/studio/video/${f.id}` : `/studio/files/${f.id}/read`;

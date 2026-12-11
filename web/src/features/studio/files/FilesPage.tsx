@@ -18,6 +18,7 @@ import { Status } from '../kit/Status.tsx';
 import kit from '../kit/kit.module.css';
 import { kindWords } from '../projects/derive.ts';
 import styles from './files.module.css';
+import { FileTools } from './ToolCatalog.tsx';
 import { toolsFor } from './toolsFor.ts';
 
 type File = Out<typeof library.files>['files'][number];
@@ -185,11 +186,12 @@ function Tools({ f, few = false }: { f: File; few?: boolean }): ReactNode {
   const list = toolsFor(f);
   return (
     <span className={kit.rowActions}>
-      {(few ? list.slice(0, 2) : list).map((t, i) => (
+      {(few ? list.slice(0, 1) : list.slice(0, 2)).map((t, i) => (
         <Button key={t.to} size="sm" variant={i === 0 ? 'primary' : 'ghost'} onClick={() => navigate(t.to)}>
           {t.label}
         </Button>
       ))}
+      <FileTools file={f} size="sm" />
     </span>
   );
 }

@@ -12,6 +12,7 @@ import { When } from '../../../ui/When.tsx';
 import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
+import { ToolLinks } from '../files/ToolCatalog.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -100,6 +101,7 @@ export function ProjectsPage(): ReactNode {
               />
             ) : null}
             <KpiTiles totals={o.totals} trend={o.trend} />
+            <ToolLinks title="Whole-project tools" nos={[151, 152, 153, 154, 155, 156, 144, 146, 96, 97, 108, 110, 133, 134, 142, 143]} />
             <Panel title="Where every page stands" aside={<span className={styles.mut}>The newest run of each page</span>}>
               <PageFlow states={o.pageStates} />
             </Panel>

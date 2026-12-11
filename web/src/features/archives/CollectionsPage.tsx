@@ -5,6 +5,7 @@ import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { AddFiles } from '../studio/kit/AddFiles.tsx';
+import { ToolLinks } from '../studio/files/ToolCatalog.tsx';
 import { Loaded, Page } from './components/Page.tsx';
 import { call, useData, useLevel } from './data.ts';
 import styles from './CollectionsPage.module.css';
@@ -61,6 +62,7 @@ export function CollectionsPage(): ReactNode {
           />
         )}
       </Loaded>
+      <ToolLinks title="Whole-archive tools" nos={[151, 152, 153, 154, 155, 156, 144, 146, 96, 97, 108, 110, 133, 134, 142, 143]} />
     </Page>
   );
 }
