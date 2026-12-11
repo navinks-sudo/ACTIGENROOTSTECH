@@ -3,6 +3,7 @@ import { ACTIONS, Level, type Action } from '../../shared/schema.ts';
 import type { App } from './context.ts';
 import { HttpError } from './http.ts';
 import type { UserRow } from './session.ts';
+import { FAMILY_FEATURES, FAMILY_KEY } from '../../shared/familyFeatures.ts';
 
 export type Guard =
   | { public: true }
@@ -62,6 +63,12 @@ const levelOf = (v: string): Level => {
 };
 
 /** The level a person has for one feature: the matrix cell, then the space's change for the class, then any approved access request. */
+/** True when this space is an organisation or archive that has not switched the family features on. */
+export function familyOff(app: App, spaceId: string): boolean {
+  const t = app.db.one<{ account_type: string }>('SELECT account_type FROM spaces WHERE id=?', spaceId)?.account_type;
+  if (!t || t === 'individual') return false;
+  return app.db.one<{ value: string }>('SELECT value FROM space_settings WHERE space_id=? AND key=?', spaceId, FAMILY_KEY)?.value !== 'on';
+}
 export function featureLevel(app: App, a: Actor, no: number): { level: Level; detail: string } {
   const f = app.db.one<{ class_key: string }>('SELECT class_key FROM features WHERE no=?', no);
   if (!f) return { level: 'Hidden', detail: '' };
@@ -97,6 +104,8 @@ export function featureLevel(app: App, a: Actor, no: number): { level: Level; de
     level = levelOf(g.level);
     detail = 'Given by an approved request';
   }
+  if (FAMILY_FEATURES.has(no) && a.spaceId && familyOff(app, a.spaceId))
+    return { level: 'Hidden', detail: 'A family feature, switched off for this organisation. An Admin can switch it on in All features.' };
   return { level, detail };
 }
 export function platformLevel(app: App, a: Actor, key: string): { level: Level; detail: string } {

@@ -3,7 +3,10 @@ import { features, type FeatureCard } from '../../../shared/contract/features.ts
 import { call } from '../api.ts';
 import { label, t } from '../messages.ts';
 import { Link } from '../router.tsx';
-import { Card, Empty, LevelPill, PageHead, Pill, Segmented, StateView, TextInput, useData } from '../ui.tsx';
+import { Card, Empty, LevelPill, PageHead, Pill, Segmented, StateView, TextInput, msg, useData } from '../ui.tsx';
+import { useMe } from '../session.tsx';
+import { Button } from '../ui/Button.tsx';
+import { useToast } from '../ui/Toast.tsx';
 import { StatusPill } from './feature.tsx';
 
 function FeatureCardView({ f }: { f: FeatureCard }): ReactNode {
@@ -59,8 +62,48 @@ export function AreaPage({ area }: { area: string }): ReactNode {
 
 /** The ledger on screen: all 161 features, honest status, and what this person's role can open. */
 const FILTERS = ['', 'built', 'built_except_ai', 'not_built'] as const;
+/** An organisation's or archive's Admin switches the family and personal features (Memory Fun, story films, talking portraits) on or off. */
+function FamilySwitch({ onChange }: { onChange: () => void }): ReactNode {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const q = useData(() => call(features.family, {}), 'family');
+  const on = q.data?.on ?? false;
+  if (!q.data) return null;
+  const flip = (): void => {
+    setBusy(true);
+    call(features.setFamily, { on: !on })
+      .then(
+        () => {
+          q.reload();
+          onChange();
+          toast(on ? 'Family features are hidden again.' : 'Family features are on for everyone allowed by their role.', { tone: 'ok' });
+        },
+        (e: unknown) => toast(msg(e), { tone: 'bad' }),
+      )
+      .finally(() => setBusy(false));
+  };
+  return (
+    <Card flat>
+      <div className="row" style={{ alignItems: 'center' }}>
+        <div className="grow">
+          <h3>Family and personal features: {on ? 'on' : 'hidden'}</h3>
+          <p>
+            {q.data.count} features made for families, such as Memory Fun, story films, talking portraits and family pages.{' '}
+            {on ? 'Your team can see them, as their roles allow.' : 'Nobody in your organisation sees them until you switch them on.'}
+          </p>
+        </div>
+        <Button variant={on ? 'ghost' : 'primary'} state={busy ? 'loading' : 'idle'} onClick={flip}>
+          {on ? 'Hide them' : 'Switch them on'}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 export function AllFeatures(): ReactNode {
+  const me = useMe();
   const q = useData(() => call(features.list, {}), 'all');
+  const admin = me.accountType !== 'individual' && me.platform['roles.manage'] !== undefined && me.platform['roles.manage'] === 'Full';
   const [text, setText] = useState('');
   const [st, setSt] = useState(0);
   const rows = useMemo(
@@ -75,6 +118,7 @@ export function AllFeatures(): ReactNode {
   return (
     <div className="stack-lg">
       <PageHead title={t('all.title')} sub={t('all.sub')} />
+      {admin ? <FamilySwitch onChange={q.reload} /> : null}
       <StateView q={q}>
         {(d) => (
           <>

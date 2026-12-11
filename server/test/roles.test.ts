@@ -40,6 +40,8 @@ describe('generated role test: every cell of the matrix', () => {
   before(async () => {
     h = await start();
     space = newSpace(h, 'enterprise');
+    // the matrix itself is under test, so the family features (off for an organisation by default) are switched on
+    h.app.db.run("INSERT INTO space_settings(space_id,key,value) VALUES(?,'features.family','on')", space);
     for (const role of matrix.roles) {
       const p = await person(h, role === 'Support' ? null : space, role);
       people.set(role, p);

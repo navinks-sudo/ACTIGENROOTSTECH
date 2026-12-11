@@ -1,7 +1,8 @@
 import { Options, Price, ResultBody, features, type FeatureCard, type Job, type Result } from '../../../shared/contract/features.ts';
 import { ACTIONS, Id, type Action } from '../../../shared/schema.ts';
 import { audit } from '../audit.ts';
-import { decideFeature, featureLevel, outcomeFor, type Actor } from '../authz.ts';
+import { decideFeature, familyOff, featureLevel, outcomeFor, type Actor } from '../authz.ts';
+import { FAMILY_FEATURES, FAMILY_KEY } from '../../../shared/familyFeatures.ts';
 import type { App } from '../context.ts';
 import { hold, personalLimit, release, settle } from '../credits.ts';
 import { newId, now } from '../db.ts';
@@ -337,6 +338,30 @@ export function featureRoutes(r: Routes): void {
       manifest: { feature: Number(c.params.n), count: shown.length, hiddenFiles: rows.length - shown.length, exportedAt: now() },
       results: shown.map(toResult),
     };
+  });
+
+  // the family features, off for an organisation or archive until its Admin switches them on
+  r.add(features.family, { guard: { platform: 'roles.manage', action: 'view' } }, async (c) => ({
+    on: !familyOff(c.app, c.spaceId),
+    count: FAMILY_FEATURES.size,
+  }));
+  r.add(features.setFamily, { guard: { platform: 'roles.manage', action: 'admin' } }, async (c, i) => {
+    c.app.db.run(
+      'INSERT INTO space_settings(space_id,key,value) VALUES(?,?,?) ON CONFLICT(space_id,key) DO UPDATE SET value=excluded.value',
+      c.spaceId,
+      FAMILY_KEY,
+      i.on ? 'on' : 'off',
+    );
+    audit(c.app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: 'settings.changed',
+      target: 'family features',
+      detail: { on: i.on },
+      rid: c.rid,
+    });
+    return { on: !familyOff(c.app, c.spaceId), count: FAMILY_FEATURES.size };
   });
 
   r.add(features.settings, { guard: { feature: 'n', action: 'view' } }, async (c) => {
