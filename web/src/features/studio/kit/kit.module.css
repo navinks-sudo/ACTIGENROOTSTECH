@@ -67,16 +67,25 @@
   display: grid;
   gap: 12px;
 }
+/* a soft light passes over the grey bars (transform only) */
 .skeleton span {
+  position: relative;
+  overflow: hidden;
   height: 18px;
   border-radius: 6px;
-  background: linear-gradient(90deg, var(--paper2), var(--surf2), var(--paper2));
-  background-size: 200% 100%;
-  animation: shimmer calc(1400ms * var(--m)) linear infinite;
+  background: var(--paper2);
 }
-@keyframes shimmer {
+.skeleton span::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--surf2), transparent);
+  transform: translateX(-100%);
+  animation: sheen calc(1400ms * var(--m)) var(--ease-in-out) infinite;
+}
+@keyframes sheen {
   to {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 .notConnected {

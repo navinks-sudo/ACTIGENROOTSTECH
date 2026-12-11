@@ -17,6 +17,7 @@ import { personRoute } from './features/person/route.tsx';
 import { rootsRoute } from './features/roots/routes.tsx';
 import { ownToolPage } from './features/spacetools/routes.tsx';
 import { isStudioPath } from './features/studio/index.ts';
+import { Celebrate } from './motion/Celebrate.tsx';
 import { Shell } from './shell.tsx';
 import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 
@@ -261,7 +262,11 @@ function Gate(): ReactNode {
             <FirstRunEnterprise />
           </RouteFrame>
         ) : (
-          <FirstRun />
+          <>
+            <FirstRun />
+            {/* a confirmed account is a real milestone; the Studio and archives stay calm */}
+            <Celebrate once={`welcome-${me.id}`} />
+          </>
         )}
         <Suspense fallback={null}>
           <HelpCorner />

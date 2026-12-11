@@ -236,6 +236,10 @@
   opacity: 1;
   transform: none;
 }
+/* a tooltip waits about 300 ms under the pointer, so passing over the rail does not flash every name; the keyboard gets it at once */
+.railLink:hover .tip {
+  transition-delay: calc(300ms * var(--m));
+}
 .main {
   grid-column: 2;
   min-width: 0;

@@ -1,4 +1,5 @@
 import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
+import { stagger } from '../motion/tokens.ts';
 import { Icon } from './Icon.tsx';
 import { ViewSwitch } from './ViewSwitch.tsx';
 import { VisuallyHidden } from './VisuallyHidden.tsx';
@@ -185,7 +186,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
                       sel?.selected.has(p.getKey(item)) && styles.selected,
                       open && styles.clickable,
                     )}
-                    style={cssVars({ '--i': Math.min(i, 12) })}
+                    style={cssVars({ '--i': Math.min(i, stagger.max) })}
                     onClick={(e) => {
                       if (open && !(e.target instanceof Element && e.target.closest('a, button, input, select, label'))) open(item);
                     }}
@@ -222,7 +223,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
             <li
               key={p.getKey(item)}
               className={cx(styles.item, styles.arrive, sel?.selected.has(p.getKey(item)) && styles.selected)}
-              style={cssVars({ '--i': Math.min(i, 12) })}
+              style={cssVars({ '--i': Math.min(i, stagger.max) })}
             >
               {view === 'grid' ? p.renderCard(item) : p.renderThumb(item)}
               {p.onOpen ? (

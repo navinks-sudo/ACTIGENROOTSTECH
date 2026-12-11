@@ -1,4 +1,6 @@
 export { BarChart, type BarChartProps } from './BarChart.tsx';
+export { Celebrate, celebrate } from './Celebrate.tsx';
+export { PageTransition, type PageTransitionProps } from './PageTransition.tsx';
 export { BeforeAfterWipe, type BeforeAfterWipeProps } from './BeforeAfterWipe.tsx';
 export { Belt, type BeltItem, type BeltProps } from './Belt.tsx';
 export { CountUp, type CountUpProps } from './CountUp.tsx';
@@ -22,7 +24,7 @@ export { TreeDraw, type TreeDrawProps, type TreeLink, type TreeNode } from './Tr
 export { TrendChart, type TrendChartProps } from './TrendChart.tsx';
 export { Waveform, type WaveformProps } from './Waveform.tsx';
 export type { Row, Tone } from './chartParts.tsx';
-export { flip, useCountUp, useFlip, useInView, usePointerSpot } from './hooks.ts';
+export { flip, useCountUp, useFlip, useInView, useMotion, usePointerSpot } from './hooks.ts';
 export { usePointerFraction } from './usePointerFraction.ts';
 export { frameIndex } from './frameIndex.ts';
 export { MotionPreference, usePrefersReducedMotion } from './preference.tsx';
