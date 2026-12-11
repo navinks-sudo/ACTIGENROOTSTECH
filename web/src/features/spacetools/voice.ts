@@ -38,11 +38,11 @@ export function commandOfKey(e: { altKey: boolean; ctrlKey: boolean; metaKey: bo
   return null;
 }
 
-interface Heard {
+export interface Heard {
   resultIndex: number;
   results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
 }
-interface Recognizer {
+export interface Recognizer {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
@@ -53,7 +53,8 @@ interface Recognizer {
   stop: () => void;
 }
 const isMaker = (v: unknown): v is new () => Recognizer => typeof v === 'function';
-const maker = (): (new () => Recognizer) | null => {
+/** The browser's own speech recognition, or null where it has none. */
+export const maker = (): (new () => Recognizer) | null => {
   if (typeof window === 'undefined') return null;
   const v: unknown = Reflect.get(window, 'SpeechRecognition') ?? Reflect.get(window, 'webkitSpeechRecognition');
   return isMaker(v) ? v : null;

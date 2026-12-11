@@ -195,6 +195,35 @@ const DATA = {
   crop: [['path', { d: 'M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14' }]],
   sound: [['path', { d: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6' }]],
   link: [['path', { d: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1' }]],
+  // Added for the Ask chat (lucide-style strokes, same 24 grid).
+  copy: [
+    ['rect', { x: '9', y: '9', width: '12', height: '12', rx: '2' }],
+    ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }],
+  ],
+  thumbUp: [
+    [
+      'path',
+      {
+        d: 'M7 10v12M15 5.9L14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8A2 2 0 0 1 17.4 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z',
+      },
+    ],
+  ],
+  thumbDown: [
+    [
+      'path',
+      {
+        d: 'M17 14V2M9 18.1L10 14H4.2a2 2 0 0 1-1.9-2.6l2.3-8A2 2 0 0 1 6.6 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.8a2 2 0 0 0-1.8 1.1L12 22a3.1 3.1 0 0 1-3-3.9z',
+      },
+    ],
+  ],
+  stop: [['rect', { x: '6', y: '6', width: '12', height: '12', rx: '2' }]],
+  sidebar: [
+    ['rect', { x: '3', y: '3', width: '18', height: '18', rx: '2' }],
+    ['path', { d: 'M9 3v18' }],
+  ],
+  clip: [['path', { d: 'M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5' }]],
+  menu: [['path', { d: 'M4 6h16M4 12h16M4 18h16' }]],
+  chevLeft: [['path', { d: 'M15 18l-6-6 6-6' }]],
 } satisfies Record<string, [string, Record<string, string>][]>;
 /** Looked up by a name that may come from data. */
 export const ICONS: Record<string, [string, Record<string, string>][]> = DATA;

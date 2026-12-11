@@ -71,17 +71,4 @@ export function joinHits(lists: readonly Hit[][]): Hit[] {
   return lists.flat().filter((h) => (seen.has(h.key) ? false : (seen.add(h.key), true)));
 }
 
-const SMALL = new Set(
-  'a an and are as at be by did do does for from how i in is it me my of on or the to was were what when where which who why with about know show tell find'.split(
-    ' ',
-  ),
-);
-/** The words of a question that are worth looking for: not the small words, longest first, at most three. This matches letters, not meaning. */
-export function keywords(question: string): string[] {
-  const words = question
-    .toLowerCase()
-    .split(/[^\p{L}\p{N}']+/u)
-    .map((w) => w.replace(/^'+|'+$/g, '').replace(/'s$/, ''))
-    .filter((w) => w.length >= 2 && !SMALL.has(w));
-  return [...new Set(words)].sort((a, b) => b.length - a.length).slice(0, 3);
-}
+export { keywords } from '../../../../shared/keywords.ts';

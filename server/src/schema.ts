@@ -257,4 +257,16 @@ CREATE TABLE restorations(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES
   review TEXT CHECK(review IN ('pending','accepted','rejected')), review_note TEXT NOT NULL DEFAULT '', reviewed_by TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL);
 CREATE INDEX restorations_file ON restorations(space_id, file_id, page);
 `,
+  // Ask about your family as a chat: each person's own conversations in a space. Messages form a tree (parent_id), so an edited question or an
+  // answer asked again is a branch beside the first, not a replacement. sources holds what each answer cites; nothing in it is made up.
+  `
+CREATE TABLE chats(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title TEXT NOT NULL DEFAULT '',
+  pinned INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX chats_owner ON chats(space_id, user_id, updated);
+CREATE TABLE chat_messages(id TEXT PRIMARY KEY, chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE, space_id TEXT NOT NULL, parent_id TEXT REFERENCES chat_messages(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK(role IN ('user','assistant')), text TEXT NOT NULL, sources TEXT NOT NULL DEFAULT '[]', files TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'done' CHECK(status IN ('done','stopped','failed')), engine TEXT NOT NULL DEFAULT 'none',
+  rating INTEGER NOT NULL DEFAULT 0 CHECK(rating BETWEEN -1 AND 1), rating_note TEXT NOT NULL DEFAULT '', created TEXT NOT NULL);
+CREATE INDEX chat_messages_chat ON chat_messages(chat_id, created);
+`,
 ];
