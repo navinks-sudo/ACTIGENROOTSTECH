@@ -81,11 +81,14 @@ async function shotsOfEveryView(t: Run, size: string): Promise<void> {
 await scenario({ name: 'tree', port: 8187, email: 'maeve.walsh@walsh.example.test' }, async (t) => {
   const { page, check } = t;
 
-  // ---- the list is still the first view, the tree is one press away
+  // ---- the tree diagram is the first view, the list is one press away
   await t.open('/app/tree', 1440, 900, READY);
   check(
-    'the list of people is still the first tab',
-    await q<boolean>(t, "document.querySelector('#main [role=tab]')?.textContent.includes('List')"),
+    'the tree diagram is the first tab and opens first; the list of people is the next tab',
+    await q<boolean>(
+      t,
+      "(() => { const tabs = [...document.querySelectorAll('#main [role=tab]')]; return tabs[0]?.textContent.includes('Tree diagram') && tabs[0].getAttribute('aria-selected') === 'true' && (tabs[1]?.textContent.includes('List') ?? false); })()",
+    ),
   );
   await openTree(t, 1440, 900);
   check('one heading: Family tree', (await count(t, 'h1')) === 1 && (await t.text('h1')) === 'Family tree');
