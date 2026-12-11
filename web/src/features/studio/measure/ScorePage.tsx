@@ -87,6 +87,7 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
     setReviewing('');
   };
   const canReview = studioView && latest?.decision === 'enhanced';
+  const shown = studioView ? null : (res.data?.shown ?? null);
   const mayFlow = me.platform['approvals.configure'] === 'Full';
   const picture = file.mime.startsWith('image/') ? `/api/files/${file.id}/content?inline=1` : null;
   const rows = (cat.data?.features ?? []).filter((f) => RESTORE_TOOLS.includes(f.no) && f.level !== 'Hidden');
@@ -199,6 +200,13 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
         <section className={styles.pic} aria-label="Picture">
           {!picture ? (
             <p className={styles.mut}>This kind of file has no picture here.</p>
+          ) : !studioView ? (
+            // the simple view: the copy that is shown, its label, and the original one drag away; no scores or steps
+            shown?.image ? (
+              <Compare before={picture} after={shown.image} alt={file.name} afterLabel={shown.label} />
+            ) : (
+              <img className={styles.solo} src={picture} alt={file.name} />
+            )
           ) : mode === 'spots' ? (
             <NotConnected what="Spots found" why="Marking spots needs a restoring engine, and none is connected." />
           ) : latest?.image && mode === 'slider' ? (
@@ -206,7 +214,13 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
               before={picture}
               after={latest.image}
               alt={file.name}
-              afterLabel={latest.decision === 'enhanced' ? latest.label : 'Not kept'}
+              afterLabel={
+                latest.review === 'rejected'
+                  ? 'Rejected: the original is shown'
+                  : latest.decision === 'enhanced'
+                    ? latest.label
+                    : 'Not kept'
+              }
             />
           ) : latest?.image && mode === 'side' ? (
             <div className={styles.pair}>
@@ -230,114 +244,135 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
               <p className={styles.mut}>No cleaned copy yet. Run the clean-up beside it to compare.</p>
             </>
           )}
-          <div className={styles.picBar}>
-            <div className={styles.seg} role="group" aria-label="View">
-              {(
-                [
-                  ['Slider', 'slider'],
-                  ['Side by side', 'side'],
-                  ['Spots found', 'spots'],
-                ] as const
-              ).map(([label, k]) => (
-                <button
-                  key={k}
-                  type="button"
-                  aria-pressed={mode === k}
-                  className={mode === k ? styles.segOn : styles.segBtn}
-                  onClick={() => setMode(k)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className={styles.grow} />
-            <Button
-              size="sm"
-              variant="ghost"
-              icon="x"
-              state={reviewing === 'reject' ? 'loading' : 'idle'}
-              disabled={!canReview || latest?.review === 'rejected'}
-              title={canReview ? undefined : 'There is no cleaned copy to reject.'}
-              onClick={() => void review('reject')}
-            >
-              Reject
-            </Button>
-            <Button
-              size="sm"
-              icon="check"
-              state={reviewing === 'accept' ? 'loading' : 'idle'}
-              disabled={!canReview || latest?.review === 'accepted'}
-              title={canReview ? undefined : 'There is no cleaned copy to accept.'}
-              onClick={() => void review('accept')}
-            >
-              Accept
-            </Button>
-          </div>
-        </section>
-        <div className={styles.cards}>
-          {picture && studioView ? (
-            <CleanPanel file={file} src={picture} mayRun={lv === 'Full'} latest={latest} onDone={() => (setPicked(''), res.reload())} />
-          ) : null}
-          {latest ? <ResultReport r={latest} /> : null}
-          {history.length > 1 ? (
-            <section className={styles.card} aria-label="Earlier results">
-              <h2>Earlier results</h2>
-              <History rows={history} picked={latest?.id ?? ''} onPick={setPicked} />
-            </section>
-          ) : null}
-          {latest ? null : (
-            <section className={styles.card} aria-label="Run summary">
-              <h2>{sample ? 'Run summary (sample)' : 'Run summary'}</h2>
-              <div className={styles.big}>
-                <div>
-                  <b>{sample ? '0.61 to 0.86' : 'not measured'}</b>
-                  <span>quality score</span>
-                </div>
-                <div>
-                  <b>{sample ? '4' : '0'}</b>
-                  <span>tools ran</span>
-                </div>
-                <div>
-                  <b>{sample ? '3' : String(later)}</b>
-                  <span>tools not built</span>
-                </div>
-              </div>
-              <dl className={styles.kv}>
-                <dt>Auto-tune loop</dt>
-                <dd>{sample ? 'try, score, keep the best' : 'not connected'}</dd>
-                <dt>Rounds used</dt>
-                <dd>{sample ? '2 of 5' : 'none'}</dd>
-                <dt>Best round</dt>
-                <dd>{sample ? '2' : 'none'}</dd>
-              </dl>
-              <Chip tone="ok" icon="shield">
-                Original kept as fallback
-              </Chip>
-              <p className={styles.mut}>If no round beats the original by 0.05, the original is kept and the file is flagged.</p>
-            </section>
-          )}
-          <section className={styles.card} aria-label="Auto-tune log">
-            <h2>Auto-tune log</h2>
-            {latest ? (
-              <TuneLog r={latest} />
-            ) : sample ? (
-              <ol className={styles.log}>
-                {AUTOTUNE.map((r) => (
-                  <li key={r.round}>
-                    <span className={styles.mut}>Round {r.round}</span>
-                    <span>{r.what}</span>
-                    <span className={styles.num}>{r.score}</span>
-                  </li>
+          {studioView ? (
+            <div className={styles.picBar}>
+              <div className={styles.seg} role="group" aria-label="View">
+                {(
+                  [
+                    ['Slider', 'slider'],
+                    ['Side by side', 'side'],
+                    ['Spots found', 'spots'],
+                  ] as const
+                ).map(([label, k]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={mode === k}
+                    className={mode === k ? styles.segOn : styles.segBtn}
+                    onClick={() => setMode(k)}
+                  >
+                    {label}
+                  </button>
                 ))}
-              </ol>
-            ) : (
-              <NotConnected
-                what="Auto-tune"
-                why="It runs rounds on a restoring engine, and none is connected, so no round has been tried."
-              />
+              </div>
+              <span className={styles.grow} />
+              <Button
+                size="sm"
+                variant="ghost"
+                icon="x"
+                state={reviewing === 'reject' ? 'loading' : 'idle'}
+                disabled={!canReview || latest?.review === 'rejected'}
+                title={canReview ? undefined : 'There is no cleaned copy to reject.'}
+                onClick={() => void review('reject')}
+              >
+                Reject
+              </Button>
+              <Button
+                size="sm"
+                icon="check"
+                state={reviewing === 'accept' ? 'loading' : 'idle'}
+                disabled={!canReview || latest?.review === 'accepted'}
+                title={canReview ? undefined : 'There is no cleaned copy to accept.'}
+                onClick={() => void review('accept')}
+              >
+                Accept
+              </Button>
+            </div>
+          ) : null}
+        </section>
+        {studioView ? null : (
+          <div className={styles.cards}>
+            <section className={styles.card} aria-label="What is shown">
+              <div className={styles.cardHead}>
+                <h2>What is shown</h2>
+                <Chip tone={shown ? 'teal' : 'neutral'} icon={shown ? 'wand' : 'shield'}>
+                  {shown?.label ?? 'Original'}
+                </Chip>
+              </div>
+              <p className={styles.mut}>
+                {shown
+                  ? 'A cleaned copy is shown. Drag the handle to see the original, which is never changed.'
+                  : 'The original is shown. No cleaned copy has been kept for it.'}
+              </p>
+            </section>
+          </div>
+        )}
+        {studioView ? (
+          <div className={styles.cards}>
+            {picture && studioView ? (
+              <CleanPanel file={file} src={picture} mayRun={lv === 'Full'} latest={latest} onDone={() => (setPicked(''), res.reload())} />
+            ) : null}
+            {latest ? <ResultReport r={latest} /> : null}
+            {history.length > 1 ? (
+              <section className={styles.card} aria-label="Earlier results">
+                <h2>Earlier results</h2>
+                <History rows={history} picked={latest?.id ?? ''} onPick={setPicked} />
+              </section>
+            ) : null}
+            {latest ? null : (
+              <section className={styles.card} aria-label="Run summary">
+                <h2>{sample ? 'Run summary (sample)' : 'Run summary'}</h2>
+                <div className={styles.big}>
+                  <div>
+                    <b>{sample ? '0.61 to 0.86' : 'not measured'}</b>
+                    <span>quality score</span>
+                  </div>
+                  <div>
+                    <b>{sample ? '4' : '0'}</b>
+                    <span>tools ran</span>
+                  </div>
+                  <div>
+                    <b>{sample ? '3' : String(later)}</b>
+                    <span>tools not built</span>
+                  </div>
+                </div>
+                <dl className={styles.kv}>
+                  <dt>Auto-tune loop</dt>
+                  <dd>{sample ? 'try, score, keep the best' : 'not connected'}</dd>
+                  <dt>Rounds used</dt>
+                  <dd>{sample ? '2 of 5' : 'none'}</dd>
+                  <dt>Best round</dt>
+                  <dd>{sample ? '2' : 'none'}</dd>
+                </dl>
+                <Chip tone="ok" icon="shield">
+                  Original kept as fallback
+                </Chip>
+                <p className={styles.mut}>If no round beats the original by 0.05, the original is kept and the file is flagged.</p>
+              </section>
             )}
-          </section>
-        </div>
+            <section className={styles.card} aria-label="Auto-tune log">
+              <h2>Auto-tune log</h2>
+              {latest ? (
+                <TuneLog r={latest} />
+              ) : sample ? (
+                <ol className={styles.log}>
+                  {AUTOTUNE.map((r) => (
+                    <li key={r.round}>
+                      <span className={styles.mut}>Round {r.round}</span>
+                      <span>{r.what}</span>
+                      <span className={styles.num}>{r.score}</span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <NotConnected
+                  what="Auto-tune"
+                  why="It runs rounds on a restoring engine, and none is connected, so no round has been tried."
+                />
+              )}
+            </section>
+          </div>
+        ) : null}
       </div>
       {said ? (
         <p className={styles.said} role="status">

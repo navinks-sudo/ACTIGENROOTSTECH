@@ -42,7 +42,8 @@ export function tiltOf(g: Gray, mean: number, std: number, range = 6): number {
     const [sin, cos] = [Math.sin(r), Math.cos(r)];
     const rows = new Map<number, number>();
     for (let i = 0; i < xs.length; i++) {
-      const k = Math.round((ys[i] ?? 0) * cos - (xs[i] ?? 0) * sin);
+      // bins as wide as the sampling step: 1 px bins make 0 degrees win on any picture sampled sparsely
+      const k = Math.round(((ys[i] ?? 0) * cos - (xs[i] ?? 0) * sin) / step);
       rows.set(k, (rows.get(k) ?? 0) + 1);
     }
     let s = 0;

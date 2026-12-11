@@ -151,19 +151,22 @@ test('restore: glare on a phone shot is flagged, never painted over; white paper
 });
 
 test('restore: an upright tall page with a black scanner edge and uneven lines is never turned sideways', () => {
-  const [w, h] = [400, 525];
+  // working-copy size: the tilt is sampled sparsely here, which once made 0 degrees always win
+  const [w, h] = [762, 1000];
   const data = new Uint8ClampedArray(w * h * 4);
   const t = Math.tan((3.5 * Math.PI) / 180);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const yy = y - (x - w / 2) * t;
-      const line = Math.floor(yy / 12);
-      const ink = yy > 30 && yy < h - 30 && yy % 12 < 3 && x > 38 && x < 65 + ((line * 137) % 225) && (x + line * 7) % 6 > 0;
+      const line = Math.floor(yy / 22);
+      const ink = yy > 57 && yy < h - 57 && yy % 22 < 4 && x > 72 && x < 125 + ((line * 137) % 427) && (x + line * 7) % 11 > 1;
       const s = 0.82 + 0.18 * (x / w);
-      const c = x < 15 ? [14, 14, 16] : ink ? [52, 40, 34] : [228 * s, 208 * s, 150 * s];
+      const c = x < 29 ? [14, 14, 16] : ink ? [52, 40, 34] : [228 * s, 208 * s, 150 * s];
       data.set([c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, 255], (y * w + x) * 4);
     }
   const r = restorePage({ data, width: w, height: h }, 'document', opts(), BIG, clock);
   assert.ok(!r.report.before.problems.some((p) => p.key === 'sideways' && p.over), 'read as sideways');
   assert.ok(r.plan.every((s) => s.op !== 'orient'));
+  assert.ok(Math.abs(Math.abs(r.report.before.measures.skew_deg ?? 0) - 3.5) < 1, `tilt read as ${r.report.before.measures.skew_deg}`);
+  assert.ok(r.plan.some((s) => s.op === 'deskew'));
 });
