@@ -283,7 +283,12 @@ await scenario({ name: 'record', port: 8130, email: 'maeve.walsh@walsh.example.t
     'lab: it says where it was computed and that the original is untouched',
     body.includes('Computed in your browser') && body.includes('Never changed') && body.includes('Nothing was sent anywhere'),
   );
-  check('lab: the cleaned copy is in the comparison, labelled', (await t.text('[role=slider]')).includes('Ink only'));
+  // the labels sit under the picture now, and the slider says the same in its name
+  check(
+    'lab: the cleaned copy is in the comparison, labelled',
+    (await t.text('figure:has([role=slider]) figcaption')).includes('Ink only') &&
+      (await page.eval<string>("document.querySelector('[role=slider]').getAttribute('aria-label')")).toLowerCase().includes('ink only'),
+  );
   await page.eval("[...document.querySelectorAll('#main button')].find((b) => b.innerText.includes('Make faint ink readable')).click()");
   await page.until("document.querySelector('#main')?.innerText.includes('Light and dark spread')", 'the contrast result', 20000);
   check('lab: faint ink gives its own facts', (await main(t)).includes('Raised locally, not everywhere'));
@@ -487,7 +492,8 @@ await scenario({ name: 'record', port: 8130, email: 'maeve.walsh@walsh.example.t
   check(
     // Module 3: the clean-up panel and the AI lab both sit under the picture; nothing is cleaned until asked.
     'own picture: the AI lab is offered, with no cleaned copy to compare yet',
-    body.includes('AI lab') &&
+    // the panel titles are drawn in capitals, so the panels are found by their names rather than by the visible words
+    (await count(t, 'section[aria-label="AI lab"]')) === 1 &&
       (await count(t, 'section[aria-label="Clean up this picture"]')) === 1 &&
       body.includes('Clean up this picture') &&
       !body.includes('A cleaned copy sits beside your original'),

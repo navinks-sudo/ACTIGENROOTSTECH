@@ -50,7 +50,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--teal);
-  color: var(--paper, #fff);
+  color: var(--paper);
   cursor: pointer;
   box-shadow: 0 6px 16px -8px var(--teal);
   transition:
@@ -477,7 +477,7 @@
 }
 .at:hover {
   background: var(--teal);
-  color: var(--paper, #fff);
+  color: var(--paper);
 }
 .at:active {
   transform: scale(calc(1 - 0.05 * var(--m, 1)));
@@ -672,6 +672,7 @@
   border-radius: var(--r2);
   background: var(--surf);
 }
+.panel h2,
 .panel h3 {
   margin: 0;
   font: 600 14.5px/1.3 var(--sans, system-ui);
@@ -707,7 +708,7 @@
 .step_done .dot {
   border-color: var(--teal);
   background: var(--teal);
-  color: var(--paper, #fff);
+  color: var(--paper);
 }
 .step_now {
   color: var(--teal) !important;
@@ -724,7 +725,7 @@
 .step_stopped .dot {
   border-color: var(--red);
   background: var(--red);
-  color: var(--paper, #fff);
+  color: var(--paper);
 }
 @keyframes ping {
   from {

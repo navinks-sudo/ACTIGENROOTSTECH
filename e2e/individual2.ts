@@ -227,12 +227,13 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
   );
   await page.click('Sign-in and security');
   // the password form is named by its heading, Password
-  await page.until('document.querySelector(\'form[aria-labelledby=pw-title]\')', 'the sign-in tab', 4000);
+  await page.until("document.querySelector('form[aria-labelledby=pw-title]')", 'the sign-in tab', 4000);
   await page.until("document.body.innerText.includes('signed in')", 'the sessions list', 5000);
   const signin = await t.text('#main');
   check(
-    'S4-14: the sign-in tab has the password form, the two-step status and where you are signed in',
-    ['Two-step code', 'signed in', 'Passkeys: not connected'].every((w) => signin.includes(w)),
+    'S4-14: the sign-in tab has the password form, the two-step status, passkeys and where you are signed in',
+    // passkeys are real now: the card lists this person's passkeys (none in the sample) instead of saying not connected
+    ['Two-step code', 'signed in', 'Passkeys', 'You have no passkeys yet.'].every((w) => signin.includes(w)),
   );
   await type(t, 'form[aria-labelledby=pw-title] input[autocomplete=current-password]', 'not-my-password-1');
   await type(t, 'form[aria-labelledby=pw-title] input[autocomplete=new-password]', 'another-new-password-2');

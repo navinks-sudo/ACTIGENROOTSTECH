@@ -102,10 +102,17 @@ await scenario({ name: 'tools', port: 8094, email: 'sam.okafor@walsh.example.tes
   const heading = "[...document.querySelectorAll('h2')].some((h) => h.innerText === 'Results')";
   await t.open('/app/tools/5', 1440, 900, READY);
   check('a fresh page has no Results card', !(await page.eval<boolean>(heading)));
-  const saved = await page.eval<number>(
-    `(async () => { const s = await fetch('/api/session').then((r) => r.json()); const r = await fetch('/api/features/5/results', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': s.csrf }, body: JSON.stringify({ body: { text: 'Peg is on the left, Tom on the right' } }) }); return r.status; })()`,
+  // two results: a list of one shows no view buttons, as there is nothing to switch between
+  const save = (text: string): Promise<number> =>
+    page.eval<number>(
+      `(async () => { const s = await fetch('/api/session').then((r) => r.json()); const r = await fetch('/api/features/5/results', { method: 'POST', headers: { 'content-type': 'application/json', 'x-csrf-token': s.csrf }, body: JSON.stringify({ body: { text: ${JSON.stringify(text)} } }) }); return r.status; })()`,
+    );
+  const saved = [await save('Peg is on the left, Tom on the right'), await save('The dog is Rex')];
+  check(
+    'two results are saved',
+    saved.every((x) => x === 200 || x === 201),
+    saved.join(','),
   );
-  check('a result is saved', saved === 200 || saved === 201, String(saved));
   await t.open('/app/tools/5', 1440, 900, READY);
   await page.until(heading, 'the Results card');
   const views = await page.eval<string>(

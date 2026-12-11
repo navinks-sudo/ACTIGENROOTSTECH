@@ -275,8 +275,9 @@ await scenario(
     await page.until('document.querySelector(\'button[aria-label="Stop recording"]\')', 'recording to begin', 8000);
     check('the keyboard starts the recording', true);
     await wait(2600);
+    // the bars move by scale (not layout), so their drawn height is read, not their box height
     const bars = await page.eval<number[]>(
-      '[...document.querySelectorAll(\'[role=img][aria-label*="voice"] span\')].map((s) => parseFloat(getComputedStyle(s).height))',
+      '[...document.querySelectorAll(\'[role=img][aria-label*="voice"] span\')].map((s) => s.getBoundingClientRect().height)',
     );
     check(
       'the bars move with the real microphone',

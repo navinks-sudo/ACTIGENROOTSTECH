@@ -301,7 +301,7 @@
   margin: 0;
   padding: 16px;
   border-radius: var(--r3);
-  background: #1d2321;
+  background: var(--night);
   list-style: none;
 }
 .sheet li {
@@ -317,12 +317,12 @@
 .frameLink {
   display: grid;
   gap: 6px;
-  color: #efe9dc;
+  color: var(--night-ink);
   text-decoration: none;
   border-radius: 4px;
 }
 .frameLink:focus-visible {
-  outline: 3px solid #79daca;
+  outline: 3px solid var(--sky-day);
   outline-offset: 3px;
 }
 .sheetImg {
@@ -338,7 +338,7 @@
 @media (hover: hover) and (pointer: fine) {
   .frameLink:hover .sheetImg {
     transform: scale(1.02);
-    box-shadow: 0 0 0 2px #79daca;
+    box-shadow: 0 0 0 2px var(--sky-day);
   }
 }
 .sheetCap {
@@ -348,7 +348,7 @@
   overflow-wrap: anywhere;
 }
 .sheetCap span {
-  color: #b9c2bd;
+  color: var(--night-mut);
   font-variant-numeric: tabular-nums;
 }
 

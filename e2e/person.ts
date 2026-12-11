@@ -124,8 +124,10 @@ await scenario({ name: 'person', port: 8151, email: OWNER }, async (t) => {
   );
   check(
     t,
-    'S4-22: four counts (papers, photos, recordings, films)',
-    (await count(t, '#main ul[aria-label="What mentions this person"] > li')) === 4,
+    // only kinds that have something are counted; with none at all, one line says so and how to add one
+    'S4-22: a count for each kind that mentions him, or one line when there is nothing yet',
+    (await count(t, '#main ul[aria-label="What mentions this person"] > li')) >= 1 ||
+      (await t.text('#main')).includes('No papers, photos or recordings yet.'),
   );
   const body = await t.text('#main');
   check(
@@ -294,8 +296,8 @@ await scenario({ name: 'person', port: 8151, email: OWNER }, async (t) => {
   );
   check(
     t,
-    'the counts follow the linked files: one photo, one recording',
-    stats.join(',') === '0 Papers,1 Photos,1 Recordings,0 Films',
+    'the counts follow the linked files: one photo, one recording (kinds with none are left out)',
+    stats.join(',') === '1 Photos,1 Recordings',
     stats.join(','),
   );
   await look(t, 'S4-08', `/app/people/${peg}`, 'Peg Walsh');

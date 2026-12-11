@@ -89,7 +89,7 @@ await scenario({ name: 'rootsshell', port: 8102, email: 'sam.okafor@walsh.exampl
   // ---- Features
   await look(t, 'R1-features', '/app/features', 'Features', "document.querySelector('#main table tbody tr')");
   await t.open('/app/features', 1440, 900, "document.querySelector('#main table tbody tr')");
-  const sub = await t.text('header p');
+  const sub = await t.text('#page-title + div');
   check('features: the header counts what the sample plan has on', /^\d+ of 161 on in .+ \u00b7 Family plan \(sample\)$/.test(sub), sub);
   const heads = await page.eval<string[]>(
     "[...document.querySelectorAll('#main thead th')].map((h) => h.innerText.trim()).filter(Boolean)",
@@ -134,7 +134,7 @@ await scenario({ name: 'rootsshell', port: 8102, email: 'sam.okafor@walsh.exampl
   await page.until("document.querySelector('dialog[open]')", 'the Turn on dialog again', 3000);
   await page.eval("[...document.querySelectorAll('dialog button')].find((b) => b.textContent.trim() === 'Turn on').click()");
   await page.until(
-    "document.querySelector('header p')?.innerText.startsWith('" + String(before + 1) + " of')",
+    "document.querySelector('#page-title + div')?.innerText.startsWith('" + String(before + 1) + " of')",
     'one more feature on',
     5000,
   );
@@ -238,8 +238,9 @@ await scenario({ name: 'rootsshell', port: 8102, email: 'sam.okafor@walsh.exampl
   await page.until("location.pathname === '/app/features'", 'Enter opens the first result', 4000);
   check('palette: Enter opens the first result (Open Features)', true);
   await t.open('/app/home', 1440, 900, "document.querySelector('.topbar')");
+  // the space button is named by what it shows (the space, its kind) and ", switch space"
   await page.eval(
-    "[...document.querySelectorAll('.topbar button')].find((b) => b.getAttribute('aria-label')?.startsWith('Space:')).click()",
+    "[...document.querySelectorAll('.topbar button')].find((b) => (b.getAttribute('aria-label') ?? b.innerText).includes('switch space')).click()",
   );
   await page.until("document.querySelector('[role=menu]')", 'the space menu', 2000);
   const spaces = await t.text('[role=menu]');
