@@ -28,6 +28,12 @@
 .after {
   clip-path: inset(0 0 0 var(--pos));
 }
+.frame[data-sweep] .after {
+  transition: clip-path calc(900ms * var(--m, 1)) cubic-bezier(0.16, 1, 0.3, 1);
+}
+.frame[data-sweep] .line {
+  transition: left calc(900ms * var(--m, 1)) cubic-bezier(0.16, 1, 0.3, 1);
+}
 .line {
   position: absolute;
   top: 0;

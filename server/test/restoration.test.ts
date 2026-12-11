@@ -67,8 +67,9 @@ const views = async (h: Harness, p: Person, id: string, view: 'simple' | 'studio
 
 describe('Restoration with the pass-through stub: views, roles, copies, review', () => {
   let h: Harness;
-  const ids: Record<string, string> = {};
-  const who: Record<string, Person> = {};
+  type Who = 'owner' | 'relative' | 'admin' | 'operator' | 'checker' | 'viewer' | 'archivist' | 'reader' | 'stranger';
+  const ids = {} as Record<'fam' | 'ent' | 'arc', string>;
+  const who = {} as Record<Who, Person>;
   const add = async (p: Person): Promise<string> =>
     FileId.parse((await upload(h, p, 1, 'register.png', ORIGINAL, { 'x-living': 'no', 'x-kind': 'paper' })).body).file.id;
   before(async () => {

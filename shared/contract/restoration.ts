@@ -40,6 +40,7 @@ export const PROBLEM_KEYS = [
   'damage',
   'resolution',
   'no_colour',
+  'glare',
 ] as const;
 export type ProblemKey = (typeof PROBLEM_KEYS)[number];
 export const Problem = z.object({

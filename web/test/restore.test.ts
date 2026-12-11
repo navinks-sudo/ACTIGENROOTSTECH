@@ -139,3 +139,31 @@ test('restore: a very small picture is flagged to scan again, and is never enlar
   assert.ok(r.report.warnings.some((w) => /Scan it again/.test(w)));
   assert.ok(r.report.before.problems.some((p) => p.key === 'resolution' && p.over));
 });
+
+test('restore: glare on a phone shot is flagged, never painted over; white paper alone is not glare', () => {
+  const src = page({ paper: [215, 210, 200] });
+  for (let y = 40; y < 110; y++) for (let x = 120; x < 220; x++) src.data.fill(255, (y * src.width + x) * 4, (y * src.width + x) * 4 + 3);
+  const r = restorePage(src, 'document', opts(), BIG, clock);
+  assert.ok(r.report.before.problems.some((p) => p.key === 'glare' && p.over));
+  assert.ok(r.report.warnings.some((w) => /Glare found/.test(w)));
+  const white = evaluate(page({ paper: [255, 255, 255] }), 'document', BIG);
+  assert.ok(!white.problems.some((p) => p.key === 'glare' && p.over));
+});
+
+test('restore: an upright tall page with a black scanner edge and uneven lines is never turned sideways', () => {
+  const [w, h] = [400, 525];
+  const data = new Uint8ClampedArray(w * h * 4);
+  const t = Math.tan((3.5 * Math.PI) / 180);
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const yy = y - (x - w / 2) * t;
+      const line = Math.floor(yy / 12);
+      const ink = yy > 30 && yy < h - 30 && yy % 12 < 3 && x > 38 && x < 65 + ((line * 137) % 225) && (x + line * 7) % 6 > 0;
+      const s = 0.82 + 0.18 * (x / w);
+      const c = x < 15 ? [14, 14, 16] : ink ? [52, 40, 34] : [228 * s, 208 * s, 150 * s];
+      data.set([c[0] ?? 0, c[1] ?? 0, c[2] ?? 0, 255], (y * w + x) * 4);
+    }
+  const r = restorePage({ data, width: w, height: h }, 'document', opts(), BIG, clock);
+  assert.ok(!r.report.before.problems.some((p) => p.key === 'sideways' && p.over), 'read as sideways');
+  assert.ok(r.plan.every((s) => s.op !== 'orient'));
+});

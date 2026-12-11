@@ -35,6 +35,7 @@ const WEIGHT: Readonly<Record<ProblemKey, number>> = {
   damage: 20,
   resolution: 15,
   no_colour: 0,
+  glare: 0, // flagged only: burnt-out detail cannot be recovered, so it does not lower the score a fix could raise
 };
 const STRENGTH_SCALE = { light: 0.6, normal: 1, strong: 1.4 } as const;
 const TRIES = [0.5, 0.75, 1] as const;
@@ -97,24 +98,48 @@ function median3(g: Gray): Float32Array {
 
 // ---------------------------------------------------------------- measuring
 
-/** Text lines run across (0) or down (sideways). Rows of a page of text vary much more than its columns. */
+/** Text lines run across (0) or down (sideways). Rows of a page of text vary much more than its columns, even
+ *  on a tilted page: each way is read at its best shear up to 15 degrees. Solid scanner edges are left out. */
 function sideways(ink: Uint8Array, w: number, h: number): boolean {
-  const rows = new Float64Array(h);
-  const cols = new Float64Array(w);
-  let n = 0;
+  const rowN = new Float64Array(h);
+  const colN = new Float64Array(w);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++)
       if (ink[y * w + x]) {
-        rows[y] = (rows[y] ?? 0) + 1;
-        cols[x] = (cols[x] ?? 0) + 1;
-        n++;
+        rowN[y] = (rowN[y] ?? 0) + 1;
+        colN[x] = (colN[x] ?? 0) + 1;
       }
-  if (n < 200) return false;
-  const cv = (a: Float64Array): number => {
-    const m = a.reduce((s, v) => s + v, 0) / a.length;
-    return m ? Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length) / m : 0;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (let y = 0; y < h; y++)
+    if ((rowN[y] ?? 0) < w * 0.6)
+      for (let x = 0; x < w; x++)
+        if (ink[y * w + x] && (colN[x] ?? 0) < h * 0.6) {
+          xs.push(x);
+          ys.push(y);
+        }
+  if (xs.length < 200) return false;
+  // spread of the ink profile along one axis, binned by (along - across * tan d), at the best d in -15..15 degrees
+  const best = (along: number[], across: number[]): number => {
+    let top = 0;
+    for (let d = -15; d <= 15; d += 1.5) {
+      const t = Math.tan((d * Math.PI) / 180);
+      const bins = new Map<number, number>();
+      for (let i = 0; i < along.length; i++) {
+        const k = Math.round((along[i] ?? 0) - (across[i] ?? 0) * t);
+        bins.set(k, (bins.get(k) ?? 0) + 1);
+      }
+      const keys = [...bins.keys()];
+      const span = Math.max(...keys) - Math.min(...keys) + 1;
+      const m = along.length / span;
+      let sq = 0;
+      for (const v of bins.values()) sq += (v - m) ** 2;
+      sq += (span - bins.size) * m * m; // empty bins inside the span
+      top = Math.max(top, Math.sqrt(sq / span) / m);
+    }
+    return top;
   };
-  return cv(cols) > cv(rows) * 1.6;
+  return best(xs, ys) > best(ys, xs) * 1.6;
 }
 /** Lines of text start at a straight left margin: the first ink of each row lines up better than the last. */
 function leftAligned(ink: Uint8Array, w: number, h: number): boolean {
@@ -206,6 +231,8 @@ export function evaluate(p: Rgba, profile: Profile, longSide = Math.max(p.width,
   const inkMedian = inkVals.length ? (inkVals[Math.floor(inkVals.length / 2)] ?? 0) : 0;
   const p99 = percentile(g.px, 0.99);
   const p1 = percentile(g.px, 0.01);
+  let burnt = 0;
+  for (const v of g.px) if (v >= 250) burnt++;
   const round = (v: number, k = 10): number => Math.round(v * k) / k;
   const measures: Record<string, number> = {
     skew_deg: skew,
@@ -232,6 +259,13 @@ export function evaluate(p: Rgba, profile: Profile, longSide = Math.max(p.width,
     { key: 'damage', words: 'Tears and scratches: not measured here. A person should look.', value: null, over: false },
     { key: 'resolution', words: 'Small picture: a better scan would help', value: longSide, over: low },
     { key: 'no_colour', words: 'Black and white or sepia', value: round(chroma / n), over: chroma / n < 6 },
+    {
+      key: 'glare',
+      words: 'Glare or burnt-out light: what was lost there cannot be brought back',
+      value: round((burnt / n) * 100),
+      // on a page, white paper is not glare: only a burnt patch on paper that is not itself white counts
+      over: burnt / n > 0.02 && (!isDoc(profile) || percentile(g.px, 0.5) < 235),
+    },
   ];
   if (turned) problems.unshift({ key: 'sideways', words: 'Scanned sideways', value: 90, over: true });
   // how far past the line a problem is: just over costs half its weight, twice over costs all of it
@@ -469,6 +503,7 @@ export function restorePage(
     warnings.push('The picture is small. Scan it again at a higher setting: nothing is made up to enlarge it.');
   if (over(before, 'blur') && (before.measures.laplacian_var ?? 0) < 30)
     warnings.push('Very blurred. Scan or photograph it again: lost detail cannot be brought back.');
+  if (over(before, 'glare')) warnings.push('Glare found. It is only flagged: what the light burnt out cannot be brought back.');
   if (options.colourise)
     warnings.push(
       isDoc(profile)
@@ -480,7 +515,7 @@ export function restorePage(
       'Tears, scratches and stain patches: Not connected. Mending them needs the AI restoring engine; only safe code steps ran.',
     );
   else warnings.push('Tears and folds are never filled in. If there is one, it is left as it is for a person to note.');
-  const anyOver = before.problems.some((p) => p.over && p.key !== 'no_colour' && p.key !== 'resolution');
+  const anyOver = before.problems.some((p) => p.over && p.key !== 'no_colour' && p.key !== 'resolution' && p.key !== 'glare');
   if ((before.score ?? 0) >= LIMITS.pass && !anyOver)
     return { decision: 'skipped', label: 'Original', report: report(before, 'Good already: nothing was changed.'), plan: [] };
 

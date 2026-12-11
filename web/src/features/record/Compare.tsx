@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { cssVars } from '../../ui/cssVars.ts';
 import styles from './Compare.module.css';
 
@@ -29,6 +29,20 @@ const clamp = (n: number): number => Math.max(0, Math.min(100, n));
 export function Compare({ before, after, alt, beforeLabel = 'Original', afterLabel = 'Cleaned', marks = [] }: CompareProps): ReactNode {
   const [pos, setPos] = useState(50);
   const [ratio, setRatio] = useState(1.4);
+  // A new cleaned copy sweeps in once from the right edge to the middle, so the eye sees what changed. Instant with reduced motion (--m).
+  const [sweep, setSweep] = useState(false);
+  useEffect(() => {
+    if (after === null) return;
+    setSweep(false);
+    setPos(100);
+    const id = requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        setSweep(true);
+        setPos(50);
+      }),
+    );
+    return () => cancelAnimationFrame(id);
+  }, [after]);
   const at = (e: PointerEvent<HTMLDivElement>): number => {
     const r = e.currentTarget.getBoundingClientRect();
     return clamp(((e.clientX - r.left) / r.width) * 100);
@@ -66,6 +80,8 @@ export function Compare({ before, after, alt, beforeLabel = 'Original', afterLab
     <div
       className={styles.frame}
       data-compare=""
+      data-sweep={sweep ? '' : undefined}
+      onTransitionEnd={() => setSweep(false)}
       role="slider"
       tabIndex={0}
       aria-label={`${alt}. Move the handle to compare the ${beforeLabel.toLowerCase()} and the ${afterLabel.toLowerCase()}.`}
@@ -76,6 +92,7 @@ export function Compare({ before, after, alt, beforeLabel = 'Original', afterLab
       style={cssVars({ '--ratio': ratio, '--pos': `${pos}%` })}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
+        setSweep(false);
         setPos(at(e));
       }}
       onPointerMove={(e) => {

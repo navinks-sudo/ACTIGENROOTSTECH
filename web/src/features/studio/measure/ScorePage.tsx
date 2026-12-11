@@ -20,7 +20,9 @@ import { NotConnected } from '../kit/NotConnected.tsx';
 import { Status } from '../kit/Status.tsx';
 import type { StudioParams } from '../routes.ts';
 import { newStep, newStepId } from '../workflows/steps.ts';
-import { BrowserCheck } from './BrowserCheck.tsx';
+import { CleanPanel, History, ResultReport, TuneLog } from './RestoreStudio.tsx';
+import { Compare } from '../../record/Compare.tsx';
+import { restoration } from '../../../../../shared/contract/restoration.ts';
 import { AUTOTUNE, RESTORE_TOOLS, SAMPLE_TOOL } from './data.ts';
 import kit from '../kit/kit.module.css';
 import styles from './measure.module.css';
@@ -57,6 +59,34 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
   const [wfName, setWfName] = useState('');
   const [wfBusy, setWfBusy] = useState(false);
   const [wfSaid, setWfSaid] = useState('');
+  const lv = level(14);
+  const studioView = lv === 'Full' || lv === 'Limited';
+  const res = useResource(
+    () => call(restoration.results, { view: studioView ? 'studio' : 'simple', page: 1 }, { id: file.id }),
+    `restoration-${file.id}-${studioView ? 's' : 'p'}`,
+  );
+  const history = res.data?.history ?? [];
+  const [picked, setPicked] = useState('');
+  const [reviewing, setReviewing] = useState<'' | 'accept' | 'reject'>('');
+  const latest = history.find((r) => r.id === picked) ?? history[0] ?? null;
+  const review = async (decision: 'accept' | 'reject'): Promise<void> => {
+    if (!latest) return;
+    setReviewing(decision);
+    setSaid('');
+    try {
+      await call(restoration.review, { decision, note: '' }, { rid: latest.id });
+      setSaid(
+        decision === 'accept'
+          ? 'Accepted. This copy is the one shown.'
+          : 'Rejected. The original is shown again; the copy stays in the history.',
+      );
+      res.reload();
+    } catch (e) {
+      setSaid(say(e));
+    }
+    setReviewing('');
+  };
+  const canReview = studioView && latest?.decision === 'enhanced';
   const mayFlow = me.platform['approvals.configure'] === 'Full';
   const picture = file.mime.startsWith('image/') ? `/api/files/${file.id}/content?inline=1` : null;
   const rows = (cat.data?.features ?? []).filter((f) => RESTORE_TOOLS.includes(f.no) && f.level !== 'Hidden');
@@ -171,13 +201,25 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
             <p className={styles.mut}>This kind of file has no picture here.</p>
           ) : mode === 'spots' ? (
             <NotConnected what="Spots found" why="Marking spots needs a restoring engine, and none is connected." />
+          ) : latest?.image && mode === 'slider' ? (
+            <Compare
+              before={picture}
+              after={latest.image}
+              alt={file.name}
+              afterLabel={latest.decision === 'enhanced' ? latest.label : 'Not kept'}
+            />
+          ) : latest?.image && mode === 'side' ? (
+            <div className={styles.pair}>
+              <img src={picture} alt={`${file.name}, original`} />
+              <img src={latest.image} alt={`${file.name}, ${latest.label.toLowerCase()} copy`} />
+            </div>
           ) : mode === 'side' ? (
             <div className={styles.pair}>
               <img src={picture} alt={`${file.name}, original`} />
               {sample ? (
                 <img className={styles.tuned} src={picture} alt={`${file.name}, after the tools (sample preview)`} />
               ) : (
-                <NotConnected what="After the tools" why="No restoring engine is connected, so there is no second picture." />
+                <p className={styles.mut}>No cleaned copy yet. Run the clean-up to make one.</p>
               )}
             </div>
           ) : sample ? (
@@ -185,10 +227,7 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
           ) : (
             <>
               <img className={styles.solo} src={picture} alt={file.name} />
-              <NotConnected
-                what="After the tools"
-                why="No restoring engine is connected, so there is nothing to compare with the original."
-              />
+              <p className={styles.mut}>No cleaned copy yet. Run the clean-up beside it to compare.</p>
             </>
           )}
           <div className={styles.picBar}>
@@ -212,51 +251,76 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
               ))}
             </div>
             <span className={styles.grow} />
-            <Button size="sm" variant="ghost" disabled title="There is no enhanced copy to reject yet.">
+            <Button
+              size="sm"
+              variant="ghost"
+              icon="x"
+              state={reviewing === 'reject' ? 'loading' : 'idle'}
+              disabled={!canReview || latest?.review === 'rejected'}
+              title={canReview ? undefined : 'There is no cleaned copy to reject.'}
+              onClick={() => void review('reject')}
+            >
               Reject
             </Button>
-            <Button size="sm" variant="ghost" icon="refresh" iconMotion="spin" onClick={() => void run(14)}>
-              Re-run
-            </Button>
-            <Button size="sm" icon="check" disabled title="There is no enhanced copy to accept yet.">
+            <Button
+              size="sm"
+              icon="check"
+              state={reviewing === 'accept' ? 'loading' : 'idle'}
+              disabled={!canReview || latest?.review === 'accepted'}
+              title={canReview ? undefined : 'There is no cleaned copy to accept.'}
+              onClick={() => void review('accept')}
+            >
               Accept
             </Button>
           </div>
         </section>
         <div className={styles.cards}>
-          {picture ? <BrowserCheck file={file} src={picture} mayKeep={level(1) === 'Full' || level(1) === 'Limited'} /> : null}
-          <section className={styles.card} aria-label="Run summary">
-            <h2>{sample ? 'Run summary (sample)' : 'Run summary'}</h2>
-            <div className={styles.big}>
-              <div>
-                <b>{sample ? '0.61 to 0.86' : 'not measured'}</b>
-                <span>quality score</span>
+          {picture && studioView ? (
+            <CleanPanel file={file} src={picture} mayRun={lv === 'Full'} latest={latest} onDone={() => (setPicked(''), res.reload())} />
+          ) : null}
+          {latest ? <ResultReport r={latest} /> : null}
+          {history.length > 1 ? (
+            <section className={styles.card} aria-label="Earlier results">
+              <h2>Earlier results</h2>
+              <History rows={history} picked={latest?.id ?? ''} onPick={setPicked} />
+            </section>
+          ) : null}
+          {latest ? null : (
+            <section className={styles.card} aria-label="Run summary">
+              <h2>{sample ? 'Run summary (sample)' : 'Run summary'}</h2>
+              <div className={styles.big}>
+                <div>
+                  <b>{sample ? '0.61 to 0.86' : 'not measured'}</b>
+                  <span>quality score</span>
+                </div>
+                <div>
+                  <b>{sample ? '4' : '0'}</b>
+                  <span>tools ran</span>
+                </div>
+                <div>
+                  <b>{sample ? '3' : String(later)}</b>
+                  <span>tools not built</span>
+                </div>
               </div>
-              <div>
-                <b>{sample ? '4' : '0'}</b>
-                <span>tools ran</span>
-              </div>
-              <div>
-                <b>{sample ? '3' : String(later)}</b>
-                <span>tools not built</span>
-              </div>
-            </div>
-            <dl className={styles.kv}>
-              <dt>Auto-tune loop</dt>
-              <dd>{sample ? 'try, score, keep the best' : 'not connected'}</dd>
-              <dt>Rounds used</dt>
-              <dd>{sample ? '2 of 5' : 'none'}</dd>
-              <dt>Best round</dt>
-              <dd>{sample ? '2' : 'none'}</dd>
-            </dl>
-            <Chip tone="ok" icon="shield">
-              Original kept as fallback
-            </Chip>
-            <p className={styles.mut}>If no round beats the original by 0.05, the original is kept and the file is flagged.</p>
-          </section>
+              <dl className={styles.kv}>
+                <dt>Auto-tune loop</dt>
+                <dd>{sample ? 'try, score, keep the best' : 'not connected'}</dd>
+                <dt>Rounds used</dt>
+                <dd>{sample ? '2 of 5' : 'none'}</dd>
+                <dt>Best round</dt>
+                <dd>{sample ? '2' : 'none'}</dd>
+              </dl>
+              <Chip tone="ok" icon="shield">
+                Original kept as fallback
+              </Chip>
+              <p className={styles.mut}>If no round beats the original by 0.05, the original is kept and the file is flagged.</p>
+            </section>
+          )}
           <section className={styles.card} aria-label="Auto-tune log">
             <h2>Auto-tune log</h2>
-            {sample ? (
+            {latest ? (
+              <TuneLog r={latest} />
+            ) : sample ? (
               <ol className={styles.log}>
                 {AUTOTUNE.map((r) => (
                   <li key={r.round}>

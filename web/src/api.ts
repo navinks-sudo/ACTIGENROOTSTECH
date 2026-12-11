@@ -23,7 +23,11 @@ export const setCsrf = (v: string): void => void (csrf = v);
 export const setSpace = (v: string | null): void => void (space = v);
 export const SESSION_ENDED = 'actigen:session-ended';
 
-const headers = (): Record<string, string> => ({ ...(csrf ? { 'x-csrf-token': csrf } : {}), ...(space ? { 'x-space-id': space } : {}) });
+/** The headers every write needs (the form key, and the space for platform support). */
+export const csrfHeaders = (): Record<string, string> => ({
+  ...(csrf ? { 'x-csrf-token': csrf } : {}),
+  ...(space ? { 'x-space-id': space } : {}),
+});
 
 async function failure(res: Response): Promise<ApiError> {
   const body: unknown = await res.json().catch(() => null);
@@ -53,7 +57,7 @@ export async function call<I extends z.ZodType, O extends z.ZodType>(
   const res = await fetch(url, {
     method: e.method,
     credentials: 'same-origin',
-    headers: { ...headers(), ...(isQuery ? {} : { 'content-type': 'application/json' }) },
+    headers: { ...csrfHeaders(), ...(isQuery ? {} : { 'content-type': 'application/json' }) },
     body: isQuery ? undefined : JSON.stringify(input ?? {}),
   }).catch(() => {
     throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.', 'offline', null);
@@ -77,7 +81,7 @@ export function upload(
   return new Promise((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open('POST', `/api/features/${feature}/upload`);
-    for (const [k, v] of Object.entries(headers())) x.setRequestHeader(k, v);
+    for (const [k, v] of Object.entries(csrfHeaders())) x.setRequestHeader(k, v);
     x.setRequestHeader('x-file-name', encodeURIComponent(file.name));
     x.setRequestHeader('x-living', o.living);
     if (o.collection) x.setRequestHeader('x-collection', o.collection);
