@@ -10,7 +10,10 @@ import { limitFor } from '../limits.ts';
 import { createSpace, createUser } from '../accounts.ts';
 import { buildMe } from '../nav.ts';
 import { passwordProblem } from '../passwords.ts';
-import type { Routes } from '../router.ts';
+import type { PubCtx, Routes } from '../router.ts';
+import type { App } from '../context.ts';
+import { letter, mailMode, MAIL_OFF, notify, send, type Mail } from '../mail.ts';
+import { AccountType } from '../../../shared/schema.ts';
 import { endSession, endUserSessions, getUser, needsSecondStep, readSession, sessionToken, startSession } from '../session.ts';
 import { newSecret, otpauth, verify } from '../totp.ts';
 
@@ -30,9 +33,76 @@ interface AuthRow {
   role: string;
   recovery: string;
   ends_at: number | null;
+  email_verified: number;
+  delete_after: number | null;
 }
 const COLS =
-  'id,name,email,pass_hash,status,must_change,temp_until,mfa_enabled,mfa_required,mfa_secret,mfa_last_step,space_id,role,recovery,ends_at';
+  'id,name,email,pass_hash,status,must_change,temp_until,mfa_enabled,mfa_required,mfa_secret,mfa_last_step,space_id,role,recovery,ends_at,email_verified,delete_after';
+const OK = { ok: true as const };
+const ENDED = 'This link has ended. Ask for a new one.';
+const VERIFY_MS = 24 * 3600_000;
+/** What a person chose at sign-up, kept with the confirmation link and applied when it is opened. */
+const Signup = z.object({
+  name: z.string(),
+  passHash: z.string(),
+  accountType: AccountType,
+  orgName: z.string(),
+  termsVersion: z.string(),
+  termsAt: z.string(),
+  news: z.boolean(),
+});
+type Signup = z.infer<typeof Signup>;
+
+const passwordChanged = (app: App, to: string): Mail =>
+  letter(
+    to,
+    'Your ACTIGEN password was changed',
+    [
+      'The password of your ACTIGEN account was just changed, and every other sign-in was ended.',
+      'If this was not you, choose a new password at once with "Forgot your password?" and tell your administrator.',
+    ],
+    { label: 'Sign in', url: `${app.cfg.origin}/signin` },
+  );
+
+/** Sends a one-use confirmation link (24 hours). The link carries the sign-up choices made with it. */
+async function sendVerify(app: App, userId: string, email: string, s: Signup): Promise<void> {
+  const t = token(32);
+  app.db.run(
+    "INSERT INTO email_tokens(token_hash,user_id,kind,email,payload,expires,created) VALUES(?,?,'verify',?,?,?,?)",
+    sha256(t),
+    userId,
+    email,
+    JSON.stringify(s),
+    app.clock() + VERIFY_MS,
+    app.clock(),
+  );
+  await send(
+    app,
+    letter(
+      email,
+      'Confirm your e-mail for ACTIGEN',
+      [
+        'Welcome to ACTIGEN. Please confirm this is your e-mail address to finish making your account.',
+        'The link works once, for 24 hours. If you did not sign up, do nothing.',
+      ],
+      { label: 'Confirm my e-mail', url: `${app.cfg.origin}/verify/${t}` },
+    ),
+  );
+}
+
+/** A person who asked to delete their account and signs in again within the 7 days keeps it. */
+export function keepAccount(
+  c: PubCtx,
+  u: { id: string; email: string; space_id: string | null; role: string; delete_after: number | null },
+): void {
+  if (u.delete_after === null) return;
+  c.app.db.run('UPDATE users SET delete_after=NULL WHERE id=?', u.id);
+  audit(c.app.db, { space: u.space_id, actor: u.id, role: u.role, action: 'account.delete_cancelled', rid: c.rid });
+  void notify(
+    c.app,
+    letter(u.email, 'Your ACTIGEN account will be kept', ['You signed in, so your account is no longer going to be deleted.']),
+  );
+}
 const WRONG = 'The e-mail or password is not right.';
 
 export function authRoutes(r: Routes): void {
@@ -59,6 +129,10 @@ export function authRoutes(r: Routes): void {
     if (u.must_change && u.temp_until !== null && u.temp_until < t)
       throw new HttpError(401, 'Your temporary password has ended. Ask your administrator for a new one.', 'temp_expired');
     for (const k of [pair, byMail, byIp]) app.limiter.undo(k);
+    // Only after the right password, so this says nothing about an address to a stranger.
+    if (!u.email_verified)
+      throw new HttpError(403, 'Please confirm your e-mail address first. Open the link we sent you, or ask for a new one.', 'unverified');
+    keepAccount(c, u);
     const stage: 'mfa' | 'full' = needsSecondStep(app, u) ? 'mfa' : 'full';
     const s = startSession(app, u.id, stage, c.req);
     c.headers['Set-Cookie'] = setCookie(app.cfg, s.token, s.maxAge);
@@ -160,11 +234,13 @@ export function authRoutes(r: Routes): void {
     const s = startSession(app, user.id, 'full', c.req);
     c.headers['Set-Cookie'] = setCookie(app.cfg, s.token, s.maxAge);
     audit(app.db, { space: user.space_id, actor: user.id, role: user.role, action: 'password.changed', rid: c.rid });
+    await notify(app, passwordChanged(app, user.email));
     return { ok: true as const };
   });
 
   r.pub(auth.forgot, async (c, i) => {
     const { app } = c;
+    if (mailMode(app) === 'off') throw new HttpError(503, MAIL_OFF, 'mail_off');
     if (!app.limiter.hit(`forgot:${c.ip}`, 5, 3600_000) || !app.limiter.hit(`forgot:${i.email}`, 3, 3600_000)) return { ok: true as const };
     const u = app.db.one<{ id: string; space_id: string | null; status: string }>(
       'SELECT id,space_id,status FROM users WHERE email=?',
@@ -173,13 +249,17 @@ export function authRoutes(r: Routes): void {
     if (u?.status === 'active') {
       const t = token(32);
       app.db.run('INSERT INTO resets(token_hash,user_id,expires) VALUES(?,?,?)', sha256(t), u.id, app.clock() + 3600_000);
-      // No e-mail service is connected: the message waits in the outbox table, where the administrator can read it.
-      app.db.run(
-        'INSERT INTO outbox(recipient,subject,body,at) VALUES(?,?,?,?)',
-        i.email,
-        'Reset your ACTIGEN password',
-        `${app.cfg.origin}/reset?token=${t}`,
-        now(),
+      await send(
+        app,
+        letter(
+          i.email,
+          'Reset your ACTIGEN password',
+          [
+            'Someone asked to reset the password of your ACTIGEN account. The link works once, for one hour.',
+            'If it was not you, do nothing: your password stays as it is.',
+          ],
+          { label: 'Choose a new password', url: `${app.cfg.origin}/reset/${t}` },
+        ),
       );
       audit(app.db, { space: u.space_id, actor: u.id, role: null, action: 'password.reset_asked', rid: c.rid });
     }
@@ -196,10 +276,13 @@ export function authRoutes(r: Routes): void {
     if (!u) throw new HttpError(400, 'This link has ended. Ask for a new one.', 'link_ended');
     const bad = passwordProblem(i.next, { email: u.email, name: u.name });
     if (bad) throw new HttpError(400, bad, 'weak_password');
-    app.db.run('UPDATE users SET pass_hash=?, must_change=0, temp_until=NULL WHERE id=?', await hashPassword(i.next), u.id);
-    app.db.run('DELETE FROM resets WHERE user_id=?', u.id);
+    const hash = await hashPassword(i.next);
+    // One use: every reset link of this person ends here. The link came to the mailbox, so the address counts as confirmed too.
+    if (app.db.run('DELETE FROM resets WHERE user_id=?', u.id) === 0) throw new HttpError(400, ENDED, 'link_ended');
+    app.db.run('UPDATE users SET pass_hash=?, must_change=0, temp_until=NULL, email_verified=1 WHERE id=?', hash, u.id);
     endUserSessions(app, u.id);
     audit(app.db, { space: u.space_id, actor: u.id, role: u.role, action: 'password.reset', rid: c.rid });
+    await notify(app, passwordChanged(app, u.email));
     return { ok: true as const };
   });
 
@@ -263,6 +346,135 @@ export function authRoutes(r: Routes): void {
       audit(app.db, { space: inv.space_id, actor: id, role: inv.role, action: 'invite.accepted', rid: c.rid });
     });
     return { ok: true as const };
+  });
+
+  r.pub(auth.options, async (c) => {
+    const mode = mailMode(c.app);
+    return { mail: mode, localMailbox: mode === 'outbox' };
+  });
+
+  // Sign-up: the account waits, unconfirmed and without a workspace, until the link in the e-mail is opened. The answer is the same for an
+  // address that already has an account (its owner gets a "someone tried" message instead), so this cannot be used to find out who is here.
+  r.pub(auth.signup, async (c, i) => {
+    const { app } = c;
+    if (mailMode(app) === 'off') throw new HttpError(503, MAIL_OFF, 'mail_off');
+    if (!app.limiter.hit(`signup:${c.ip}`, 10, app.cfg.loginWindowMs))
+      throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked', {
+        retry_after: app.limiter.retryAfter(`signup:${c.ip}`, app.cfg.loginWindowMs),
+      });
+    const org = i.orgName?.trim() ?? '';
+    if (i.accountType !== 'individual' && !org) throw new HttpError(400, 'Please give your organisation a name.', 'org_name');
+    const bad = passwordProblem(i.password, { email: i.email, name: i.name });
+    if (bad) throw new HttpError(400, bad, 'weak_password');
+    const passHash = await hashPassword(i.password); // paid on both paths, so the time taken says nothing either
+    // Past three a day for one address, nothing more is sent, with the same answer.
+    if (!app.limiter.hit(`signup:mail:${i.email}`, 3, 86_400_000)) return OK;
+    const u = app.db.one<{ id: string; email_verified: number; space_id: string | null; role: string }>(
+      'SELECT id,email_verified,space_id,role FROM users WHERE email=?',
+      i.email,
+    );
+    if (u?.email_verified) {
+      await send(
+        app,
+        letter(
+          i.email,
+          'Someone tried to make an ACTIGEN account with your address',
+          [
+            'Someone just tried to make a new ACTIGEN account with this e-mail address. You already have one, so nothing was made.',
+            'If it was you, sign in instead. If you forgot your password, use "Forgot your password?" on the sign-in page. If it was not you, you can ignore this.',
+          ],
+          { label: 'Sign in', url: `${app.cfg.origin}/signin` },
+        ),
+      );
+      audit(app.db, { space: u.space_id, actor: u.id, role: u.role, action: 'signup.existing', rid: c.rid });
+      return OK;
+    }
+    const s: Signup = {
+      name: i.name,
+      passHash,
+      accountType: i.accountType,
+      orgName: org,
+      termsVersion: i.termsVersion,
+      termsAt: now(),
+      news: i.news,
+    };
+    let id = u?.id;
+    if (!id) {
+      id = newId();
+      app.db.run(
+        "INSERT INTO users(id,email,name,space_id,role,pass_hash,must_change,email_verified,origin,created) VALUES(?,?,?,NULL,'Admin',?,0,0,'password',?)",
+        id,
+        i.email,
+        i.name,
+        passHash,
+        now(),
+      );
+    }
+    await sendVerify(app, id, i.email, s);
+    audit(app.db, { space: null, actor: id, role: 'Admin', action: 'signup.asked', detail: { accountType: i.accountType }, rid: c.rid });
+    return OK;
+  });
+
+  r.pub(auth.signupResend, async (c, i) => {
+    const { app } = c;
+    if (mailMode(app) === 'off') throw new HttpError(503, MAIL_OFF, 'mail_off');
+    for (const [k, max] of [
+      [`resend:${c.ip}`, 10],
+      [`resend:${i.email}`, 3],
+    ] as const)
+      if (!app.limiter.hit(k, max, 3600_000))
+        throw new HttpError(429, 'Please wait a little before asking again.', 'locked', {
+          retry_after: app.limiter.retryAfter(k, 3600_000),
+        });
+    const last = app.db.one<{ user_id: string; email: string; payload: string }>(
+      "SELECT t.user_id,t.email,t.payload FROM email_tokens t JOIN users u ON u.id=t.user_id WHERE t.kind='verify' AND u.email=? AND u.email_verified=0 ORDER BY t.created DESC LIMIT 1",
+      i.email,
+    );
+    if (last) await sendVerify(app, last.user_id, last.email, Signup.parse(JSON.parse(last.payload)));
+    return OK;
+  });
+
+  r.pub(auth.verify, async (c, i) => {
+    const { app } = c;
+    if (!app.limiter.hit(`verify:${c.ip}`, 20, 3600_000)) throw new HttpError(429, 'Too many tries.', 'locked');
+    const h = sha256(i.token);
+    const row = app.db.one<{ user_id: string; email: string; payload: string; expires: number }>(
+      "SELECT user_id,email,payload,expires FROM email_tokens WHERE token_hash=? AND kind='verify'",
+      h,
+    );
+    if (!row || row.expires < app.clock()) throw new HttpError(400, ENDED, 'link_ended');
+    const s = Signup.parse(JSON.parse(row.payload));
+    const u = app.db.one<AuthRow>(`SELECT ${COLS} FROM users WHERE id=?`, row.user_id);
+    if (!u || u.email !== row.email || u.email_verified) throw new HttpError(400, ENDED, 'link_ended');
+    app.db.tx(() => {
+      // One use: this link and every other confirmation link of the account end here.
+      if (app.db.run("DELETE FROM email_tokens WHERE user_id=? AND kind='verify'", u.id) === 0)
+        throw new HttpError(400, ENDED, 'link_ended');
+      const space = createSpace(app, { name: s.accountType === 'individual' ? s.name.trim() : s.orgName, accountType: s.accountType });
+      app.db.run(
+        'UPDATE users SET email_verified=1, name=?, pass_hash=?, space_id=?, terms_version=?, terms_at=?, news_opt_in=? WHERE id=?',
+        s.name.trim(),
+        s.passHash,
+        space,
+        s.termsVersion,
+        s.termsAt,
+        s.news ? 1 : 0,
+        u.id,
+      );
+      audit(app.db, { space, actor: u.id, role: 'Admin', action: 'user.created', target: u.id, rid: c.rid });
+      audit(app.db, {
+        space,
+        actor: u.id,
+        role: 'Admin',
+        action: 'signup.verified',
+        detail: { accountType: s.accountType, termsVersion: s.termsVersion, termsAt: s.termsAt, news: s.news },
+        rid: c.rid,
+      });
+    });
+    const stage: 'mfa' | 'full' = needsSecondStep(app, { ...u, role: 'Admin' }) ? 'mfa' : 'full';
+    const ses = startSession(app, u.id, stage, c.req);
+    c.headers['Set-Cookie'] = setCookie(app.cfg, ses.token, ses.maxAge);
+    return { stage };
   });
 
   // Local mode only: there is no e-mail here to confirm an address, so a new person gets their account and workspace at once. Refused elsewhere.

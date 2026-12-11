@@ -19,6 +19,8 @@ const lines = [
   'ACTIGEN_PORT=8090',
   'ACTIGEN_COOKIE_SECURE=0',
   'ACTIGEN_DATA_DIR=.local/data',
+  // the pretend Google/Microsoft/Apple/Facebook provider, so the social buttons can be tried on this computer (see docs/auth.md)
+  'ACTIGEN_DEV_IDP=1',
   `SEED_PASSWORD=${randomBytes(18).toString('base64url')}`,
   `SEED_GUEST_CODE=${randomBytes(6).toString('hex')}`,
 ];

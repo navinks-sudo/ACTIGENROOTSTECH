@@ -6,6 +6,7 @@ import { Limiter } from './limiter.ts';
 import { Routes } from './router.ts';
 import { makeScanner, type Scanner } from './scanner.ts';
 import { authRoutes } from './routes/auth.ts';
+import { accountRoutes } from './routes/account.ts';
 import { featureRoutes } from './routes/features.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { archiveRoutes } from './routes/archive.ts';
@@ -42,6 +43,7 @@ export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; 
 export function buildRoutes(): Routes {
   const r = new Routes();
   authRoutes(r);
+  accountRoutes(r);
   featureRoutes(r);
   libraryRoutes(r);
   archiveRoutes(r);

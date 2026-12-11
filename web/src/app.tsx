@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { ChangePassword, Guest, Invite, MfaEnrol, NotFound, Reset, SpacePicker } from './pages/auth.tsx';
-import { Forgot, MfaCode, PricingPage, OpenPage, SignIn, SignUp, Sso } from './pages/authBoards.tsx';
+import { ConfirmEmail, Forgot, MfaCode, PricingPage, OpenPage, SignIn, SignUp, Sso, Verify } from './pages/authBoards.tsx';
+import { DevMail } from './pages/devMail.tsx';
 import { AllFeatures, AreaPage } from './pages/home.tsx';
 import { FeaturePage } from './pages/feature.tsx';
 import { Landing } from './pages/landing.tsx';
@@ -189,6 +190,12 @@ function Gate(): ReactNode {
         <SamplesReviewPage />
       </RouteFrame>
     );
+  // The local mailbox (the server refuses it outside local and test runs), and the two e-mail links, which work signed in or not.
+  if (path === '/dev/mail') return <DevMail />;
+  const verify = match('/verify/:token', path);
+  if (verify) return <Verify token={verify.token ?? ''} />;
+  const newEmail = match('/email/:token', path);
+  if (newEmail) return <ConfirmEmail token={newEmail.token ?? ''} />;
   if (publicShare)
     return (
       <Suspense fallback={<SessionLoading />}>

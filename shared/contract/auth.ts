@@ -35,6 +35,21 @@ export const Me = z.object({
 export type Me = z.infer<typeof Me>;
 
 export const Password = z.string().min(1).max(200);
+export const Token = z.string().min(20).max(100);
+export const MailMode = z.enum(['smtp', 'outbox', 'off']);
+const B64u = z
+  .string()
+  .max(16_384)
+  .regex(/^[A-Za-z0-9_-]*$/);
+/** What the browser hands back after a passkey sign-in (navigator.credentials.get), each part base64url. */
+export const Assertion = z.object({
+  id: B64u.min(1).max(1400),
+  clientDataJSON: B64u,
+  authenticatorData: B64u,
+  signature: B64u,
+});
+export type Assertion = z.infer<typeof Assertion>;
+export const Attestation = z.object({ clientDataJSON: B64u, attestationObject: B64u });
 export const auth = {
   login: ep(
     'POST',
@@ -68,4 +83,32 @@ export const auth = {
     z.object({ stage: z.enum(['mfa', 'full']) }),
   ),
   guestJoin: ep('POST', '/api/auth/guest', z.object({ code: Text(40).min(4) }), Ok),
+  /** What this server can do before sign-in: how mail goes out, and whether the local mailbox exists. */
+  options: ep('GET', '/api/auth/options', Empty, z.object({ mail: MailMode, localMailbox: z.boolean() })),
+  /** Sign-up with e-mail confirmation. The answer is the same whether or not the address already has an account. */
+  signup: ep(
+    'POST',
+    '/api/auth/signup',
+    z.object({
+      name: Name,
+      email: Email,
+      password: Password,
+      accountType: AccountType,
+      orgName: Text(120).optional(),
+      terms: z.literal(true),
+      termsVersion: Text(40).min(1),
+      news: z.boolean(),
+    }),
+    Ok,
+  ),
+  signupResend: ep('POST', '/api/auth/signup/resend', z.object({ email: Email }), Ok),
+  /** The link in the confirmation e-mail: confirms the address, opens the workspace and signs the person in. */
+  verify: ep('POST', '/api/auth/verify', z.object({ token: Token }), z.object({ stage: z.enum(['mfa', 'full']) })),
+  passkeyOptions: ep(
+    'POST',
+    '/api/auth/passkey/options',
+    Empty,
+    z.object({ challenge: z.string(), rpId: z.string(), timeout: z.number() }),
+  ),
+  passkeyLogin: ep('POST', '/api/auth/passkey', Assertion, z.object({ stage: z.enum(['mfa', 'full']), mustChange: z.boolean() })),
 };

@@ -13,7 +13,16 @@ const PORT = Number(process.env.E2E_PORT ?? 8093);
 const base = `http://127.0.0.1:${PORT}`;
 const password = process.env.SEED_PASSWORD ?? '';
 const dataDir = mkdtempSync(join(tmpdir(), 'actigen-flow-'));
-const env = { ...process.env, ACTIGEN_DATA_DIR: dataDir, ACTIGEN_PORT: String(PORT), ACTIGEN_API_PER_MINUTE: '60000' };
+// The pretend sign-in provider and SMTP are kept off here, so the social buttons say Not connected and mail goes to the local mailbox.
+const env = {
+  ...process.env,
+  ACTIGEN_DATA_DIR: dataDir,
+  ACTIGEN_PORT: String(PORT),
+  ACTIGEN_API_PER_MINUTE: '60000',
+  ACTIGEN_DEV_IDP: '0',
+  ACTIGEN_SMTP_URL: '',
+  ACTIGEN_MAIL_FROM: '',
+};
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 let failed = 0;
 const check = (name: string, ok: boolean, detail = ''): void => {
@@ -69,8 +78,28 @@ try {
   await page.until("location.pathname === '/signup'", 'sign-up page');
   await ready();
   check('"Start free" opens the sign-up page', (await page.text()).includes('Create your account'));
+  // sign-up for real: Check your e-mail, the link from the local mailbox, confirmed, and into the first-run guide
+  const newcomer = `flow-${Date.now()}@example.test`;
+  await page.fill('Your name', 'Flow Tester');
+  await page.fill('Email', newcomer);
+  await page.fill('Password', 'Violet-Harbour-4417-lantern');
   await page.click('Create account');
-  check('"Create account" says it is not connected', await notConnected('creating an account'));
+  await page.until("document.body.innerText.includes('Check your e-mail')", 'the Check your e-mail step', 8000).catch(() => undefined);
+  const sent = await page.text();
+  check(
+    '"Create account" asks to check the e-mail and offers the local mailbox',
+    sent.includes('Check your e-mail') && sent.includes(newcomer) && sent.includes('Open the local mailbox'),
+  );
+  await go('/dev/mail');
+  await page
+    .until('document.querySelector(\'a[href^="/verify/"]\')', 'the confirmation link in the local mailbox', 8000)
+    .catch(() => undefined);
+  check('the local mailbox holds the confirmation e-mail', (await page.text()).includes(newcomer));
+  await page.eval('document.querySelector(\'a[href^="/verify/"]\').click()');
+  await page.until("location.pathname === '/welcome'", 'the first-run guide after confirming', 10000).catch(() => undefined);
+  check('the link confirms the address, signs in and opens the first-run guide', (await path()) === '/welcome');
+  await page.clearSite();
+  await go('/signup');
   await page.eval("[...document.querySelectorAll('[role=radio]')].find((x) => x.textContent.includes('Enterprise')).click()");
   await page.until("location.pathname === '/signup/organisation'", 'organisation sign-up');
   await page.until("document.body.innerText.includes('Organisation name')", 'the organisation form', 5000).catch(() => undefined);
@@ -104,15 +133,21 @@ try {
     ['Microsoft', 'Microsoft sign-in'],
     ['Apple', 'Apple sign-in'],
     ['Facebook', 'Facebook sign-in'],
-    ['Sign in with a passkey', 'passkey'],
   ] as const) {
-    if (button === 'Sign in with a passkey') await page.click(button);
-    else
-      await page.eval(
-        `[...document.querySelectorAll('a.sso')].find((a) => a.textContent.trim().endsWith(${JSON.stringify(button)})).click()`,
-      );
+    await page.eval(
+      `[...document.querySelectorAll('a.sso')].find((a) => a.textContent.trim().endsWith(${JSON.stringify(button)})).click()`,
+    );
     check(`${button} says it is not connected`, await notConnected(what));
   }
+  // passkeys are real: on a number address (127.0.0.1) the browser refuses, and the page says why in plain words
+  await page.click('Sign in with a passkey');
+  await page
+    .until('/Passkeys need|passkey step|cannot use passkeys/.test(document.body.innerText)', 'the passkey answer', 5000)
+    .catch(() => undefined);
+  check(
+    '"Sign in with a passkey" asks the browser and explains a refusal',
+    /Passkeys need|passkey step|cannot use passkeys/.test(await page.text()),
+  );
   await page.fill('Email', 'sam.okafor@walsh.example.test');
   await page.fill('Password', `${password}x`);
   await page.eval(`document.querySelector('button[type=submit]').click()`);
@@ -124,12 +159,17 @@ try {
   await page.click('Single sign-on for your organisation');
   await page.until("location.pathname === '/signin/sso'", 'single sign-on page');
   await ready();
+  await page.fill('Work email', 'sam.okafor@walsh.example.test');
   await page.click('Continue with single sign-on');
-  check('single sign-on says it is not connected', await notConnected('single sign-on'));
+  await page
+    .until("document.body.innerText.includes('Single sign-on is not set up')", 'the single sign-on answer', 5000)
+    .catch(() => undefined);
+  check('single sign-on says when an address has no setup', (await page.text()).includes('Single sign-on is not set up for this address'));
   await go('/forgot');
   await page.fill('Email', 'sam.okafor@walsh.example.test');
   await page.click('Send me a link');
-  check('forgotten password says e-mail is not connected', await notConnected('e-mail'));
+  await page.until("document.body.innerText.includes('is on its way')", 'the forgot answer', 5000).catch(() => undefined);
+  check('forgotten password says a link is on its way', (await page.text()).includes('a link to choose a new password is on its way'));
 
   // 4. the way in: a sample user signs in and lands on Home
   await go('/signin');

@@ -75,7 +75,11 @@ function Body({ d, reload }: { d: z.infer<typeof spaceTools.onThisDay.out>; relo
             are always left out.
           </p>
         )}
-        <NotConnected title="Sending: not connected">{d.mail.reason}</NotConnected>
+        {d.mail.connected ? (
+          <p className={s.hint}>{d.mail.reason}</p>
+        ) : (
+          <NotConnected title="Sending: not connected">{d.mail.reason}</NotConnected>
+        )}
         {d.last ? (
           <p className={s.hint}>
             Last try {when(d.last.at)}: {d.last.sent ? 'sent' : 'not sent'}.

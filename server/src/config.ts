@@ -49,7 +49,38 @@ const Env = z.object({
   ACTIGEN_FACEBOOK_EMAIL_TRUSTED: flag.default(false),
   // 1 turns on a pretend sign-in provider on this computer for trying the whole path. Refused in production and off a loopback address.
   ACTIGEN_DEV_IDP: flag.default(false),
+  // E-mail. Both set: mail goes out by SMTP. Neither set: local and test runs keep mail in a mailbox on this computer (/dev/mail); production says e-mail is not set up.
+  ACTIGEN_SMTP_URL: z.string().default(''),
+  ACTIGEN_MAIL_FROM: z.string().default(''),
 });
+
+export interface MailConfig {
+  secure: boolean;
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  from: string;
+}
+const MAIL_FROM = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+function mailConfig(url: string, from: string): MailConfig | null {
+  if (!url && !from) return null;
+  const bad = (m: string): Error => new Error(`Settings are not valid:\n  ${m}`);
+  if (!url || !from) throw bad('ACTIGEN_SMTP_URL and ACTIGEN_MAIL_FROM must be set together');
+  const u = URL.parse(url);
+  if (!u || !['smtp:', 'smtps:'].includes(u.protocol) || !u.hostname)
+    throw bad('ACTIGEN_SMTP_URL: must look like smtp://user:password@host:587 or smtps://user:password@host:465');
+  if (!MAIL_FROM.test(from)) throw bad('ACTIGEN_MAIL_FROM: must be one e-mail address, e.g. no-reply@example.org');
+  const secure = u.protocol === 'smtps:';
+  return {
+    secure,
+    host: u.hostname.replace(/^\[|\]$/g, ''),
+    port: Number(u.port) || (secure ? 465 : 587),
+    user: decodeURIComponent(u.username),
+    pass: decodeURIComponent(u.password),
+    from,
+  };
+}
 
 export interface SocialConfig {
   google: { id: string; secret: string } | null;
@@ -86,6 +117,8 @@ export interface Config {
   diskAlertBytes: number;
   adminMfa: boolean;
   social: SocialConfig;
+  /** null: no SMTP server is set. */
+  mail: MailConfig | null;
 }
 
 /** Reads and checks every setting once. Anything wrong stops the server at start-up with a plain message (never prints values). */
@@ -139,6 +172,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, root = resolve(import.meta.di
   };
   return {
     social,
+    mail: mailConfig(e.ACTIGEN_SMTP_URL.trim(), e.ACTIGEN_MAIL_FROM.trim()),
     env: e.ACTIGEN_ENV,
     dataKey,
     host: e.ACTIGEN_HOST,

@@ -42,7 +42,7 @@ describe('finding 3: an administrator cannot take over a space without a trace',
     );
     // The person is told, and signed out everywhere.
     assert.equal(
-      h.app.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM outbox WHERE recipient=? AND subject LIKE ?', member.email, '%reset%')?.n,
+      h.app.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM mail_outbox WHERE recipient=? AND subject LIKE ?', member.email, '%reset%')?.n,
       1,
     );
     assert.equal((await call(h, member, 'GET', '/api/session')).status, 401);

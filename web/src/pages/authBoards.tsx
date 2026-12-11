@@ -1,9 +1,12 @@
 // The public screens, drawn from the canvas boards (S1 landing, S2 sign-in and sign-up, S3 first run) with real fields and buttons where
 // the boards draw sample ones. The boards are sample data, loaded with every database, so a signed-out visitor can see them.
-// What cannot work on this computer (passkey, Google, Microsoft, Apple and Facebook sign-in, single sign-on, e-mail) is drawn as the
-// board draws it, and its button shows a plain "Not connected" notice.
-import { useEffect, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
+// A social provider with no keys (and no development provider) is drawn as the
+// board draws it, and its button shows a plain "Not connected" notice. Passkeys, single sign-on and e-mail are real.
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
+import { account } from '../../../shared/contract/account.ts';
 import { auth } from '../../../shared/contract/auth.ts';
+import { ApiError } from '../api.ts';
+import { passkeyAssertion, passkeyProblem, passkeysWork } from '../features/settings/passkey.ts';
 import { Provider, social } from '../../../shared/contract/social.ts';
 import { boards, type Board } from '../../../shared/contract/boards.ts';
 import { call } from '../api.ts';
@@ -15,7 +18,7 @@ import { navigate, useRoute } from '../router.tsx';
 import { useSession } from '../session.tsx';
 import { ErrorState, Skeleton, msg, useData, useToast } from '../ui.tsx';
 import { FilmPanel, LogoFilm } from './logoFilm.tsx';
-import { socialNotice } from './socialNotice.ts';
+import { socialNotice, ssoNotice } from './socialNotice.ts';
 
 /** True on a phone-sized window; the boards have a separate phone version of sign-in and of the landing page. */
 function useNarrow(): boolean {
@@ -160,17 +163,40 @@ export function SignIn(): ReactNode {
   const { refresh } = useSession();
   const { query } = useRoute();
   const narrow = useNarrow();
-  const nc = useNotConnected();
   const acts = useSocialActs();
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [unverified, setUnverified] = useState(false);
   const r = useRun();
-  const go = r.run(async () => {
-    await call(auth.login, { email, password });
+  const inside = async (): Promise<void> => {
     await refresh();
     const next = query.get('next');
     navigate(next?.startsWith('/') && !next.startsWith('//') ? next : '/app/home', true);
+  };
+  const go = r.run(async () => {
+    setUnverified(false);
+    try {
+      await call(auth.login, { email, password });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'unverified') setUnverified(true);
+      throw e;
+    }
+    await inside();
   });
+  const passkey = (): void => {
+    if (!passkeysWork()) return toast('This browser cannot use passkeys. Sign in with your password.');
+    passkeyAssertion()
+      .then((a) => call(auth.passkeyLogin, a))
+      .then(inside)
+      .catch((e: unknown) => toast(e instanceof ApiError ? e.message : passkeyProblem(e)));
+  };
+  const resend = (): void => {
+    call(auth.signupResend, { email }).then(
+      () => toast(`A new confirmation link is on its way to ${email}.`),
+      (e: unknown) => toast(msg(e)),
+    );
+  };
   const base = livePatch({
     form: 'signin',
     fields: {
@@ -181,8 +207,8 @@ export function SignIn(): ReactNode {
       'Sign in': { submit: true, disabled: r.busy },
       'Create an account': { to: '/signup' },
       'Forgot your password?': { to: '/forgot' },
-      'Sign in with a passkey': { onClick: nc('passkey') },
-      Passkey: { onClick: nc('passkey') },
+      'Sign in with a passkey': { onClick: passkey },
+      Passkey: { onClick: passkey },
       ...acts,
       'Single sign-on for your organisation': { to: '/signin/sso' },
     },
@@ -190,28 +216,37 @@ export function SignIn(): ReactNode {
   return (
     <>
       <form id="signin" onSubmit={go} />
-      <OpenBoard id={narrow ? 'S2-07' : 'S2-01'} patch={above('Sign in', socialNotice(query), base)} />
+      <OpenBoard id={narrow ? 'S2-07' : 'S2-01'} patch={above('Sign in', socialNotice(query) || ssoNotice(query), base)} />
+      {unverified ? (
+        <div className="as-fixed-note" role="status" style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 20 }}>
+          <button type="button" className="btn" onClick={resend}>
+            Send the confirmation link again
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }
 
-/** S2-02: the organisation is found from the address. Nothing can be connected here, so the button says so. */
+/** S2-02: the organisation is found from the address, and the browser goes on to the organisation's own sign-in service. */
 export function Sso(): ReactNode {
-  const nc = useNotConnected();
   const [email, setEmail] = useState('');
+  const r = useRun();
   const patch = livePatch({
     form: 'sso',
-    fields: { 'Work email': { value: email, set: setEmail, type: 'email', auto: 'username', focus: true } },
-    act: { 'Continue with single sign-on': { submit: true }, 'Use a password instead': { to: '/signin' } },
+    fields: {
+      'Work email': { value: email, set: setEmail, type: 'email', auto: 'username', focus: true, error: r.error, shake: r.fails },
+    },
+    act: { 'Continue with single sign-on': { submit: true, disabled: r.busy }, 'Use a password instead': { to: '/signin' } },
   });
   return (
     <>
       <form
         id="sso"
-        onSubmit={(e) => {
-          e.preventDefault();
-          nc('single sign-on')();
-        }}
+        onSubmit={r.run(async () => {
+          const { url } = await call(account.ssoStart, { email });
+          window.location.assign(url);
+        })}
       />
       <OpenBoard id="S2-02" patch={patch} />
     </>
@@ -237,12 +272,12 @@ export const deep = (el: El, pred: (e: El) => boolean): El | undefined => {
 };
 export const styleOf = (el: El): CSSProperties => parseStyle(el.a?.style ?? '');
 
-/** S2-03 (one person) and S2-04 (an organisation): real fields. On this computer (local mode) the account is made at once; elsewhere the server says e-mail is not connected. */
+/** S2-03 (one person) and S2-04 (an organisation): real fields. The account waits for the link in the confirmation e-mail (in local and test runs the mail is kept in the local mailbox, /dev/mail). */
 export function SignUp({ org }: { org: boolean }): ReactNode {
   const acts = useSocialActs();
   const { query } = useRoute();
-  const { refresh } = useSession();
   const r = useRun();
+  const [sentTo, setSentTo] = useState('');
   const kind = org ? (query.get('type') === 'archives' ? 'Archives' : 'Enterprise') : 'Individual';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -339,21 +374,23 @@ export function SignUp({ org }: { org: boolean }): ReactNode {
     },
     extra,
   );
+  if (sentTo) return <CheckEmail email={sentTo} onChange={() => setSentTo('')} />;
   return (
     <>
       <form
         id="signup"
         onSubmit={r.run(async () => {
-          // the server makes the account straight away only on this computer (local mode); elsewhere it says e-mail is not connected
-          await call(auth.signupLocal, {
+          await call(auth.signup, {
             name,
             email,
             password: pw,
             accountType: kind === 'Individual' ? 'individual' : kind === 'Archives' ? 'archives' : 'enterprise',
             orgName: org ? company : undefined,
+            terms: true,
+            termsVersion: TERMS_VERSION,
+            news,
           });
-          await refresh();
-          navigate('/app/home', true);
+          setSentTo(email);
         })}
       />
       <OpenBoard id={org ? 'S2-04' : 'S2-03'} patch={patch} />
@@ -361,13 +398,130 @@ export function SignUp({ org }: { org: boolean }): ReactNode {
   );
 }
 
+/** The version of the terms a person agrees to at sign-up; kept with the account. */
+export const TERMS_VERSION = '2026-12';
+
+/** Shown only where the server keeps mail on this computer (local and test runs). */
+function LocalMailbox(): ReactNode {
+  const q = useData(() => call(auth.options), 'auth-options');
+  if (!q.data?.localMailbox) return null;
+  return (
+    <a className="xs" href="/dev/mail" target="_blank" rel="noopener">
+      Open the local mailbox
+    </a>
+  );
+}
+
+/** After sign-up: the link is in the mail. Send it again (the server limits how often), or go back and use another address. */
+function CheckEmail({ email, onChange }: { email: string; onChange: () => void }): ReactNode {
+  const toast = useToast();
+  const [wait, setWait] = useState(30);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const id = window.setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [wait]);
+  const resend = (): void => {
+    setWait(60);
+    call(auth.signupResend, { email }).then(
+      () => toast(`A new link is on its way to ${email}.`),
+      (e: unknown) => toast(msg(e)),
+    );
+  };
+  return (
+    <Split>
+      <div className="col" style={{ gap: 16, width: 'min(400px, 100%)' }}>
+        <h1 className="d2" tabIndex={-1}>
+          Check your e-mail
+        </h1>
+        <p>
+          We sent a link to <b>{email}</b>. Open it to confirm your address and finish making your account. The link works once, for 24
+          hours.
+        </p>
+        <p className="sub">Nothing there? Look in your spam folder, or send it again.</p>
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="btn" disabled={wait > 0} onClick={resend}>
+            {wait > 0 ? `Send again in ${wait}s` : 'Send again'}
+          </button>
+          <button type="button" className="btn ghost" onClick={onChange}>
+            Change address
+          </button>
+        </div>
+        <LocalMailbox />
+      </div>
+    </Split>
+  );
+}
+
+/** /verify/<token>: the link from the confirmation e-mail. Confirms, signs in, and opens the first-run guide. */
+export function Verify({ token }: { token: string }): ReactNode {
+  const { refresh } = useSession();
+  const [error, setError] = useState('');
+  const once = useRef(false);
+  useEffect(() => {
+    if (once.current) return;
+    once.current = true;
+    call(auth.verify, { token })
+      .then(async () => {
+        await refresh();
+        navigate('/welcome', true);
+      })
+      .catch((e: unknown) => setError(msg(e)));
+  }, [token, refresh]);
+  return (
+    <Split>
+      <div className="col" style={{ gap: 16, width: 'min(400px, 100%)' }}>
+        <h1 className="d2">{error ? 'This link did not work' : 'Confirming your e-mail…'}</h1>
+        <Problem text={error} />
+        {error ? (
+          <a className="btn" href="/signin">
+            Go to sign in
+          </a>
+        ) : null}
+      </div>
+    </Split>
+  );
+}
+
+/** /email/<token>: the link sent to a new address. Works in any browser. */
+export function ConfirmEmail({ token }: { token: string }): ReactNode {
+  const [state, setState] = useState<{ done: boolean; error: string }>({ done: false, error: '' });
+  const once = useRef(false);
+  useEffect(() => {
+    if (once.current) return;
+    once.current = true;
+    call(account.emailConfirm, { token }).then(
+      () => setState({ done: true, error: '' }),
+      (e: unknown) => setState({ done: false, error: msg(e) }),
+    );
+  }, [token]);
+  return (
+    <Split>
+      <div className="col" style={{ gap: 16, width: 'min(400px, 100%)' }}>
+        <h1 className="d2">
+          {state.done ? 'Your e-mail address is changed' : state.error ? 'This link did not work' : 'Changing your address…'}
+        </h1>
+        {state.done ? <p>Sign in again with your new address. Your old address was told about the change.</p> : null}
+        <Problem text={state.error} />
+        {state.done || state.error ? (
+          <a className="btn" href="/signin">
+            Go to sign in
+          </a>
+        ) : null}
+      </div>
+    </Split>
+  );
+}
+
 export function Forgot(): ReactNode {
-  const nc = useNotConnected();
+  const toast = useToast();
   const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
   const r = useRun();
   const go = r.run(async () => {
     await call(auth.forgot, { email });
-    nc('e-mail, so no link can be sent from this computer')();
+    setSent(true);
+    toast(`If an account uses ${email}, a link to choose a new password is on its way. It works once, for one hour.`);
   });
   const base = livePatch({
     form: 'forgot',
@@ -380,6 +534,11 @@ export function Forgot(): ReactNode {
     <>
       <form id="forgot" onSubmit={go} />
       <OpenBoard id="S2-05" patch={patch} />
+      {sent ? (
+        <div style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 20 }}>
+          <LocalMailbox />
+        </div>
+      ) : null}
     </>
   );
 }

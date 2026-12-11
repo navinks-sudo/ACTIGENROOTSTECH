@@ -17,6 +17,22 @@ const PUBLIC = [
   'GET /api/auth/invite',
   'POST /api/auth/invite/accept',
   'POST /api/auth/guest',
+  // what the sign-in page may offer (how mail goes out); no account data
+  'GET /api/auth/options',
+  // sign-up with e-mail confirmation: the same answer for known and unknown addresses; the link is the proof
+  'POST /api/auth/signup',
+  'POST /api/auth/signup/resend',
+  'POST /api/auth/verify',
+  // passkey sign-in: a one-use challenge, then the signed answer
+  'POST /api/auth/passkey/options',
+  'POST /api/auth/passkey',
+  // a new e-mail address is confirmed by the link sent to it, in whichever browser it is opened
+  'POST /api/account/email/confirm',
+  // single sign-on: finding the organisation from the address, and the trip back from its service (tied to the browser by a cookie)
+  'POST /api/auth/sso/start',
+  'GET /api/auth/sso/callback',
+  // the local mailbox: refused unless the server runs in local or test mode without SMTP
+  'GET /api/dev/mail',
   // social sign-in: the trip to a provider and back, and the steps after it. Each one checks the cookie that ties it to the browser that started it
   'GET /api/auth/social/providers',
   'GET /api/auth/social/:provider/start',

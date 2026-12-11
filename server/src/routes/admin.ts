@@ -13,6 +13,7 @@ import { navFor } from '../nav.ts';
 import { temporaryPassword } from '../passwords.ts';
 import type { Routes } from '../router.ts';
 import { endUserSessions } from '../session.ts';
+import { letter, notify } from '../mail.ts';
 
 export const RANK: Record<Level, number> = { Hidden: 0, 'Request approval': 1, 'View only': 2, Limited: 3, Full: 4 };
 const lvl = (v: string): Level => {
@@ -395,13 +396,19 @@ export function adminRoutes(r: Routes): void {
       now(),
     );
     const link = `${app.cfg.origin}/invite/${raw}`;
-    // No e-mail service is connected: the link is shown to the person inviting and kept in the outbox.
-    app.db.run(
-      'INSERT INTO outbox(recipient,subject,body,at) VALUES(?,?,?,?)',
-      i.email,
-      'You are invited',
-      `Open this link within 7 days: ${link}`,
-      now(),
+    // Sent when e-mail is set up; the link is also shown to the person inviting, who can pass it on another way.
+    const space = app.db.one<{ name: string }>('SELECT name FROM spaces WHERE id=?', c.spaceId)?.name ?? 'a workspace';
+    await notify(
+      app,
+      letter(
+        i.email,
+        `${c.user.name} invited you to ${space} on ACTIGEN`,
+        [
+          `${c.user.name} invited you to join ${space} on ACTIGEN.`,
+          'The link works once, for 7 days. If you were not expecting this, you can ignore it.',
+        ],
+        { label: 'Accept the invitation', url: link },
+      ),
     );
     audit(app.db, {
       space: c.spaceId,
@@ -478,13 +485,6 @@ export function adminRoutes(r: Routes): void {
         target.id,
       );
       endUserSessions(app, target.id);
-      app.db.run(
-        'INSERT INTO outbox(recipient,subject,body,at) VALUES(?,?,?,?)',
-        target.email,
-        'Your password was reset',
-        `${c.user.name} reset your password. Choose a new one the next time you sign in.`,
-        now(),
-      );
       audit(app.db, {
         space: c.spaceId,
         actor: c.user.id,
@@ -494,6 +494,13 @@ export function adminRoutes(r: Routes): void {
         rid: c.rid,
       });
     });
+    // The password itself is never mailed: the Admin passes it on. The person is told it happened.
+    await notify(
+      app,
+      letter(target.email, 'Your ACTIGEN password was reset', [
+        `${c.user.name} reset your password. Ask them for the temporary one and choose your own the next time you sign in.`,
+      ]),
+    );
     return { temporaryPassword: pw, validHours: app.cfg.tempPasswordHours };
   });
   r.add(admin.editMember, { guard: { platform: 'members.invite', action: 'admin' } }, async (c, i) => {

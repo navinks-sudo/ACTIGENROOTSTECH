@@ -2,11 +2,15 @@ import { freeBytes } from './db.ts';
 import { buildRoutes, createApp, loadConfig } from './create.ts';
 import { makeServer } from './server.ts';
 import { startWorker } from './pipeline.ts';
+import { purgeAccounts } from './routes/account.ts';
 
 const cfg = loadConfig(process.env);
 const app = createApp(cfg);
 const server = makeServer(app, buildRoutes());
 const stopWorker = startWorker(app);
+// Accounts past their 7 days, sign-ups never confirmed, and old one-use links: cleared at start and every hour.
+purgeAccounts(app);
+setInterval(() => purgeAccounts(app), 3600_000).unref();
 server.listen(cfg.port, cfg.host, () => {
   const free = freeBytes(cfg.dataDir);
   console.log(

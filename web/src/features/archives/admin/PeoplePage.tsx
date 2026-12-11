@@ -1,3 +1,4 @@
+import { SsoAdmin } from '../../settings/Security.tsx';
 import { useState, type ReactNode, type SyntheticEvent } from 'react';
 import { admin } from '../../../../../shared/contract/admin.ts';
 import { navigate } from '../../../router.tsx';
@@ -76,15 +77,7 @@ export function PeoplePage(): ReactNode {
                     </div>
                   </Card>
                 ) : null}
-                {tab === 'sso' ? (
-                  <Card as="section" className={styles.card}>
-                    <h2 className={styles.h2}>Single sign-on</h2>
-                    <p className={styles.note}>
-                      <Icon name="alert" size={18} />
-                      Not connected. Setting up single sign-on is not available here yet, so people sign in with their e-mail and password.
-                    </p>
-                  </Card>
-                ) : null}
+                {tab === 'sso' ? <SsoAdmin /> : null}
               </div>
             </div>
             <Reveal as="div">

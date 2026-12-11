@@ -1,5 +1,6 @@
 // "On this day" e-mail (143), Connect your systems (157), Your own brand (158), Connect your AI (160), Bring your own AI key (161).
 // Settings are kept per space; secrets are sealed with the data key and never sent back. This build makes no outside calls: it says so.
+import { letter, mailMode, notify } from '../mail.ts';
 import { z } from 'zod';
 import { AI_PROVIDERS, DAYS, LOGO_MAX_BYTES, OnThisDaySettings, WEBHOOK_EVENTS, spaceTools } from '../../../shared/contract/spaceTools.ts';
 import { audit } from '../audit.ts';
@@ -174,7 +175,13 @@ export function spaceToolRoutes(r: Routes): void {
       c.spaceId,
     ),
     preview: onThisDay(c.app, c.spaceId),
-    mail: { connected: false, reason: MAIL_REASON },
+    mail:
+      mailMode(c.app) === 'off'
+        ? { connected: false, reason: MAIL_REASON }
+        : {
+            connected: true,
+            reason: 'Try sending now sends today’s e-mail to the people chosen. Sending on a timer each week is not built yet.',
+          },
     last: json(setting(c.app, c.spaceId, 'onthisday.last'), z.object({ at: z.string(), sent: z.boolean(), reason: z.string() })),
   }));
   r.add(spaceTools.saveOnThisDay, { guard: { feature: 143, action: 'admin' } }, async (c, i) => {
@@ -188,10 +195,34 @@ export function spaceToolRoutes(r: Routes): void {
     return { settings };
   });
   r.add(spaceTools.sendOnThisDay, { guard: { feature: 143, action: 'admin' } }, async (c) => {
-    // No e-mail service exists in this build, so the attempt is recorded as not sent.
-    const attempt = { at: now(), sent: false, reason: MAIL_REASON };
+    if (mailMode(c.app) === 'off') {
+      const attempt = { at: now(), sent: false, reason: MAIL_REASON };
+      put(c.app, c.spaceId, 'onthisday.last', JSON.stringify(attempt));
+      log(c, 'onthisday.not_sent', 'feature 143', { reason: 'no e-mail service' });
+      return attempt;
+    }
+    const settings = json(setting(c.app, c.spaceId, 'onthisday'), OnThisDaySettings) ?? DEFAULT_OTD;
+    const to = settings.recipients.length
+      ? c.app.db.all<{ email: string }>(
+          `SELECT email FROM users WHERE space_id=? AND status='active' AND id IN (${settings.recipients.map(() => '?').join(',')})`,
+          c.spaceId,
+          ...settings.recipients,
+        )
+      : [];
+    const p = onThisDay(c.app, c.spaceId);
+    const lines = p.items.length
+      ? p.items.map((i) => `${i.year ?? ''} ${i.title}`.trim())
+      : ['Nothing in this space falls on today’s date.'];
+    let sent = 0;
+    for (const r of to)
+      if (await notify(c.app, letter(r.email, p.subject, lines, { label: 'Open ACTIGEN', url: `${c.app.cfg.origin}/app/home` }))) sent++;
+    const attempt = {
+      at: now(),
+      sent: sent > 0,
+      reason: to.length === 0 ? 'No one is chosen to receive it.' : `Sent to ${sent} of ${to.length}.`,
+    };
     put(c.app, c.spaceId, 'onthisday.last', JSON.stringify(attempt));
-    log(c, 'onthisday.not_sent', 'feature 143', { reason: 'no e-mail service' });
+    log(c, sent > 0 ? 'onthisday.sent' : 'onthisday.not_sent', 'feature 143', { recipients: to.length, sent });
     return attempt;
   });
 

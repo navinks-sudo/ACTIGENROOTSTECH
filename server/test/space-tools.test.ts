@@ -74,7 +74,7 @@ describe('space tools', () => {
     assert.match(titles, /Ada Walsh was born/);
     assert.match(titles, /old\.png was added/);
     assert.doesNotMatch(titles, /Young Walsh/);
-    assert.equal(got.mail.connected, false);
+    assert.equal(got.mail.connected, true);
     assert.equal((await call(h, viewer, 'GET', '/api/on-this-day')).status, 200, 'a Viewer may see the preview');
     assert.equal((await call(h, viewer, 'PUT', '/api/on-this-day', { on: true, day: 'monday', recipients: [] })).status, 403);
     assert.equal(
@@ -89,9 +89,11 @@ describe('space tools', () => {
     const sent = z
       .object({ sent: z.boolean(), reason: z.string() })
       .parse((await call(h, owner, 'POST', '/api/on-this-day/send', {})).body);
-    assert.equal(sent.sent, false);
-    assert.match(sent.reason, /Not connected/);
-    assert.match(auditText(), /onthisday\.not_sent/);
+    // a test run keeps mail in the local mailbox, so the try reaches the chosen person
+    assert.equal(sent.sent, true);
+    assert.equal(sent.reason, 'Sent to 1 of 1.');
+    assert.match(auditText(), /onthisday\.sent/);
+    assert.equal(h.app.db.one<{ n: number }>('SELECT COUNT(*) AS n FROM mail_outbox WHERE recipient=?', viewer.email)?.n, 1);
     const theirs = Out.parse((await call(h, stranger, 'GET', '/api/on-this-day')).body);
     assert.equal(theirs.settings.on, false, 'another space keeps its own settings');
     assert.equal(theirs.preview.items.length, 0, 'and sees none of these records');

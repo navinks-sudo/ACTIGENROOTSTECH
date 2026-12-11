@@ -18,3 +18,15 @@ export function socialNotice(query: URLSearchParams): string {
   const p = Provider.safeParse(query.get('p'));
   return WORDS[why.data](p.success ? PROVIDER_LABEL[p.data] : 'The provider');
 }
+
+const SSO: Record<string, string> = {
+  cancelled: 'Sign-in was cancelled. Nothing was changed.',
+  failed: 'Your organisation’s sign-in could not be checked. Try again, or ask your administrator.',
+  expired: 'That sign-in took too long or was started in another browser. Please start again.',
+  wrong_domain: 'Your organisation’s service gave an address outside your organisation’s domain.',
+  no_account: 'You do not have a place in this workspace yet. Ask your administrator to invite you.',
+  blocked: 'This account cannot sign in right now. Ask your administrator.',
+  busy: 'Too many tries. Wait a minute and try again.',
+};
+/** The sentence for a single sign-on that stopped (?sso=<reason>), or an empty string. */
+export const ssoNotice = (query: URLSearchParams): string => SSO[query.get('sso') ?? ''] ?? '';

@@ -192,4 +192,27 @@ CREATE INDEX family_jobs_space ON family_jobs(space_id, created);
 CREATE TABLE link_sources(link_id TEXT PRIMARY KEY REFERENCES links(id) ON DELETE CASCADE, space_id TEXT NOT NULL, job_id TEXT, file_id TEXT REFERENCES files(id) ON DELETE SET NULL,
   page INTEGER, box TEXT, from_ms INTEGER, to_ms INTEGER, quote TEXT NOT NULL DEFAULT '');
 `,
+  // Accounts to an industry standard: the local mailbox (local and test runs only), confirmed e-mail addresses, one-use e-mail links (sign-up
+  // confirmation, new address), what a person agreed to at sign-up, passkeys and their one-use challenges, deletion after a grace period,
+  // and single sign-on per organisation (the client secret sealed with the data key) with its half-finished trips.
+  `
+CREATE TABLE mail_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT, recipient TEXT NOT NULL, subject TEXT NOT NULL, text TEXT NOT NULL, html TEXT NOT NULL, at TEXT NOT NULL);
+ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE users ADD COLUMN terms_version TEXT;
+ALTER TABLE users ADD COLUMN terms_at TEXT;
+ALTER TABLE users ADD COLUMN news_opt_in INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN delete_after INTEGER;
+CREATE TABLE email_tokens(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, kind TEXT NOT NULL CHECK(kind IN ('verify','change')),
+  email TEXT NOT NULL, payload TEXT NOT NULL DEFAULT '{}', expires INTEGER NOT NULL, created INTEGER NOT NULL);
+CREATE INDEX email_tokens_user ON email_tokens(user_id, kind);
+CREATE TABLE passkeys(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, public_key TEXT NOT NULL, alg INTEGER NOT NULL,
+  sign_count INTEGER NOT NULL DEFAULT 0, name TEXT NOT NULL, created TEXT NOT NULL, last_used TEXT);
+CREATE INDEX passkeys_user ON passkeys(user_id);
+CREATE TABLE passkey_challenges(challenge_hash TEXT PRIMARY KEY, user_id TEXT, kind TEXT NOT NULL CHECK(kind IN ('register','login')), expires INTEGER NOT NULL);
+CREATE TABLE sso_configs(space_id TEXT PRIMARY KEY REFERENCES spaces(id), issuer TEXT NOT NULL, client_id TEXT NOT NULL, client_secret TEXT NOT NULL,
+  domain TEXT NOT NULL UNIQUE COLLATE NOCASE, updated_by TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE sso_identities(space_id TEXT NOT NULL REFERENCES spaces(id), subject TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created TEXT NOT NULL,
+  PRIMARY KEY(space_id, subject));
+CREATE TABLE sso_flows(state_hash TEXT PRIMARY KEY, space_id TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, bind_hash TEXT NOT NULL, created INTEGER NOT NULL);
+`,
 ];

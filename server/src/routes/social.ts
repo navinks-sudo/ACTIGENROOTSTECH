@@ -16,10 +16,11 @@ import { needsSecondStep, readSession, sessionToken, startSession } from '../ses
 import { begin, finish, PENDING_MS, type Identity } from '../social/flow.ts';
 import { SocialError } from '../social/jwt.ts';
 import { resolve } from '../social/providers.ts';
+import { keepAccount } from './auth.ts';
 
 const OK = { ok: true as const };
 const BIND_SECONDS = 900;
-const COLS = 'id,email,name,role,status,ends_at,origin,pass_hash,password_usable,mfa_enabled,mfa_required,space_id';
+const COLS = 'id,email,name,role,status,ends_at,origin,pass_hash,password_usable,mfa_enabled,mfa_required,space_id,delete_after';
 interface Row {
   id: string;
   email: string;
@@ -33,6 +34,7 @@ interface Row {
   mfa_enabled: number;
   mfa_required: number;
   space_id: string | null;
+  delete_after: number | null;
 }
 interface Pending {
   bind_hash: string;
@@ -163,6 +165,7 @@ function settle(c: PubCtx, p: Provider, id: Identity, linkUser: string | null, b
     const u = byId(app, have.user_id);
     if (!u || !allowed(app, u)) return failed(c, p, 'blocked', u ?? null, 'account may not use social sign-in');
     app.db.run('UPDATE identities SET last_used=? WHERE provider=? AND subject=?', now(), p, id.subject);
+    keepAccount(c, u);
     const s = open(c, u);
     audit(app.db, {
       space: u.space_id,
@@ -176,6 +179,8 @@ function settle(c: PubCtx, p: Provider, id: Identity, linkUser: string | null, b
     return redirect(c.res, app.cfg, '/app/home', [s.cookie, clear(c, p)]);
   }
   if (!id.emailVerified) return failed(c, p, 'unverified', null, 'e-mail not confirmed by the provider');
+  // A sign-up that was never confirmed proves nothing; the provider has confirmed this address, so the waiting sign-up gives way.
+  app.db.run('DELETE FROM users WHERE email=? AND email_verified=0 AND space_id IS NULL', id.email);
   const u = app.db.one<Row>(`SELECT ${COLS} FROM users WHERE email=?`, id.email);
   if (u && !allowed(app, u)) return failed(c, p, 'blocked', u, 'account may not use social sign-in');
   app.db.run(
