@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { z } from 'zod';
 import { archive, type PublicRow } from '../../../../shared/contract/archive.ts';
-import { Link } from '../../router.tsx';
+import { Link, navigate } from '../../router.tsx';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Card } from '../../ui/Card.tsx';
 import { Icon } from '../../ui/Icon.tsx';
-import { ToggleButton } from '../../ui/Button.tsx';
+import { Button, ToggleButton } from '../../ui/Button.tsx';
 import { Loaded, Page } from './components/Page.tsx';
-import { call, contentUrl, useData, useLevel } from './data.ts';
+import { call, contentUrl, useData, useLevel, useMe } from './data.ts';
 import styles from './ReadingRoomPage.module.css';
 
 const PAGE = 100;
@@ -23,6 +23,7 @@ const COLUMNS: readonly Column<Row>[] = [
 /** The published catalogue, as a visitor sees it: only accepted, dated, old-enough records. Staff can preview it while it is switched off. */
 export function ReadingRoomPage(): ReactNode {
   const level = useLevel();
+  const me = useMe();
   const staff = (level(159) ?? 'Hidden') !== 'Hidden';
   const [q, setQ] = useState('');
   const [typed, setTyped] = useState('');
@@ -42,9 +43,16 @@ export function ReadingRoomPage(): ReactNode {
       sub="The open catalogue: records that have been checked and are old enough to be public."
       actions={
         staff ? (
-          <ToggleButton pressed={preview} onPressedChange={setPreview} icon="eye">
-            Preview as the public sees it
-          </ToggleButton>
+          <>
+            {me.nav.some((n) => n.to === '/admin/requests') ? (
+              <Button variant="ghost" icon="flag" onClick={() => navigate('/admin/requests')}>
+                Access requests
+              </Button>
+            ) : null}
+            <ToggleButton pressed={preview} onPressedChange={setPreview} icon="eye">
+              Preview as the public sees it
+            </ToggleButton>
+          </>
         ) : null
       }
     >

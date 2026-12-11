@@ -8,6 +8,7 @@ import { Reveal } from '../../../motion/Reveal.tsx';
 import { staggerDelay } from '../../../motion/tokens.ts';
 import { useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { ToolLinks } from '../files/ToolCatalog.tsx';
 import { Closed } from '../kit/Closed.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
@@ -40,8 +41,8 @@ export function ConnectionsPage(): ReactNode {
       icon: 'cpu',
       title: 'Reading engine',
       words: me.engine.connected
-        ? 'Reads pages and finds words.'
-        : 'Reads pages and finds words. None is switched on for this workspace yet, so every run waits.',
+        ? `Reads pages and finds words${me.engine.name ? ` (${me.engine.name})` : ''}.`
+        : 'Reads pages, repairs pictures and finds words. None is switched on for this workspace yet, so reading and repair runs wait and nothing is made up.',
       word: me.engine.connected ? 'Working' : 'Not connected',
     },
     {
@@ -117,6 +118,13 @@ export function ConnectionsPage(): ReactNode {
     },
   ];
   if (!mayPage) return <Closed who="the Admin" />;
+  const archive = me.accountType === 'archives';
+  const now: [string, string, string][] = [
+    ['Add files', '/studio/intake', 'Upload scans, photos, tapes and films. Each is kept and checked.'],
+    ['Files', '/studio/files', 'Open any file, type or correct its words, crop and adjust it by hand.'],
+    ['Review queue', '/studio/review', 'Approve, correct or send back what waits for a person.'],
+    [archive ? 'Collections' : 'Projects', archive ? '/studio/collections' : '/studio/projects', 'Tag, sort and export finished records.'],
+  ];
   const show = (l: Line, i: number): ReactNode => (
     <Reveal as="li" key={l.id} delay={staggerDelay(i)} className={layout.row}>
       <span className={layout.rowIcon}>
@@ -147,6 +155,33 @@ export function ConnectionsPage(): ReactNode {
           </Link>
         }
       />
+      {me.engine.connected ? null : (
+        <Panel title="Reading engine: not connected" aside={<StatusWord word="Not connected" />}>
+          <p className={kit.mutInline}>
+            There is no key to type in here. The reading engine runs on the ACTIGEN servers, and the team that runs ACTIGEN for{' '}
+            {me.spaceName} switches it on for this workspace. Ask them to connect it. Nothing you add now is lost: when it is switched on,
+            waiting runs can be started again from each batch.
+          </p>
+          <h3 className={layout.legend}>What works now, without it</h3>
+          <ul className={layout.rows} aria-label="What works now">
+            {now.map(([title, to, words], i) => (
+              <Reveal as="li" key={to} delay={staggerDelay(i)} className={layout.row}>
+                <span className={layout.rowIcon}>
+                  <Icon name="check" size={20} />
+                </span>
+                <span className={layout.rowText}>
+                  <b>{title}</b>
+                  <span>{words}</span>
+                </span>
+                <StatusWord word="Working" />
+                <Link className={kit.link} to={to}>
+                  Open
+                </Link>
+              </Reveal>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <div className={layout.two}>
         <Panel title="Connect your systems">
           <ul className={layout.rows} aria-label="Systems">
@@ -159,6 +194,7 @@ export function ConnectionsPage(): ReactNode {
           </ul>
         </Panel>
       </div>
+      <ToolLinks title="Set up" nos={[157, 158, 160, 161, 150]} />
       <p className={kit.mutInline}>If a connection fails, files still go in and the result waits. Nothing is lost.</p>
     </div>
   );

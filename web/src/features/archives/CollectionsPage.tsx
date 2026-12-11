@@ -4,8 +4,10 @@ import { navigate } from '../../router.tsx';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { AddFiles } from '../studio/kit/AddFiles.tsx';
+import { ToolLinks } from '../studio/files/ToolCatalog.tsx';
 import { Loaded, Page } from './components/Page.tsx';
-import { call, useData } from './data.ts';
+import { call, useData, useLevel } from './data.ts';
 import styles from './CollectionsPage.module.css';
 
 type Row = { id: string; name: string; files: number };
@@ -25,8 +27,14 @@ const COLUMNS: readonly Column<Row>[] = [
 /** The list of collections: Grid, Thumbnails or Table, each one opens its catalogue. */
 export function CollectionsPage(): ReactNode {
   const q = useData(() => call(library.collections, {}), 'collections');
+  const level = useLevel();
+  const mayAdd = level(1) !== 'Hidden' && level(1) !== 'View only';
   return (
-    <Page title="Collections" sub="Each collection is a set of items with a catalogue record for each.">
+    <Page
+      title="Collections"
+      sub="Each collection is a set of items with a catalogue record for each. Open one to catalogue its items."
+      actions={mayAdd ? <AddFiles onAdded={() => q.reload()} /> : null}
+    >
       <Loaded q={q} feature={156}>
         {(d) => (
           <Collection<Row>
@@ -50,10 +58,11 @@ export function CollectionsPage(): ReactNode {
               )
             }
             renderThumb={(c) => <CollectionThumb icon="layers" caption={`${c.name}, ${count(c.files)}`} />}
-            empty={<p>There are no collections yet.</p>}
+            empty={<p>There are no collections yet. Use Add files to bring in the first items.</p>}
           />
         )}
       </Loaded>
+      <ToolLinks title="Whole-archive tools" nos={[151, 152, 153, 154, 155, 156, 144, 146, 96, 97, 108, 110, 133, 134, 142, 143]} />
     </Page>
   );
 }

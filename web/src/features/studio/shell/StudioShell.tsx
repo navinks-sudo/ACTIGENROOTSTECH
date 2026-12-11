@@ -8,6 +8,8 @@ import { cx } from '../../../ui/cx.ts';
 import { cssVars } from '../../../ui/cssVars.ts';
 import { useBrand } from '../../spacetools/useBrand.ts';
 import { useStudio } from '../context.tsx';
+import { FileTools } from '../files/ToolCatalog.tsx';
+import { toolsFor } from '../files/toolsFor.ts';
 import styles from './StudioShell.module.css';
 
 const PHONE_ITEMS = 4;
@@ -51,6 +53,7 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
             .map((n) => ({ id: key, label: label(key, me.accountType), icon, to: n.to, at: [n.to], show: true })),
         )
       : [];
+  const adminNav = me.nav.filter((n) => n.group === 'admin' && n.to.startsWith('/admin'));
   const items: RailItem[] = [
     ...archive,
     {
@@ -59,18 +62,20 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       icon: 'grid',
       to: '/studio/projects',
       at: ['/studio/projects', '/studio/batches', '/studio/stones'],
-      show: open(level(156)),
+      // an archive's projects are its collections, which lead the rail already
+      show: open(level(156)) && me.accountType !== 'archives',
     },
     // Add and capture: the way-in list, which has the button for the upload page that already works.
     { id: 'intake', label: 'Add files', icon: 'upload', to: '/studio/intake', at: ['/studio/intake'], show: open(level(1)) },
     {
       id: 'files',
-      label: 'Files and tools',
+      label: 'Files',
       icon: 'layers',
-      to: '/studio/tools/16',
-      at: ['/studio/files', '/studio/tools', '/studio/video'],
-      show: open(level(16)),
+      to: '/studio/files',
+      at: ['/studio/files', '/studio/video', '/app/area'],
+      show: open(level(156)),
     },
+    { id: 'tools', label: 'Tools', icon: 'wand', to: '/studio/tools', at: ['/studio/tools'], show: true },
     { id: 'audio', label: 'Recordings', icon: 'mic', to: '/studio/audio', at: ['/studio/audio'], show: open(level(43)) },
     {
       id: 'review',
@@ -103,9 +108,9 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       id: 'admin',
       label: 'Admin',
       icon: 'cog',
-      to: '/admin/roles',
+      to: adminNav[0]?.to ?? '/admin/roles',
       at: ['/admin', '/studio/rules'],
-      show: me.platform['roles.manage'] !== undefined && open(me.platform['roles.manage']),
+      show: adminNav.length > 0,
     },
   ];
   const shown = items.filter((i) => i.show);
@@ -208,11 +213,15 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
                   {me.roleLabel} · {me.spaceName}
                 </span>
               </p>
+              {me.nav
+                .filter((n) => n.group === 'yours' && n.key !== 'nav.search')
+                .map((n) => (
+                  <Link key={n.key} to={n.to} className={styles.menuItem} role="menuitem">
+                    {label(n.key, me.accountType)}
+                  </Link>
+                ))}
               <Link to="/studio/help" className={styles.menuItem} role="menuitem">
                 Help
-              </Link>
-              <Link to="/app/settings" className={styles.menuItem} role="menuitem">
-                Settings
               </Link>
               <button type="button" className={styles.menuItem} role="menuitem" onClick={() => void signOut()}>
                 Sign out
@@ -262,9 +271,69 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
         ) : null}
       </nav>
       <main id="studio-main" className={styles.main}>
+        <SectionNav path={path} />
+        <FileBar path={path} />
         {children}
         {me.sample ? <span className={styles.sampleTag}>Sample content</span> : null}
       </main>
     </div>
+  );
+}
+
+/** The places next to this one (the admin pages, the kinds of file, your own settings), as a row of links over the page. */
+function SectionNav({ path }: { path: string }): ReactNode {
+  const me = useMe();
+  const hit = me.nav.filter((n) => path === n.to || path.startsWith(`${n.to}/`)).sort((a, b) => b.to.length - a.to.length)[0];
+  if (!hit) return null;
+  const area = hit.to.startsWith('/app/area/');
+  if (!area && hit.group !== 'admin' && hit.group !== 'yours') return null;
+  const list = me.nav.filter((n) =>
+    area ? n.to.startsWith('/app/area/') : n.group === hit.group && (hit.group !== 'admin' || n.to.startsWith('/admin')),
+  );
+  if (list.length < 2) return null;
+  return (
+    <nav className={styles.section} aria-label={area ? 'Kinds of file' : hit.group === 'admin' ? 'Admin' : 'Your account'}>
+      <SlidingPill activeId={hit.key} className={styles.sectionRow}>
+        {list.map((n) => (
+          <Link
+            key={n.key}
+            to={n.to}
+            data-pill-id={n.key}
+            className={cx(styles.sectionLink, n.key === hit.key && styles.on)}
+            aria-current={n.key === hit.key ? 'page' : undefined}
+          >
+            {label(n.key, me.accountType)}
+          </Link>
+        ))}
+      </SlidingPill>
+    </nav>
+  );
+}
+
+/** On a file's pages: the ways to work on that file, and all its tools. */
+function FileBar({ path }: { path: string }): ReactNode {
+  const { file } = useStudio();
+  if (!file) return null;
+  const list = toolsFor(file);
+  const on = list.find((t) => path === t.to || path.startsWith(`${t.to}/`))?.to ?? '';
+  return (
+    <nav className={styles.fileBar} aria-label={`Work on ${file.name}`}>
+      <div className={styles.section}>
+        <SlidingPill activeId={on} className={styles.sectionRow}>
+          {list.map((t) => (
+            <Link
+              key={t.to}
+              to={t.to}
+              data-pill-id={t.to}
+              className={cx(styles.sectionLink, t.to === on && styles.on)}
+              aria-current={t.to === on ? 'page' : undefined}
+            >
+              {t.label}
+            </Link>
+          ))}
+        </SlidingPill>
+      </div>
+      <FileTools file={file} size="sm" />
+    </nav>
   );
 }

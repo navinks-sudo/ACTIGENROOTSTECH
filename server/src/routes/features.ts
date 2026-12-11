@@ -305,6 +305,22 @@ export function featureRoutes(r: Routes): void {
     return { result: row ? toResult(row) : null, approval: null };
   });
 
+  r.add(features.fileResults, { guard: { feature: 156, action: 'view' } }, async (c) => {
+    const f = c.app.db.one<{ living: string; collection_id: string | null }>(
+      "SELECT living,collection_id FROM files WHERE id=? AND space_id=? AND status='active'",
+      c.params.id ?? '',
+      c.spaceId,
+    );
+    if (!f || !fileVisible(c.app, c.actor, f)) throw new HttpError(404, 'That file is not here.', 'not_found');
+    const rows = c.app.db.all<ResultRow>(
+      'SELECT * FROM results WHERE space_id=? AND file_id=? ORDER BY created DESC LIMIT 200',
+      c.spaceId,
+      c.params.id ?? '',
+    );
+    // only results of tools this person may see
+    return { results: rows.filter((x) => featureLevel(c.app, c.actor, x.feature_no).level !== 'Hidden').map(toResult) };
+  });
+
   r.add(features.results, { guard: { feature: 'n', action: 'view' } }, async (c, i) => {
     const rows = c.app.db.all<ResultRow & { living: string | null; collection_id: string | null }>(
       `SELECT r.*, f.living, f.collection_id FROM results r LEFT JOIN files f ON f.id=r.file_id WHERE r.space_id=? AND r.feature_no=? ${i.file ? 'AND r.file_id=?' : ''} ORDER BY r.created DESC LIMIT 200`,

@@ -7,23 +7,24 @@ import { Card, Empty, LevelPill, PageHead, Pill, Segmented, StateView, TextInput
 import { useMe } from '../session.tsx';
 import { Button } from '../ui/Button.tsx';
 import { useToast } from '../ui/Toast.tsx';
-import { StatusPill } from './feature.tsx';
 
+/** Whether a tool works today, in plain words (no feature numbers or build words). */
+const STATE: Record<FeatureCard['status'], { text: string; tone: 'ok' | 'warn' | 'info' }> = {
+  built: { text: 'Ready', tone: 'ok' },
+  built_except_ai: { text: 'Needs the reading engine', tone: 'warn' },
+  not_built: { text: 'Preview', tone: 'info' },
+};
 function FeatureCardView({ f }: { f: FeatureCard }): ReactNode {
   return (
     <Link to={f.route} style={{ textDecoration: 'none', color: 'inherit' }}>
       <Card flat className="">
-        <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <h3>{f.title}</h3>
-          <span className="mono mut sm">{f.no}</span>
-        </div>
+        <h3>{f.title}</h3>
         <p className="mut sm" style={{ margin: '4px 0 8px' }}>
           {f.subtitle}
         </p>
         <div className="row" style={{ gap: 6 }}>
-          <StatusPill status={f.status} />
-          <LevelPill level={f.level} />
-          <Pill tone={f.tag === 'Ready' ? 'ok' : f.tag === 'Preview' ? 'info' : 'mut'}>{t(`tag.${f.tag}`)}</Pill>
+          <Pill tone={STATE[f.status].tone}>{STATE[f.status].text}</Pill>
+          {f.level === 'View only' ? <Pill tone="mut">View only</Pill> : null}
         </div>
       </Card>
     </Link>
@@ -110,8 +111,7 @@ export function AllFeatures(): ReactNode {
     () =>
       (q.data?.features ?? []).filter(
         (f) =>
-          (!FILTERS[st] || f.status === FILTERS[st]) &&
-          (!text || `${f.no} ${f.name} ${f.module}`.toLowerCase().includes(text.toLowerCase())),
+          (!FILTERS[st] || f.status === FILTERS[st]) && (!text || `${f.name} ${f.subtitle}`.toLowerCase().includes(text.toLowerCase())),
       ),
     [q.data, st, text],
   );
@@ -156,32 +156,22 @@ export function AllFeatures(): ReactNode {
                 <table className="tbl stackable">
                   <thead>
                     <tr>
-                      <th>{t('col.no')}</th>
                       <th>{t('col.feature')}</th>
-                      <th>{t('col.module')}</th>
                       <th>{t('col.status')}</th>
                       <th>{t('col.access')}</th>
-                      <th>{t('col.frame')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((f) => (
                       <tr key={f.no}>
-                        <td data-l={t('col.no')} className="mono">
-                          {f.no}
-                        </td>
                         <td data-l={t('col.feature')}>
                           {f.level === 'Hidden' ? <span>{f.name}</span> : <Link to={f.route}>{f.name}</Link>}
                         </td>
-                        <td data-l={t('col.module')}>{f.module}</td>
                         <td data-l={t('col.status')}>
-                          <StatusPill status={f.status} />
+                          <Pill tone={STATE[f.status].tone}>{STATE[f.status].text}</Pill>
                         </td>
                         <td data-l={t('col.access')}>
                           <LevelPill level={f.level} />
-                        </td>
-                        <td data-l={t('col.frame')} className="mono sm">
-                          {f.s11}
                         </td>
                       </tr>
                     ))}

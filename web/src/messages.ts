@@ -322,7 +322,7 @@ const en = {
   'all.find': 'Find a feature',
   'all.hiddenNote': 'A feature that is not part of your role is listed without a link.',
   'all.shown': '{n} shown.',
-  'all.sub': 'Every one of the 161 features, what is built, and what your role can open.',
+  'all.sub': 'Every feature, whether it works today, and what your role can open.',
   'all.title': 'All features',
   'all.total': 'All features',
   // upload and files

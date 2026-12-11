@@ -196,6 +196,153 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* the step bar at the top of a tool: Choose, Settings, Run, Review, Done */
+.steps {
+  position: sticky;
+  top: 80px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surf) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+.steps ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stepBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out);
+}
+.stepBtn:hover {
+  background: var(--tealbg);
+  color: var(--teal);
+}
+.stepBtn:focus-visible {
+  outline: 0;
+  box-shadow: var(--focus-ring);
+}
+.stepOn {
+  background: var(--tealbg);
+  color: var(--teal2);
+  font-weight: 700;
+}
+.stepDot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line2);
+  border-radius: 50%;
+  font-size: 12px;
+  transition:
+    background var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
+}
+.stepOn .stepDot {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--surf);
+}
+li[data-done] .stepDot {
+  border-color: var(--ok, var(--teal));
+  color: var(--ok, var(--teal));
+}
+.stepPanel {
+  scroll-margin-top: 150px;
+}
+.typeBox {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.typeBox label {
+  font-weight: 600;
+}
+.typeBox textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r2);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.typeBox textarea:focus-visible {
+  outline: 0;
+  border-color: var(--teal);
+  box-shadow: var(--focus-ring);
+}
+.exampleHead {
+  margin: 8px 0 0;
+  font-size: 18px;
+}
+@media (pointer: coarse) {
+  .stepBtn {
+    min-height: 44px;
+  }
+}
+@media (max-width: 700px) {
+  .steps {
+    position: static;
+    border-radius: var(--r3, 16px);
+  }
+}
+/* the role table, folded away at the bottom of a tool page */
+.who {
+  display: grid;
+  gap: 14px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3, 16px);
+  background: var(--surf);
+}
+.who[open] {
+  padding-bottom: 20px;
+}
+.who > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 52px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-out);
+}
+.who > summary:hover {
+  color: var(--teal);
+}
+.who > summary:focus-visible {
+  outline: 0;
+  border-radius: var(--r1);
+  box-shadow: var(--focus-ring);
+}
 .asides {
   display: inline-flex;
   flex-wrap: wrap;

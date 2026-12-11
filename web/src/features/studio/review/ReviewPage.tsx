@@ -5,13 +5,15 @@ import { studio } from '../../../../../shared/contract/studio.ts';
 import { studio2 } from '../../../../../shared/contract/studio2.ts';
 import type { Out } from '../../../../../shared/api.ts';
 import { ApiError, call } from '../../../api.ts';
-import { Link } from '../../../router.tsx';
+import { Link, navigate } from '../../../router.tsx';
+import { useToast } from '../../../ui/Toast.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from '../../../ui/index.ts';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { ToolLinks } from '../files/ToolCatalog.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -27,6 +29,7 @@ const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Someth
 /** S5-10: everything that waits for a person, in one list. Real items from the review queue; no made-up confidence or due dates. */
 export function ReviewPage(): ReactNode {
   useCrumb('Review queue');
+  const toast = useToast();
   const { level } = useStudio();
   const q = useResource(() => call(admin.queue), 'studio-queue', 20000);
   const given = useResource(() => call(studio2.assignments), 'studio-assignments', 20000);
@@ -50,6 +53,7 @@ export function ReviewPage(): ReactNode {
     try {
       await call(studio.sendBack, { note: why.trim() }, { id: back.fileId, page: back.page });
       setNote(`${back.title} was sent back.`);
+      toast(`${back.title} was sent back to be done again.`);
       setBack(null);
       setWhy('');
     } catch (e) {
@@ -60,10 +64,12 @@ export function ReviewPage(): ReactNode {
     given.reload();
   };
   const may = level(153) === 'Full' || level(153) === 'Limited';
-  const act = async (run: () => Promise<unknown>): Promise<void> => {
+  const act = async (run: () => Promise<unknown>, done = ''): Promise<void> => {
     setProblem('');
     try {
       await run();
+      // the next step after a decision: see it counted
+      if (done) toast(done, { action: { label: 'See Reports', onAction: () => navigate('/studio/reports') } });
     } catch (e) {
       setProblem(say(e));
     }
@@ -78,17 +84,22 @@ export function ReviewPage(): ReactNode {
       return (
         <span className={kit.rowActions}>
           {may ? (
-            <Button size="sm" onClick={() => void act(() => call(studio.approvePage, {}, { id: fileId, page: i.page }))}>
+            <Button
+              size="sm"
+              onClick={() =>
+                void act(() => call(studio.approvePage, {}, { id: fileId, page: i.page }), `${i.title} is approved and counts as checked.`)
+              }
+            >
               Approve
             </Button>
           ) : null}
-          <Link className={kit.link} to={`/studio/files/${fileId}/read`}>
+          <Button size="sm" variant="ghost" icon="edit" onClick={() => navigate(`/studio/files/${fileId}/read`)}>
             Correct
-          </Link>
+          </Button>
           {may ? (
             <Button
               size="sm"
-              variant="ghost"
+              variant="quiet"
               onClick={() => {
                 setBackProblem('');
                 setBack(i);
@@ -211,6 +222,7 @@ export function ReviewPage(): ReactNode {
                 sub={`${sorted.length} ${sorted.length === 1 ? 'thing waits' : 'things wait'} for a person. The one waiting longest is first.`}
                 actions={
                   <>
+                    <ToolLinks title="Also" nos={[153, 144]} />
                     <Link to="/studio/claims" className={kit.link}>
                       What the AI claims
                     </Link>
@@ -247,8 +259,8 @@ export function ReviewPage(): ReactNode {
                       : tab === 'unassigned'
                         ? 'Everything that waits has been given to someone.'
                         : 'Nothing is waiting. Every page and result has been checked.'}{' '}
-                    <Link to="/studio/projects" className={kit.link}>
-                      Go to Projects
+                    <Link to="/studio/intake" className={kit.link}>
+                      Add files →
                     </Link>
                   </p>
                 ) : (

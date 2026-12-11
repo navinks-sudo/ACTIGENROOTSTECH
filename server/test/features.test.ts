@@ -66,6 +66,18 @@ describe('the feature engine without an engine', () => {
       .parse((await call(h, admin, 'GET', `/api/features/${FEATURE}/export`)).body);
     assert.equal(exp.manifest.count, 1);
   });
+  it('lists the tool results of one file, and only in its own space', async () => {
+    const f = FileOut.parse((await upload(h, admin, 1, 'b.png', PNG)).body);
+    await call(h, admin, 'POST', `/api/features/${FEATURE}/results`, { fileId: f.file.id, body: { text: 'About b' } });
+    const mine = z.object({ results: z.array(z.object({ featureNo: z.number(), fileId: z.string().nullable() })) });
+    const got = mine.parse((await call(h, admin, 'GET', `/api/files/${f.file.id}/results`)).body).results;
+    assert.deepEqual(
+      got.map((x) => [x.featureNo, x.fileId]),
+      [[FEATURE, f.file.id]],
+    );
+    const stranger = await person(h, newSpace(h), 'Admin');
+    assert.equal((await call(h, stranger, 'GET', `/api/files/${f.file.id}/results`)).status, 404);
+  });
   it('another space sees none of it', async () => {
     const other = await person(h, newSpace(h), 'Admin');
     const r = z.object({ results: z.array(z.unknown()) }).parse((await call(h, other, 'GET', `/api/features/${FEATURE}/results`)).body);

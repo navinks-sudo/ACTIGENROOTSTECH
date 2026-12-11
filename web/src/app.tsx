@@ -304,6 +304,12 @@ function Gate(): ReactNode {
   // An organisation's people work in the Studio: its first page is the project list, and its own pages have their own frame.
   if (me.accountType === 'enterprise' && (path === '/' || path === '/app' || path === '/app/home'))
     return <Redirect to="/studio/projects" />;
+  if (me.accountType !== 'individual') {
+    // A typed Studio address with no page (or a trailing slash) opens the first Studio page, never the family frame.
+    if (path === '/studio' || path === '/studio/')
+      return <Redirect to={me.accountType === 'archives' ? '/studio/collections' : '/studio/projects'} />;
+    if (path.length > 1 && path.endsWith('/')) return <Redirect to={path.replace(/\/+$/, '')} />;
+  }
   // Archives work in the same Studio pages as an organisation (people and faces, research, reading a file); their own collection pages stay below.
   if (me.accountType !== 'individual' && isStudioPath(path))
     return (
@@ -311,15 +317,15 @@ function Gate(): ReactNode {
         <StudioApp />
       </RouteFrame>
     );
-  // An archive's collection pages sit in the same Studio frame as the rest of its work.
-  if (
-    me.accountType !== 'individual' &&
-    (path === '/studio/reading-room' || path === '/studio/team' || path.startsWith('/studio/collections'))
-  )
+  // Every other page of an organisation or an archive (areas, search, settings, admin, a missing address) sits in the same Studio frame.
+  if (me.accountType !== 'individual')
     return (
       <RouteFrame name="the Studio" resetKey={path}>
         <StudioApp>
-          <Routes />
+          {/* the shared page styles (cards, fields, tables) of these pages apply inside .fr */}
+          <div className="fr">
+            <Routes />
+          </div>
         </StudioApp>
       </RouteFrame>
     );

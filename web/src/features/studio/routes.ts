@@ -24,6 +24,8 @@ const workflows = lazy(() => import('./workflows/WorkflowsPage.tsx').then((m) =>
 const peopleIntake = lazy(() => import('./people/IntakePage.tsx').then((m) => ({ default: m.IntakePage })));
 const people = lazy(() => import('./people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
 const reports = lazy(() => import('./reports/ReportsPage.tsx').then((m) => ({ default: m.ReportsPage })));
+const toolsPage = lazy(() => import('./files/ToolCatalog.tsx').then((m) => ({ default: m.ToolsPage })));
+const filesPage = lazy(() => import('./files/FilesPage.tsx').then((m) => ({ default: m.FilesPage })));
 const batchFiles = lazy(() => import('./files/BatchFilesPage.tsx').then((m) => ({ default: m.BatchFilesPage })));
 const connections = lazy(() => import('./connections/ConnectionsPage.tsx').then((m) => ({ default: m.ConnectionsPage })));
 const intake = lazy(() => import('./intake/IntakePage.tsx').then((m) => ({ default: m.IntakePage })));
@@ -71,6 +73,7 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/review', board: 'S5-10', Page: review },
   { pattern: '/studio/workflows', board: 'S5-11', Page: workflows },
   { pattern: '/studio/help', board: 'none', Page: help },
+  { pattern: '/studio/files', board: 'none', Page: filesPage },
   { pattern: '/studio/files/:id/checks', board: 'S5-33', Page: checks },
   { pattern: '/studio/files/:id/read', board: 'S5-08', Page: reading },
   { pattern: '/studio/files/:id/album', board: 'none', Page: album },
@@ -88,6 +91,7 @@ export const STUDIO_ROUTES: StudioRoute[] = [
   { pattern: '/studio/video/:id', board: 'S5-24', Page: video },
   { pattern: '/studio/claims', board: 'S5-34', Page: claims },
   { pattern: '/studio/rules', board: 'S5-35', Page: rules },
+  { pattern: '/studio/tools', board: 'none', Page: toolsPage },
   { pattern: '/studio/tools/:n', board: 'S12', Page: tool },
   { pattern: '/studio/tools/:n/as/:role', board: 'S13', Page: toolAs },
 ];
