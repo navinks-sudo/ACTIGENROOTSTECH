@@ -72,22 +72,28 @@ export function Workbench({ file, view: asked, player }: { file: FileOut; view: 
     );
   if (job === undefined) return <Skeleton rows={4} />;
   const canRun = OK(level(43));
-  if (job === null || job.status === 'cancelled')
-    return <StartPanel file={file} view={view} canRun={canRun} cancelled={job?.status === 'cancelled'} onStarted={() => void load()} />;
-  return <Loaded file={file} view={view} job={job} player={player} act={act} reload={() => void load()} />;
+  // Before any words exist the recording can still be played and its shape seen; the start card stands where the words will be.
+  const start =
+    job === null || job.status === 'cancelled' ? (
+      <StartPanel file={file} view={view} canRun={canRun} cancelled={job?.status === 'cancelled'} onStarted={() => void load()} />
+    ) : null;
+  return <Loaded file={file} view={view} job={start ? null : job} start={start} player={player} act={act} reload={() => void load()} />;
 }
 
 function Loaded({
   file,
   view,
   job,
+  start,
   player,
   act,
   reload,
 }: {
   file: FileOut;
   view: View;
-  job: Job;
+  /** null before any words exist; `start` is shown instead of them. */
+  job: Job | null;
+  start: ReactNode;
   player?: Player;
   act: (run: () => Promise<{ job: Job }>, done?: string) => Promise<boolean>;
   reload: () => void;
@@ -135,9 +141,10 @@ function Loaded({
     if (el.paused) void el.play().catch(() => undefined);
     else el.pause();
   };
-  const names = useMemo(() => speakerNames(job), [job]);
-  const durationMs = job.durationMs ?? (sound ? sound.durationMs : null);
-  const current = job.list[segAt(job.list, atMs)]?.id ?? null;
+  const names = useMemo(() => (job ? speakerNames(job) : new Map<string, string>()), [job]);
+  const durationMs = job?.durationMs ?? (sound ? sound.durationMs : null);
+  const list = job?.list ?? [];
+  const current = list[segAt(list, atMs)]?.id ?? null;
   const may = {
     words: OK(level(43)),
     speakers: OK(level(44)),
@@ -148,7 +155,7 @@ function Loaded({
     exportIt: level(47) === 'Full' && me.baseRole === 'Admin',
     remove: level(43) === 'Full' && me.baseRole === 'Admin',
   };
-  const busy = working(job.status);
+  const busy = job !== null && working(job.status);
   return (
     <div className={s.bench}>
       <section className={s.stage} aria-label="The recording">
@@ -179,10 +186,10 @@ function Loaded({
             durationMs={durationMs ?? 1}
             atMs={atMs}
             onSeek={(ms) => seek(ms)}
-            list={job.list}
+            list={list}
             names={names}
-            chapters={job.chapters}
-            marks={job.marks}
+            chapters={job?.chapters ?? []}
+            marks={job?.marks ?? []}
             selection={selection}
             onSelect={setSelection}
             current={current}
@@ -192,13 +199,14 @@ function Loaded({
         )}
       </section>
 
+      {job === null ? start : null}
       {busy ? (
         <p className={s.getting} role="status">
           <Icon name="refresh" size={16} motion="spin" />
           {view === 'studio' ? 'The server is preparing this recording.' : 'Getting the recording ready.'}
         </p>
       ) : null}
-      {job.list.length === 0 && !busy && job.status !== 'failed' ? (
+      {job && job.list.length === 0 && !busy && job.status !== 'failed' ? (
         <NotConnected title="Writing the words down by itself: not connected">
           No speech engine is switched on, so nothing was written down from this recording.
           {may.words
@@ -207,37 +215,39 @@ function Loaded({
         </NotConnected>
       ) : null}
 
-      <div className={s.cols}>
-        <Lines
-          job={job}
-          view={view}
-          names={names}
-          atMs={atMs}
-          current={current}
-          durationMs={durationMs}
-          selection={selection}
-          canEdit={may.words && !busy}
-          canSpeakers={may.speakers}
-          onSeek={seek}
-          act={act}
-        />
-        <aside className={s.side} aria-label="About these words">
-          {view === 'studio' ? (
-            <StudioFacts job={job} sound={sound || null} canRun={may.run} canRemove={may.remove} act={act} reload={reload} />
-          ) : null}
-          <Review job={job} view={view} canApprove={may.approve} canExport={may.exportIt} act={act} />
-          <People
+      {job ? (
+        <div className={s.cols}>
+          <Lines
             job={job}
+            view={view}
             names={names}
+            atMs={atMs}
+            current={current}
+            durationMs={durationMs}
             selection={selection}
-            canSpeakers={may.speakers && !busy}
-            canChapters={may.chapters && !busy}
-            canMarks={may.marks && !busy}
-            onSeek={(ms) => seek(ms, true)}
+            canEdit={may.words && !busy}
+            canSpeakers={may.speakers}
+            onSeek={seek}
             act={act}
           />
-        </aside>
-      </div>
+          <aside className={s.side} aria-label="About these words">
+            {view === 'studio' ? (
+              <StudioFacts job={job} sound={sound || null} canRun={may.run} canRemove={may.remove} act={act} reload={reload} />
+            ) : null}
+            <Review job={job} view={view} canApprove={may.approve} canExport={may.exportIt} act={act} />
+            <People
+              job={job}
+              names={names}
+              selection={selection}
+              canSpeakers={may.speakers && !busy}
+              canChapters={may.chapters && !busy}
+              canMarks={may.marks && !busy}
+              onSeek={(ms) => seek(ms, true)}
+              act={act}
+            />
+          </aside>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -390,8 +390,14 @@ async function adminWalk(s: Session): Promise<void> {
   await b.until("document.querySelector('main').innerText.includes('shown only now')", 'the new key');
   record('S10-10: a key is made and shown once', true);
   await b.click('Stop the key Library catalogue reader');
+  // stopping cannot be undone, so it asks first
+  await b.until(
+    "document.querySelector('dialog[open]')?.innerText.includes('Stop the key Library catalogue reader?')",
+    'the stop question',
+  );
+  await b.click('Stop this key');
   await b.until("document.querySelector('main').innerText.includes('Stopped')", 'the key to be stopped');
-  record('S10-10: a key can be stopped', true);
+  record('S10-10: a key is stopped only after the question is answered', true);
   await s.go('/admin/export-gate');
   await b.until("document.querySelector('button[role=switch]')", 'the gate switch');
   await b.click('Only the Admin may take data out');

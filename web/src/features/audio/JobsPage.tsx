@@ -13,6 +13,7 @@ import { Icon } from '../../ui/Icon.tsx';
 import { useCrumb, useStudio } from '../studio/context.tsx';
 import { useResource } from '../studio/hooks.ts';
 import { Status } from '../studio/kit/Status.tsx';
+import { PageHeader } from '../../ui/PageHeader.tsx';
 import s from './Audio.module.css';
 import editor from '../studio/editor/editor.module.css';
 
@@ -59,10 +60,7 @@ export function AudioJobsPage(): ReactNode {
   };
   return (
     <div className={editor.page}>
-      <header className={editor.bar}>
-        <h1 tabIndex={-1}>Recordings</h1>
-        <Chip icon="wave">Speech to words: not connected, typed by hand</Chip>
-      </header>
+      <PageHeader title="Recordings" actions={<Chip icon="wave">Speech to words: not connected, typed by hand</Chip>} />
       <div className={s.jobs}>
         <form
           className={s.panel}
@@ -71,7 +69,7 @@ export function AudioJobsPage(): ReactNode {
             void search();
           }}
         >
-          <h3>Find the moment something was said</h3>
+          <h2>Find the moment something was said</h2>
           <div className={s.formRow}>
             <label className={s.find}>
               <Icon name="search" size={15} />
@@ -105,7 +103,7 @@ export function AudioJobsPage(): ReactNode {
 
         {canRun ? (
           <div className={s.panel}>
-            <h3>Start several recordings as one batch</h3>
+            <h2>Start several recordings as one batch</h2>
             <Status q={files} rows={2}>
               {([tapes, films]) => {
                 const all = [...tapes.files, ...films.files];
@@ -148,7 +146,7 @@ export function AudioJobsPage(): ReactNode {
         ) : null}
 
         <div className={s.panel}>
-          <h3>Jobs</h3>
+          <h2>Jobs</h2>
           <Status q={q} rows={4}>
             {(d) =>
               d.jobs.length ? (

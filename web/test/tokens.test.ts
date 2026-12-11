@@ -24,11 +24,11 @@ describe('design tokens', () => {
     assert.match(tokens, /\.dk \{[\s\S]*?--on-teal: #08211e;/);
   });
 
-  // Every CSS module takes its colours from tokens too. Audio and Photos are being reworked separately and join this list when they are done.
+  // Every CSS module takes its colours from tokens too, Audio and Photos included.
   const modules = readdirSync(new URL('../src/', import.meta.url), { recursive: true })
     .map(String)
     .map((f) => f.replaceAll('\\', '/'))
-    .filter((f) => f.endsWith('.module.css') && !/^features\/(audio|photos)\//.test(f));
+    .filter((f) => f.endsWith('.module.css'));
   it('finds the CSS modules', () => assert.ok(modules.length > 40, String(modules.length)));
   for (const name of modules)
     it(`${name} has no raw hex colours`, () => assert.deepEqual(offending(read(name), /#[0-9a-fA-F]{3,8}\b/), []));

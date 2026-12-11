@@ -364,10 +364,11 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
     "[...document.querySelectorAll('dialog[open] label')].map((l) => l.innerText.replace(/\\s+/g, ' ').trim())",
   );
   check(
-    'S5-09: five choices, all Working',
+    // the "Working" chips are gone: every choice that can be made is simply offered, and none says Not connected
+    'S5-09: five choices, all of them made for real',
     opts.length >= 5 &&
-      opts.filter((o) => o.includes('Not connected')).length === 0 &&
-      opts.some((o) => o.startsWith('Tags as a spreadsheet') && o.includes('Working')),
+      opts.filter((o) => /not connected/i.test(o)).length === 0 &&
+      opts.some((o) => o.startsWith('Tags as a spreadsheet')),
     opts.join(' | '),
   );
   await page.eval(
@@ -439,7 +440,7 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
     'help: it says what works and what is not connected, from this workspace',
     /Not connected/.test(await t.text('#studio-main')) && /What works today in/.test(await t.text('#studio-main')),
   );
-  await page.eval('document.querySelector(\'[aria-label^="Account menu"]\').click()');
+  await page.eval('document.querySelector(\'[aria-label*="account menu for"]\').click()');
   await wait(200);
   check(
     'help: the Studio account menu has Help',

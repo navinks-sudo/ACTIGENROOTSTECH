@@ -86,26 +86,38 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
   await t.open('/app/search?q=walsh&view=thumbs', 1440, 900, "document.querySelector('#main ul[aria-label]')");
   check('S4-33: Thumbnails show the same results', (await rows(t, '#main ul[aria-label] li')) >= 5);
 
-  // ---- S4-11 Ask
-  await t.open('/app/ask', 1440, 900, READY);
-  await type(t, '[aria-label="Your question"]', 'Where did Mary live in 1900?');
+  // ---- S4-11 Ask: a chat now; written answers are not connected, so it answers with what the files say and links each source
+  const ASK = "document.querySelector('#page-title') && document.querySelector('#ask-input')";
+  const answered =
+    "(() => { const a = [...document.querySelectorAll('article[aria-label=Answer]')].at(-1); return a && !a.hasAttribute('aria-busy') && a.innerText.length > 0; })()";
+  const lastAnswer = (): Promise<string> =>
+    page.eval<string>("[...document.querySelectorAll('article[aria-label=Answer]')].at(-1)?.innerText ?? ''");
+  await t.open('/app/ask', 1440, 900, ASK);
+  check('S4-11: it says written answers are Not connected', (await t.text('#main')).includes('Written answers: Not connected'));
+  await type(t, '#ask-input', 'Where did Mary live in 1900?');
+  await wait(150);
   await page.eval("document.querySelector('#main form button[type=submit]').click()");
-  await page.until("document.querySelector('#main table')", 'the matches', 5000);
-  const ask = await t.text('#main');
+  await page.until(answered, 'the answer', 15000);
+  const ask = await lastAnswer();
   check(
-    'S4-11: it says answers are Not connected and writes none',
-    /Answers written by AI: not connected/.test(ask) && !/lived in/.test(ask.replace(/Where did Mary live in 1900\?/g, '')),
+    'S4-11: the answer is what the files say, to be checked, and writes no story of its own',
+    ask.includes('check before you rely on it') && !/lived in/.test(ask),
+    ask.slice(0, 300),
   );
-  check('S4-11: it shows what the words match in the files', ask.includes('Found in your files') && (await rows(t)) >= 1);
-  await page.click('wedding');
-  await wait(600);
-  check('S4-11: an example runs a word search', (await t.text('#main')).includes('Found in your files'));
-  await look(t, 'S4-11', '/app/ask', 'Ask about your family');
-  await t.open('/app/ask', 1440, 900, READY);
-  await type(t, '[aria-label="Your question"]', 'Where did Mary live in 1900?');
-  await page.eval("document.querySelector('#main form button[type=submit]').click()");
-  await page.until("document.querySelector('#main table')", 'the matches', 5000);
+  const sources = await page.eval<string[]>(
+    "[...document.querySelectorAll('article[aria-label=Answer] a[aria-label^=\"Source\"]')].map((a) => a.getAttribute('href'))",
+  );
+  check(
+    'S4-11: it shows where in the files the words were found',
+    sources.length >= 1 && sources.every((h) => /^\/app\/(people|files)\//.test(h)),
+    sources.join(' '),
+  );
+  await t.open('/app/ask', 1440, 900, ASK);
+  await page.eval('document.querySelector(\'ul[aria-label="Questions to start with"] button\').click()');
+  await page.until(answered, 'the answer to a suggestion', 15000);
+  check('S4-11: a suggested question is asked and answered', (await lastAnswer()).length > 0);
   await page.shot(join(SHOTS, 'S4-11-1440.png'));
+  await look(t, 'S4-11', '/app/ask', 'Ask about your family', ASK);
 
   // ---- S4-12 Sharing
   await t.open('/app/share', 1440, 900, READY);
@@ -182,10 +194,19 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
     "S4-38: the picture just added is in the list of the person's own files",
     (await t.text('#main')).includes('home-test-picture.png'),
   );
-  await look(t, 'S4-39', '/app/albums/split', 'Album pages and photo backs', "document.querySelectorAll('#main table').length === 2");
+  // S4-39 is now the album-page picker (Module 2): every photo as a contact sheet, each opening the page cutter.
+  await look(
+    t,
+    'S4-39',
+    '/app/albums/split',
+    'Album pages',
+    'document.querySelector(\'#main ul[aria-label="Your photos"] a[href^="/app/albums/"]\')',
+  );
   check(
-    'S4-39: the same picture is listed among photos, with both tools',
-    (await t.text('#main')).includes('home-test-picture.png') && (await t.text('#main')).includes('Front and back pairing'),
+    'S4-39: the same picture is on the contact sheet and opens the album page cutter',
+    await page.eval<boolean>(
+      "[...document.querySelectorAll('#main ul[aria-label=\"Your photos\"] a')].some((a) => a.innerText.includes('home-test-picture.png') && /^\\/app\\/albums\\/[^/]+$/.test(a.getAttribute('href')))",
+    ),
   );
   await look(t, 'S4-54', '/app/faces', 'Faces in your photos and films', "document.querySelectorAll('#main table').length === 2");
   check('S4-54: it says finding a face is not connected', (await t.text('#main')).includes('Finding the same face: not connected'));
@@ -217,15 +238,17 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
     await page.eval<boolean>("!!document.querySelector('#main input[role=switch]')"),
   );
   await page.click('Sign-in and security');
-  await page.until('document.querySelector(\'form[aria-label="Change password"]\')', 'the sign-in tab', 4000);
+  // the password form is named by its heading, Password
+  await page.until("document.querySelector('form[aria-labelledby=pw-title]')", 'the sign-in tab', 4000);
   await page.until("document.body.innerText.includes('signed in')", 'the sessions list', 5000);
   const signin = await t.text('#main');
   check(
-    'S4-14: the sign-in tab has the password form, the two-step status and where you are signed in',
-    ['Two-step code', 'signed in', 'Passkeys: not connected'].every((w) => signin.includes(w)),
+    'S4-14: the sign-in tab has the password form, the two-step status, passkeys and where you are signed in',
+    // passkeys are real now: the card lists this person's passkeys (none in the sample) instead of saying not connected
+    ['Two-step code', 'signed in', 'Passkeys', 'You have no passkeys yet.'].every((w) => signin.includes(w)),
   );
-  await type(t, 'form[aria-label="Change password"] input[autocomplete=current-password]', 'not-my-password-1');
-  await type(t, 'form[aria-label="Change password"] input[autocomplete=new-password]', 'another-new-password-2');
+  await type(t, 'form[aria-labelledby=pw-title] input[autocomplete=current-password]', 'not-my-password-1');
+  await type(t, 'form[aria-labelledby=pw-title] input[autocomplete=new-password]', 'another-new-password-2');
   await page.click('Change password');
   await page.until("document.querySelector('#main [role=alert]')", 'the refusal', 5000);
   check('S4-14: a wrong current password is refused in plain words', (await t.text('#main [role=alert]')).length > 5);
@@ -236,7 +259,9 @@ await scenario({ name: 'individual2', port: 8104, email: 'sam.okafor@walsh.examp
   for (const id of Object.keys(TOOL_BOARDS)) {
     const spec = TOOL_BOARDS[id];
     const route = BOARD_ROUTES.find(([, b, shell]) => b === id && shell === 'side')?.[0];
-    if (!spec || !route || ['S4-38', 'S4-39', 'S4-54', 'S4-55', 'S4-28', 'S4-29', 'S4-30', 'S4-17', 'S4-18'].includes(id)) continue;
+    // a family account gets its own pages at these addresses (Memory Fun etc. are checked in roots-pages.ts); the boards are for other accounts
+    const own = ['S4-38', 'S4-39', 'S4-54', 'S4-55', 'S4-28', 'S4-29', 'S4-30', 'S4-31', 'S4-17', 'S4-18'];
+    if (!spec || !route || own.includes(id)) continue;
     await look(t, id, route.replace(':id', 'sample'), spec.title, "document.querySelector('#main table')", 600);
     check(
       id + ': it lists its tools',

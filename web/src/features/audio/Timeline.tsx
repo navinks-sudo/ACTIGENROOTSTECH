@@ -109,6 +109,7 @@ export function Timeline({
         ref={wave}
         className={cx(s.wave, peaks === null && s.waveLoading)}
         role="slider"
+        data-drawn={peaks !== null && peaks.length > 0 ? '' : undefined}
         tabIndex={0}
         aria-label="Where you are in the recording"
         aria-valuemin={0}

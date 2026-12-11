@@ -275,8 +275,9 @@ await scenario(
     await page.until('document.querySelector(\'button[aria-label="Stop recording"]\')', 'recording to begin', 8000);
     check('the keyboard starts the recording', true);
     await wait(2600);
+    // the bars move by scale (not layout), so their drawn height is read, not their box height
     const bars = await page.eval<number[]>(
-      '[...document.querySelectorAll(\'[role=img][aria-label*="voice"] span\')].map((s) => parseFloat(getComputedStyle(s).height))',
+      '[...document.querySelectorAll(\'[role=img][aria-label*="voice"] span\')].map((s) => s.getBoundingClientRect().height)',
     );
     check(
       'the bars move with the real microphone',
@@ -464,20 +465,41 @@ await scenario(
     check('stopping clears the marks', (await count(t, '[data-said]')) === 0);
     await shot('R-listen-words-1440.png');
 
-    // ---- A tape: the transcript follows the recording where it has times (needs the recording made above)
+    // ---- A tape: the words follow the recording (Module 4). A person types timed lines into the transcript beside the player, then the line
+    // being heard is marked as it plays. Words typed earlier without times stay below, and say they cannot follow the sound.
     const storyId = await idOf('Story test one');
-    check(
-      'a transcript with times is saved on the tape',
-      (await typed(storyId, '0:00 The start of the story\n0:01 The middle part\n0:02 The end of the story')) === 200,
-    );
     await t.open(`/app/files/${storyId}`, 1440, 900, RECORD);
-    check('the tape has times, so no "no times" hint', !(await main(t)).includes('have no times'));
-    check('the times are buttons that play from there', (await count(t, 'button[title="Play from here"]')) === 3);
-    await page.eval('document.querySelector(\'button[title="Play from here"]\').click()');
+    await page.until(
+      "[...document.querySelectorAll('button')].some((x) => x.textContent.trim() === 'Start typing the words')",
+      'the start card',
+      10000,
+    );
+    await page.eval("[...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Start typing the words').click()");
+    const FORM = 'form[aria-label="Add the words said"]';
+    await page.until(`!!document.querySelector('${FORM} textarea')`, 'the form to type the words', 30000);
+    for (const [from, to, words] of [
+      ['0:00', '0:00.8', 'The start of the story'],
+      ['0:00.8', '0:01.6', 'The middle part'],
+      ['0:01.6', '0:02.2', 'The end of the story'],
+    ] as const) {
+      await type(t, `${FORM} label:nth-of-type(1) input`, from);
+      await type(t, `${FORM} label:nth-of-type(2) input`, to);
+      await type(t, `${FORM} textarea`, words);
+      await page.eval(`document.querySelector('${FORM} button[type=submit]').click()`);
+      await page.until(
+        `[...document.querySelectorAll('section[aria-label=Transcript] ol li')].some((x) => x.innerText.includes(${JSON.stringify(words)}))`,
+        `the line "${words}" to be saved`,
+        8000,
+      );
+    }
+    const LINES = 'section[aria-label=Transcript] ol li';
+    check('a transcript with times is typed on the tape, line by line', (await count(t, LINES)) === 3);
+    check('each line has a time that plays from there', (await count(t, `${LINES} button[aria-label^="Play from"]`)) === 3);
+    await page.eval(`document.querySelector('${LINES} button[aria-label^="Play from"]').click()`);
     const marked = new Set<string>();
     for (let i = 0; i < 45; i++) {
       for (const w of await page.eval<string[]>(
-        "[...document.querySelectorAll('li[aria-current=time]')].map((x) => x.innerText.replace(/^\\d+\\s*/, '').trim())",
+        `[...document.querySelectorAll('${LINES}[aria-current=time] p')].map((x) => x.innerText.trim())`,
       ))
         marked.add(w);
       await wait(100);
@@ -490,7 +512,7 @@ await scenario(
     );
     await page.eval("document.querySelector('audio').pause()");
     await shot('R-tape-follow-1440.png');
-    await page.eval('document.querySelectorAll(\'button[title="Play from here"]\')[2].click()');
+    await page.eval(`document.querySelectorAll('${LINES} button[aria-label^="Play from"]')[2].click()`);
     await wait(500);
     check(
       'a time clicked jumps the recording there',
@@ -498,17 +520,23 @@ await scenario(
       String(await page.eval<number>("document.querySelector('audio').currentTime")),
     );
     await page.eval("document.querySelector('audio').pause()");
+    await t.open(`/app/files/${storyId}`, 1440, 900, RECORD);
+    check('the typed lines are kept after the page is opened again', (await count(t, LINES)) === 3);
     await t.open(`/app/files/${storyId}`, 390, 844, RECORD);
     check('the tape page at 390: nothing runs off the side', await t.fits());
     await shot('R-tape-follow-390.png');
-    await typed(storyId, 'She said hello\nThen she sang');
+    check('words typed earlier without times are saved on the tape', (await typed(storyId, 'She said hello\nThen she sang')) === 200);
     await t.open(`/app/files/${storyId}`, 1440, 900, RECORD);
+    await page.eval("document.querySelector('details > summary')?.click()");
+    await wait(300);
     body = await main(t);
     check(
-      'a transcript with no times says so and says how to add one',
-      body.includes('have no times, so they cannot follow the recording') && body.includes('like 0:45'),
+      'words typed earlier with no times say so and say how to add one',
+      body.includes('Words typed earlier on this file') &&
+        body.includes('have no times, so they cannot follow the recording') &&
+        body.includes('like 0:45'),
     );
-    check('no times: nothing is marked as the current line', (await count(t, 'li[aria-current=time]')) === 0);
+    check('no times: none of those earlier lines is marked as the current one', (await count(t, 'details li[aria-current=time]')) === 0);
 
     // ---- A film: key scenes from the typed times, camera shake not connected (the film is made in the page from the test camera)
     const made = await page.eval<number>(`(async () => {

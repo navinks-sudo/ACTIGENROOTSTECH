@@ -29,6 +29,8 @@ const runs = [
   'capture.ts',
   'studio2.ts',
   'person.ts',
+  'motion.ts',
+  'module25.ts',
   'noboards.ts',
   'ask.ts',
   'tree.ts',

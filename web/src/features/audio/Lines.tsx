@@ -76,6 +76,9 @@ export function Lines({ job, view, names, atMs, current, durationMs, selection, 
           </span>
         ) : null}
       </div>
+      {job.list.length > 0 && job.list.every((x) => x.confidence === null) ? (
+        <p className={s.small}>Typed by people. Speech to words is not connected, so nothing here was written by a machine.</p>
+      ) : null}
       {job.list.length === 0 ? (
         <p className={s.empty}>
           <Icon name="wave" size={18} />
