@@ -12,6 +12,22 @@
 .box::backdrop {
   background: rgba(16, 20, 22, 0.45);
 }
+/* arriving: the dark area fades in and the box grows from 95 percent, like every dialog (ui/Dialog.module.css). It is unmounted to close, so it has no way out to animate. */
+.box[open],
+.box[open]::backdrop {
+  transition:
+    opacity var(--dur-dialog) var(--ease-out),
+    transform var(--dur-dialog) var(--ease-out);
+}
+@starting-style {
+  .box[open],
+  .box[open]::backdrop {
+    opacity: 0;
+  }
+  .box[open] {
+    transform: scale(calc(1 - 0.05 * var(--m)));
+  }
+}
 .wide {
   width: min(640px, calc(100vw - 32px));
   padding: 0;

@@ -1,0 +1,11 @@
+/* The wrapper takes on its parent's layout (a flex column with a gap in the app, a plain block in the Studio), so the page lays out as if it were not there. */
+.page {
+  display: inherit;
+  flex-direction: inherit;
+  flex-wrap: inherit;
+  align-items: inherit;
+  justify-content: inherit;
+  gap: inherit;
+  flex: 1 1 auto;
+  min-width: 0;
+}

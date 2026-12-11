@@ -1,16 +1,5 @@
 import { AlertTriangle, CheckCircle2, Clock, EyeOff, Info, Loader2, Lock, SlidersHorizontal, Eye, X, type LucideIcon } from 'lucide-react';
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ButtonHTMLAttributes,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Level } from '../../shared/schema.ts';
 import { ApiError } from './api.ts';
 import { t } from './messages.ts';
@@ -398,29 +387,7 @@ export function Blade({ title, onClose, children }: { title: string; onClose: ()
 }
 
 // ---------- toasts ----------
-const ToastCtx = createContext<(text: string) => void>(() => undefined);
-export const useToast = (): ((text: string) => void) => useContext(ToastCtx);
-export function ToastHost({ children }: { children: ReactNode }): ReactNode {
-  const [items, setItems] = useState<{ id: number; text: string }[]>([]);
-  const push = useCallback((text: string) => {
-    const id = Date.now() + Math.random();
-    setItems((p) => [...p.slice(-3), { id, text }]);
-    window.setTimeout(() => setItems((p) => p.filter((x) => x.id !== id)), 5000);
-  }, []);
-  const v = useMemo(() => push, [push]);
-  return (
-    <ToastCtx.Provider value={v}>
-      {children}
-      <div className="toast-wrap" role="status" aria-live="polite">
-        {items.map((i) => (
-          <div key={i.id} className="toast">
-            {i.text}
-          </div>
-        ))}
-      </div>
-    </ToastCtx.Provider>
-  );
-}
+export { ToastHost, useToast, type ToastFn, type ToastOptions } from './ui/Toast.tsx';
 
 export const when = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '-';
