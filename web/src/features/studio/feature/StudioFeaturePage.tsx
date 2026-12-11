@@ -10,6 +10,7 @@ import { Chip, type ChipTone } from '../../../ui/Chip.tsx';
 import { Link } from '../../../router.tsx';
 import { useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { toolsFor } from '../files/toolsFor.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
@@ -86,22 +87,105 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
     <div className={styles.page}>
       <PageHeader
         title={title}
-        sub={sample?.sub || d.feature.subtitle}
+        sub={d.feature.subtitle || sample?.sub}
         actions={
           <>
-            <span className={styles.mono}>Feature {n}</span>
             <Chip tone={status.tone}>{status.word}</Chip>
-            {d.feature.module ? <Chip>{d.feature.module}</Chip> : null}
+            <Button icon="file" onClick={act}>
+              Choose a file
+            </Button>
           </>
         }
       />
 
-      <Panel
-        title="Who can do what"
-        aside={
-          <Chip tone="neutral">{series === 'S13' ? `Showing the ${roleName(viewing)} view` : 'Server checks every one of these'}</Chip>
-        }
-      >
+      <RunPanel d={d} panelRef={runRef} values={setCtx.named} />
+
+      {sample ? (
+        <div className={styles.grid}>
+          <div className={styles.column}>
+            <Panel title="Example" aside={<Chip tone="amber">Example, not your file</Chip>}>
+              <div className={styles.stack}>
+                <BlockView blocks={sample.item} path="i" ctx={itemCtx} />
+              </div>
+            </Panel>
+            {sample.more.map((m) => (
+              <Panel key={m.title} title={m.title}>
+                <div className={styles.stack}>
+                  <BlockView blocks={m.blocks} path={`m-${m.title}`} ctx={itemCtx} />
+                </div>
+              </Panel>
+            ))}
+          </div>
+          <div className={styles.column}>
+            {sample.settings.length ? (
+              <SettingsPanel d={d} sample={sample} ctx={settingsCtx} values={setCtx.values} reload={setCtx.reload} />
+            ) : null}
+          </div>
+          <div className={styles.column}>
+            {sample.scores ? (
+              <Panel title="Example scores" aside={<Chip tone="amber">Example</Chip>}>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <caption className={styles.cap}>Before and after, for the sample above</caption>
+                    <thead>
+                      <tr>
+                        {sample.scores.head.map((h, i) => (
+                          <th key={h} scope="col" data-n={i > 0 || undefined}>
+                            {h}
+                          </th>
+                        ))}
+                        <th scope="col">
+                          <span className={styles.hidden}>Verdict</span>
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {sample.scores.rows.map((r) => (
+                        <tr key={r.cells.join('|')}>
+                          {r.cells.map((c, i) => (
+                            <td key={`${c}-${i}`} data-n={i > 0 || undefined}>
+                              {c}
+                            </td>
+                          ))}
+                          <td>
+                            {r.tag ? (
+                              <Chip tone={r.tone === 'ok' ? 'ok' : r.tone === 'warn' ? 'amber' : r.tone === 'bad' ? 'red' : 'neutral'}>
+                                {r.tag}
+                              </Chip>
+                            ) : null}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className={styles.mut}>
+                  {sample.scores.note || 'Example measurements on the example above, not results for your files.'}
+                </p>
+              </Panel>
+            ) : null}
+            {sample.steps.length ? (
+              <Panel title="How it works" aside={<Chip tone="amber">Example</Chip>}>
+                <PipelineSteps
+                  label={`Steps for ${title}`}
+                  steps={sample.steps.map((s, i) => ({
+                    id: String(i),
+                    label: s.label,
+                    state: d.engine.connected ? 'waiting' : 'notConnected',
+                    detail: `Example: ${s.detail}${s.secs ? `, ${s.secs}` : ''}`,
+                  }))}
+                />
+              </Panel>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <details className={styles.who} open={series === 'S13' || undefined}>
+        <summary>
+          Who can use this
+          <span className={styles.mut}>{series === 'S13' ? `Showing the ${roleName(viewing)} view` : 'What each role may do here'}</span>
+        </summary>
         <div className={styles.viewing}>
           <span className={styles.viewLabel} id={`viewing-${n}`}>
             Viewing as
@@ -155,98 +239,7 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
             </Link>
           </p>
         ) : null}
-      </Panel>
-
-      {sample ? (
-        <div className={styles.grid}>
-          <div className={styles.column}>
-            <Panel
-              title="Item"
-              aside={
-                <span className={styles.asides}>
-                  <Chip tone="teal" selected>
-                    {roleName(viewing)}
-                  </Chip>
-                  <Chip tone="neutral">Sample</Chip>
-                </span>
-              }
-            >
-              <div className={styles.stack}>
-                <BlockView blocks={sample.item} path="i" ctx={itemCtx} />
-              </div>
-            </Panel>
-            {sample.more.map((m) => (
-              <Panel key={m.title} title={m.title}>
-                <div className={styles.stack}>
-                  <BlockView blocks={m.blocks} path={`m-${m.title}`} ctx={itemCtx} />
-                </div>
-              </Panel>
-            ))}
-          </div>
-          <div className={styles.column}>
-            {sample.settings.length ? (
-              <SettingsPanel d={d} sample={sample} ctx={settingsCtx} values={setCtx.values} reload={setCtx.reload} />
-            ) : null}
-          </div>
-          <div className={styles.column}>
-            {sample.scores ? (
-              <Panel title="Scores" aside={<Chip tone="neutral">Sample</Chip>}>
-                <div className={styles.tableWrap}>
-                  <table className={styles.table}>
-                    <caption className={styles.cap}>Before and after, for the sample above</caption>
-                    <thead>
-                      <tr>
-                        {sample.scores.head.map((h, i) => (
-                          <th key={h} scope="col" data-n={i > 0 || undefined}>
-                            {h}
-                          </th>
-                        ))}
-                        <th scope="col">
-                          <span className={styles.hidden}>Verdict</span>
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {sample.scores.rows.map((r) => (
-                        <tr key={r.cells.join('|')}>
-                          {r.cells.map((c, i) => (
-                            <td key={`${c}-${i}`} data-n={i > 0 || undefined}>
-                              {c}
-                            </td>
-                          ))}
-                          <td>
-                            {r.tag ? (
-                              <Chip tone={r.tone === 'ok' ? 'ok' : r.tone === 'warn' ? 'amber' : r.tone === 'bad' ? 'red' : 'neutral'}>
-                                {r.tag}
-                              </Chip>
-                            ) : null}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p className={styles.mut}>{sample.scores.note || 'Sample measurements, not real results.'}</p>
-              </Panel>
-            ) : null}
-            {sample.steps.length ? (
-              <Panel title="Steps" aside={<Chip tone="neutral">Sample</Chip>}>
-                <PipelineSteps
-                  label={`Steps for ${title}`}
-                  steps={sample.steps.map((s, i) => ({
-                    id: String(i),
-                    label: s.label,
-                    state: d.engine.connected ? 'waiting' : 'notConnected',
-                    detail: `Example: ${s.detail}${s.secs ? `, ${s.secs}` : ''}`,
-                  }))}
-                />
-              </Panel>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
-
-      <RunPanel d={d} panelRef={runRef} values={setCtx.named} />
+      </details>
     </div>
   );
 }
@@ -415,8 +408,26 @@ function RunPanel({
           <Button state={busy ? 'loading' : 'idle'} disabled={!canRun || (needsFile && !file)} onClick={() => void run()}>
             {d.can.run === 'request' ? 'Ask for approval to run' : 'Run'}
           </Button>
-          {!canRun ? <span className={styles.mut}>Your role ({me.roleLabel}) cannot run this. An Admin or Operator can.</span> : null}
+          {!canRun ? (
+            <span className={styles.mut}>Your role ({me.roleLabel}) cannot run this. An Admin or Operator can.</span>
+          ) : needsFile && !file ? (
+            <span className={styles.mut}>Choose one of your files first.</span>
+          ) : null}
+          {file ? (
+            <Link
+              className={styles.link}
+              to={toolsFor({ id: file, kind: files.data?.files.find((x) => x.id === file)?.kind ?? 'paper' })[0]?.to ?? '/studio/files'}
+            >
+              Open this file
+            </Link>
+          ) : null}
         </div>
+        {!d.engine.connected && d.feature.status === 'built_except_ai' && !last ? (
+          <NotConnected
+            what="The reading engine"
+            why="This tool needs it to make a result, so a run is kept and waits; nothing is made up."
+          />
+        ) : null}
         {last?.problem ? (
           <p className={styles.problem} role="alert">
             {last.problem}

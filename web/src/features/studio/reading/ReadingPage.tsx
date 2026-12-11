@@ -5,6 +5,8 @@ import { studio } from '../../../../../shared/contract/studio.ts';
 import { PageChip } from '../batches/PageChip.tsx';
 import { ApiError, call } from '../../../api.ts';
 import { navigate } from '../../../router.tsx';
+import { useMe } from '../../../session.tsx';
+import { useToast } from '../../../ui/Toast.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
@@ -60,12 +62,29 @@ function Reader({
     setText(row?.text ?? '');
     setProblem('');
   }, [page, row?.text]);
-  const run = async (f: () => Promise<unknown>): Promise<void> => {
+  const me = useMe();
+  const toast = useToast();
+  const home = file.collectionId
+    ? `/studio/${me.accountType === 'archives' ? 'collections' : 'projects'}/${file.collectionId}`
+    : '/studio/files';
+  const run = async (f: () => Promise<unknown>, done = ''): Promise<void> => {
     setBusy('loading');
     setProblem('');
     try {
       await f();
       reload();
+      // after a step is done, offer the next place to go
+      if (done)
+        toast(done, {
+          tone: 'ok',
+          action:
+            page < total
+              ? { label: `Go to page ${page + 1}`, onAction: () => setPage(page + 1) }
+              : {
+                  label: file.collectionId ? `Back to the ${me.accountType === 'archives' ? 'collection' : 'project'}` : 'Back to Files',
+                  onAction: () => navigate(home),
+                },
+        });
       setBusy('success');
       window.setTimeout(() => setBusy('idle'), 1500);
     } catch (e) {
@@ -104,6 +123,9 @@ function Reader({
                 {steps.length > 0 ? 'Run the pages again' : 'Run the pages'}
               </Button>
             ) : null}
+            <Button variant="ghost" icon="wand" onClick={() => navigate(`/studio/files/${file.id}/edit`)}>
+              Repair
+            </Button>
             <Button variant="ghost" icon="flag" onClick={() => navigate(`/studio/files/${file.id}/checks`)}>
               Reading checks
             </Button>
@@ -167,7 +189,7 @@ function Reader({
             <Button
               size="sm"
               disabled={!may || !row || row.state === 'checked'}
-              onClick={() => void run(() => call(library.checkPage, {}, { id: file.id, page }))}
+              onClick={() => void run(() => call(library.checkPage, {}, { id: file.id, page }), `Page ${page} is checked.`)}
             >
               Mark checked
             </Button>

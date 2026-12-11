@@ -20,3 +20,46 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* the Files page */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--sp-3, 12px);
+  margin-bottom: var(--sp-4, 16px);
+}
+.filters > :first-child {
+  flex: 1 1 240px;
+}
+.filter {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--mut);
+}
+.filter select {
+  min-height: 44px;
+}
+.nameCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.mini {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r1);
+  object-fit: cover;
+  background: var(--paper2);
+}
+.clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

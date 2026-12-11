@@ -53,7 +53,13 @@ const isCrumb = (c: unknown): c is Crumb => typeof c === 'object' && c !== null 
 
 /** A file page: Projects, then the file's project (when it has one), then the file. */
 export function useFileCrumb(file: { name: string; collectionId: string | null }): void {
+  const me = useMe();
   const cols = useResource(() => call(library.collections, {}), 'studio-crumb-projects');
   const project = cols.data?.collections.find((c) => c.id === file.collectionId);
-  useCrumb(file.name, project ? [PROJECTS, { label: project.name, to: `/studio/projects/${project.id}` }] : [PROJECTS]);
+  // an archive's projects are its collections, with their own pages
+  const top = me.accountType === 'archives' ? { label: 'Collections', to: '/studio/collections' } : PROJECTS;
+  useCrumb(
+    file.name,
+    project ? [top, { label: project.name, to: `${top.to}/${project.id}` }] : [top, { label: 'Files', to: '/studio/files' }],
+  );
 }

@@ -196,8 +196,33 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.asides {
-  display: inline-flex;
+/* the role table, folded away at the bottom of a tool page */
+.who {
+  display: grid;
+  gap: 14px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3, 16px);
+  background: var(--surf);
+}
+.who[open] {
+  padding-bottom: 20px;
+}
+.who > summary {
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 52px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-out);
+}
+.who > summary:hover {
+  color: var(--teal);
+}
+.who > summary:focus-visible {
+  outline: 0;
+  border-radius: var(--r1);
+  box-shadow: var(--focus-ring);
 }

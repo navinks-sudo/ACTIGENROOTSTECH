@@ -11,10 +11,20 @@ type Row = { key: string; file: File; state: 'waiting' | 'sending' | 'done' | 'f
 const size = (n: number): string => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /** Adds files one at a time. Each file shows its own progress and its own plain reason if it is refused. */
-export function UploadPanel({ onDone, feature = 1 }: { onDone: () => void; feature?: number }): ReactNode {
+export function UploadPanel({
+  onDone,
+  feature = 1,
+  into = '',
+}: {
+  /** Called after each round of sending, with the files kept in it and the project or collection they went to. */
+  onDone: (saved: FileOut[], collection: string) => void;
+  feature?: number;
+  /** The project or collection the files go to at first (the person can change it). */
+  into?: string;
+}): ReactNode {
   const [rows, setRows] = useState<Row[]>([]);
   const [living, setLiving] = useState<'yes' | 'no' | 'unsure'>('unsure');
-  const [collection, setCollection] = useState('');
+  const [collection, setCollection] = useState(into);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -28,10 +38,12 @@ export function UploadPanel({ onDone, feature = 1 }: { onDone: () => void; featu
   };
   const start = async (): Promise<void> => {
     setBusy(true);
+    const kept: FileOut[] = [];
     for (const r of rows.filter((x) => x.state === 'waiting' || x.state === 'failed')) {
       patch(r.key, { state: 'sending', pct: 0, error: undefined });
       try {
         const saved = await upload(feature, r.file, { living, collection: collection || undefined }, (pct) => patch(r.key, { pct }));
+        kept.push(saved);
         patch(r.key, { state: 'done', pct: 100, saved });
       } catch (e) {
         patch(r.key, { state: 'failed', error: e instanceof ApiError ? e.message : t('err.generic') });
@@ -39,7 +51,7 @@ export function UploadPanel({ onDone, feature = 1 }: { onDone: () => void; featu
     }
     setBusy(false);
     quota.reload();
-    onDone();
+    onDone(kept, collection);
   };
   const drop = (e: DragEvent): void => {
     e.preventDefault();

@@ -6,11 +6,13 @@ import { Button } from '../../ui/Button.tsx';
 import { EnginesPanel } from '../engines/index.ts';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
+import { AddFiles } from '../studio/kit/AddFiles.tsx';
+import { navigate } from '../../router.tsx';
 import { BulkPanel } from './components/BulkPanel.tsx';
 import { CataloguePanel } from './components/CataloguePanel.tsx';
 import { Loaded, Page } from './components/Page.tsx';
 import { catalogueCsv, saveText } from './csv.ts';
-import { call, contentUrl, msg, useData, useLevel, useMe } from './data.ts';
+import { call, contentUrl, msg, useData, useLevel, useMe, useToast } from './data.ts';
 import styles from './CollectionPage.module.css';
 
 const WALL_SIZE = 96;
@@ -49,6 +51,7 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
   const wall = useData(() => call(archive.wall, { collection: id, limit: WALL_SIZE, offset: 0 }), `wall-${id}`);
   const abilities = useData(() => call(features.detail, {}, { n: CATALOGUE_FEATURE }), 'catalogue-abilities');
   const route = useRoute();
+  const toast = useToast();
   // The review queue links here with ?item=, so the person lands on the record they were asked to check.
   const [picked, setPicked] = useState<string | null>(() => route.query.get('item'));
   const [problem, setProblem] = useState<string | null>(null);
@@ -89,6 +92,11 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
     try {
       await call(features.decide, { decision: 'accept', note: '' }, { n: CATALOGUE_FEATURE, id: rec.resultId });
       reloadAll();
+      // the next step: an accepted, dated, old-enough record opens to visitors in the Reading room
+      toast('Record accepted. Once it is old enough to be public it shows in the Reading room.', {
+        tone: 'ok',
+        action: { label: 'Open the Reading room', onAction: () => navigate('/studio/reading-room') },
+      });
     } catch (e) {
       setProblem(msg(e));
       throw e;
@@ -123,6 +131,7 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
           crumbs={[{ label: 'Collections', to: '/studio/collections' }, { label: w.collection.name }]}
           actions={
             <>
+              {level(1) !== 'Hidden' && level(1) !== 'View only' ? <AddFiles into={id} variant="ghost" onAdded={reloadAll} /> : null}
               {level(152) === 'Full' || level(152) === 'Limited' ? (
                 <Button variant="ghost" icon="layers" onClick={() => void bulk()}>
                   Bulk process
@@ -188,7 +197,11 @@ export function CollectionPage({ id }: { id: string }): ReactNode {
                   problem={problem}
                 />
               ) : (
-                <p className={styles.empty}>{w.total ? 'Choose an item to see its record.' : 'This collection has no items yet.'}</p>
+                <p className={styles.empty}>
+                  {w.total
+                    ? 'Choose an item to see its record.'
+                    : 'This collection has no items yet. Use Add files at the top to bring some in.'}
+                </p>
               )}
               <BulkPanel
                 queued={w.counts.queued}

@@ -3,11 +3,11 @@ import { features, type FeatureCard } from '../../../../../shared/contract/featu
 import { studio, type StudioBatch } from '../../../../../shared/contract/studio.ts';
 import { call } from '../../../api.ts';
 import { Link, navigate } from '../../../router.tsx';
-import { Button } from '../../../ui/Button.tsx';
 import { Chip, type ChipTone } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
 import { useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { AddFiles } from '../kit/AddFiles.tsx';
 import { NotConnected } from '../kit/NotConnected.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
@@ -102,11 +102,7 @@ export function IntakePage(): ReactNode {
                   <PageHeader
                     title="Capture and intake"
                     sub="Everything that arrives by reel, tape, book, shoebox, album page or phone. Each way in shows its latest batch."
-                    actions={
-                      <Button icon="upload" iconMotion="nudge" onClick={() => navigate('/app/tools/1')}>
-                        Add files
-                      </Button>
-                    }
+                    actions={<AddFiles onAdded={() => overview.reload()} />}
                   />
                   {stats.some((t) => t.value > 0) ? (
                     <StatTiles label="Numbers for intake" items={stats} />

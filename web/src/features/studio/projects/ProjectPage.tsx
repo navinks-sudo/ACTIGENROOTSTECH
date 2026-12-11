@@ -18,6 +18,7 @@ import { SettingsPanel } from './SettingsPanel.tsx';
 import { TagsPanel } from './TagsPanel.tsx';
 import { PROJECTS, useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { AddFiles } from '../kit/AddFiles.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -47,6 +48,7 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
   useCrumb(project?.name ?? 'Project', [PROJECTS]);
   const mayCompare = me.platform['engines.compare.choose'] !== undefined && me.platform['engines.compare.choose'] !== 'Hidden';
   const shown = tab === 'config' && !mayCompare ? 'overview' : tab;
+  const mayAdd = level(1) !== 'Hidden' && level(1) !== 'View only';
   return (
     <div className={kit.page}>
       <Status q={overview} rows={4}>
@@ -96,22 +98,33 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                 title={p.name}
                 sub={`${p.files} ${p.files === 1 ? 'file' : 'files'}, ${p.pages} ${p.pages === 1 ? 'page' : 'pages'}`}
                 actions={
-                  <div className={kit.tabsScroll}>
-                    <Tabs
-                      label="Project"
-                      idBase="project"
-                      value={shown}
-                      onChange={pick}
-                      items={[
-                        { id: 'overview', label: 'Overview' },
-                        { id: 'settings', label: 'Settings' },
-                        { id: 'tags', label: 'Tags' },
-                        ...(mayCompare ? [{ id: 'config', label: 'Reading engines' }] : []),
-                        { id: 'members', label: 'Members' },
-                        ...(level(151) !== 'Hidden' || level(144) !== 'Hidden' ? [{ id: 'exports', label: 'Exports' }] : []),
-                      ]}
-                    />
-                  </div>
+                  <>
+                    {mayAdd ? (
+                      <AddFiles
+                        into={id}
+                        onAdded={() => {
+                          files.reload();
+                          overview.reload();
+                        }}
+                      />
+                    ) : null}
+                    <div className={kit.tabsScroll}>
+                      <Tabs
+                        label="Project"
+                        idBase="project"
+                        value={shown}
+                        onChange={pick}
+                        items={[
+                          { id: 'overview', label: 'Overview' },
+                          { id: 'settings', label: 'Settings' },
+                          { id: 'tags', label: 'Tags' },
+                          ...(mayCompare ? [{ id: 'config', label: 'Reading engines' }] : []),
+                          { id: 'members', label: 'Members' },
+                          ...(level(151) !== 'Hidden' || level(144) !== 'Hidden' ? [{ id: 'exports', label: 'Exports' }] : []),
+                        ]}
+                      />
+                    </div>
+                  </>
                 }
               />
               {shown === 'settings' ? (
@@ -133,7 +146,10 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                     <Status q={files} rows={3}>
                       {(f) =>
                         f.files.length === 0 ? (
-                          <p className={kit.empty}>No files in this project yet.</p>
+                          <p className={kit.empty}>
+                            No files in this project yet. Use Add files at the top of the page; each file then opens to read, repair and
+                            check.
+                          </p>
                         ) : (
                           <Collection
                             id="studio-project-files"
