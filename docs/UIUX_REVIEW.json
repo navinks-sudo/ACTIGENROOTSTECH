@@ -1,0 +1,658 @@
+[
+  {
+    "severity": "High",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "No spacing or type tokens. There are 30 distinct font-size px values (9, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14, 14.5, 15, 15.5, 16, 16.5, 17, 18, 18.5, 19 …), and Home uses 13 of them on one screen. Padding and gap use 3, 5, 7, 9, 11, 22 and 26 px next to the 4/8 scale.",
+    "file": "web/src/tokens.css",
+    "line": "1-41",
+    "fix": "Add --fs-12/14/16/20/24/32 and --sp-1..8 (4 px steps) to tokens.css. Replace half-pixel sizes with the nearest step, and disallow raw px font sizes with a stylelint rule."
+  },
+  {
+    "severity": "High",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "Two button systems: the global .btn / .btn.p / .btn.g (57 uses) and ui/Button (124 imports). They differ in height, radius and dark-theme text colour.",
+    "file": "web/src/canvas.css",
+    "line": "269-282,",
+    "fix": "Move every className=\"btn …\" to <Button variant> and delete the global .btn rules once nothing uses them."
+  },
+  {
+    "severity": "Medium",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "Two PageHeader components with the same API but different CSS; the Studio one does not set id=\"page-title\".",
+    "file": "web/src/ui/PageHeader.tsx",
+    "line": "12,",
+    "fix": "Delete the kit copy and re-export ui/PageHeader from studio/kit."
+  },
+  {
+    "severity": "Medium",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "Two sets of motion tokens: --d-fast/--e-out in tokens.css and --dur-fast/--ease-out in motion.css. ui/Button uses the second set, other CSS uses the first.",
+    "file": "web/src/tokens.css",
+    "line": "34-40,",
+    "fix": "Keep the motion.css names, because they carry the reduced-motion multiplier --m. Alias or remove --d-* and --e-*."
+  },
+  {
+    "severity": "Medium",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "235 hard-coded hex values outside tokens.css (canvas.css 66, landing.css 40, Task.module.css 10, Home.module.css 9). Examples: color:#fff on teal, #041a19, #00aeef (logo blue), #222.",
+    "file": "web/src/canvas.css",
+    "line": null,
+    "fix": "Add --on-teal, --brand-cyan and --ink-deep tokens and replace the literals."
+  },
+  {
+    "severity": "High",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "Primary-button text colour is keyed to a .dk class, not to the theme. On a light page that contains a .dk block the text becomes #08211e on #0e6a62 (2.61:1, axe serious on /app/tools/2).",
+    "file": "web/src/canvas.css",
+    "line": "274-277",
+    "fix": "Replace with color: var(--on-teal), setting --on-teal:#fff in light and #08211e in .dark (tokens.css:42)."
+  },
+  {
+    "severity": "Medium",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "The fixed \"SAMPLE CONTENT\" tag lies over page content on every signed-in screen (for example over \"On this day\" text on Home and the Run summary on Restoration).",
+    "file": "web/src/app.css",
+    "line": "92-96",
+    "fix": "Reserve space for it (padding-bottom: 40px on .app .main), or move it into the top bar next to the space chip, where a \"Family · sample\" chip already exists."
+  },
+  {
+    "severity": "Medium",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "Some elements compute to Arial (inputs and selects inside canvas boards) while the app font is DM Sans.",
+    "file": "web/src/canvas.css",
+    "line": null,
+    "fix": "Add button, input, select, textarea { font: inherit; } to the base layer."
+  },
+  {
+    "severity": "Low",
+    "screen": "all (web/src/tokens.css, app.css, canvas.css, styles.css, ui/*)",
+    "issue": "Radii: tokens define 8/12/18, but 4, 5, 6, 9, 10, 99 and 999 px are also used.",
+    "file": "grep border-radius across *.css",
+    "line": null,
+    "fix": "Use --r1/--r2/--r3, plus --r-pill: 999px for chips."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/ (web/src/pages/landing.tsx, web/src/landing.css)",
+    "issue": "The nav links are white text whose computed background is the cream page (axe 1.09:1). They only look right because the dark hero is painted behind them, so if the hero paints late or fails the links vanish.",
+    "file": "web/src/landing.css",
+    "line": "168",
+    "fix": "Give .lp nav an explicit dark background (or --ink-deep) so the colours do not depend on the hero."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/ (web/src/pages/landing.tsx, web/src/landing.css)",
+    "issue": "No <main> landmark, and 39 sections sit outside landmarks. The h4 also skips a level (heading-order).",
+    "file": "web/src/pages/landing.tsx",
+    "line": null,
+    "fix": "Wrap the sections in <main id=\"main\">, and turn the h4 in the second \"how\" card into an h3."
+  },
+  {
+    "severity": "Low",
+    "screen": "/ (web/src/pages/landing.tsx, web/src/landing.css)",
+    "issue": "The same action has two labels: \"Get started\" in the nav and \"Start free\" in the hero.",
+    "file": "web/src/pages/landing.tsx",
+    "line": null,
+    "fix": "Use one label everywhere (\"Start free\")."
+  },
+  {
+    "severity": "Low",
+    "screen": "/ (web/src/pages/landing.tsx, web/src/landing.css)",
+    "issue": "Nav CTAs are 38 px high, under the 44 px touch target.",
+    "file": "web/src/landing.css",
+    "line": null,
+    "fix": "Set min-height: 44px on touch (@media (hover:none))."
+  },
+  {
+    "severity": "Critical",
+    "screen": "/signin, /signup, /signup/organisation, /forgot (web/src/pages/authBoards.tsx, web/src/app.css)",
+    "issue": "At 768 px the form column is about 370 px wide but the board content is 400 to 480 px, so it bleeds off the left edge. Labels read \"mail\" and \"ssword\", and \"Forgot your password?\" is cut off; content clipped on the left cannot be scrolled to. Screenshot public-signin-768.png.",
+    "file": "web/src/app.css",
+    "line": "521",
+    "fix": "Switch to the one-column phone board below 1024 px: change the query at authBoards.tsx:25 to (max-width: 1023px) and add @media (max-width:1023px){.fr.as{grid-template-columns:1fr}.as-art{display:none}}."
+  },
+  {
+    "severity": "High",
+    "screen": "/signin, /signup, /signup/organisation, /forgot (web/src/pages/authBoards.tsx, web/src/app.css)",
+    "issue": "Every error is shown under **Password**, even when the problem is the email. An empty submit shows \"Please check what you entered (email).\" under Password, and the Email field is not marked invalid.",
+    "file": "web/src/pages/authBoards.tsx",
+    "line": "203-204",
+    "fix": "Return the field name from the API and put the message on that field with aria-invalid and aria-describedby. Validate empty or malformed email on the client before calling the API, with \"Enter your email address\"."
+  },
+  {
+    "severity": "High",
+    "screen": "/signin, /signup, /signup/organisation, /forgot (web/src/pages/authBoards.tsx, web/src/app.css)",
+    "issue": "The placeholders look like filled-in values: the email field shows \"sam@example.org\" and the password field shows \"••••••••••\". A person may think the form is pre-filled.",
+    "file": "web/src/pages/authBoards.tsx",
+    "line": "201-205",
+    "fix": "Pass placeholder: '' for Password and placeholder: 'you@example.com' for Email in the livePatch fields."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/signin, /signup, /signup/organisation, /forgot (web/src/pages/authBoards.tsx, web/src/app.css)",
+    "issue": "The wording changes between screens: \"The e-mail or password is not right.\" vs \"Email\" on the label.",
+    "file": "server/src/routes/auth.ts",
+    "line": "106",
+    "fix": "Use \"email\" everywhere."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/signin, /signup, /signup/organisation, /forgot (web/src/pages/authBoards.tsx, web/src/app.css)",
+    "issue": "The Show-password icon button is 18×18 px.",
+    "file": "the S2 board password field",
+    "line": null,
+    "fix": "Pad it to a 44×44 hit area."
+  },
+  {
+    "severity": "Low",
+    "screen": "/dev/mail (web/src/pages/devMail.tsx)",
+    "issue": "The empty mailbox works and has a Refresh button, but it does not say how to trigger a mail.",
+    "file": "web/src/pages/devMail.tsx",
+    "line": null,
+    "fix": "Add the line \"Sign up or press Forgot password to see a message here\"."
+  },
+  {
+    "severity": "Medium",
+    "screen": "first load (web/src/session.tsx)",
+    "issue": "While the session loads, the whole screen is three thin shimmer lines in the top-left corner (family-photos-loading-1440.png). Nothing in it matches the final layout, so the shell appears with a jump.",
+    "file": "web/src/session.tsx",
+    "line": "95-99",
+    "fix": "Render the shell skeleton instead: top bar, sidebar or rail, and an h1-height bar, using the same grid as .fr.app."
+  },
+  {
+    "severity": "Critical",
+    "screen": "shell on every page (web/src/shell.tsx, web/src/shell/RootsBar.tsx, web/src/canvas.css)",
+    "issue": "At 768 px the top bar is 1173 px wide. Credits, Add anything, the bell and the **account menu (sign out)** are off-screen, and the 236 px sidebar stays open. This happens on every family and archives screen.",
+    "file": "web/src/shell.tsx",
+    "line": "145-200,",
+    "fix": "Add a tablet step at ≤1024 px: hide RootsBar's Ctrl K, New and Help pills and the credits chip, and collapse the sidebar to the 64 px icon rail the Studio already uses. Make sure the avatar and bell always stay visible."
+  },
+  {
+    "severity": "High",
+    "screen": "shell on every page (web/src/shell.tsx, web/src/shell/RootsBar.tsx, web/src/canvas.css)",
+    "issue": "axe label-content-name-mismatch (serious, 3 to 17 nodes per page). The visible text is not part of the accessible name, which breaks voice control (\"click MW\"). Examples: avatar \"MW\" is named \"Account menu for Maeve Walsh\", the credits chip \"186 credits\" is named \"Credits: 186\", the space button is named \"Space: Walsh family…\", and the Home day bars have the same problem.",
+    "file": "web/src/shell.tsx",
+    "line": "176,197",
+    "fix": "Start each name with the visible text: \"MW, account menu for Maeve Walsh\", \"186 credits\", \"Walsh family (Sample), switch space\". For the day bars, drop the aria-label and use visually hidden text."
+  },
+  {
+    "severity": "Medium",
+    "screen": "shell on every page (web/src/shell.tsx, web/src/shell/RootsBar.tsx, web/src/canvas.css)",
+    "issue": "Search placeholder is truncated (\"Search or ask about y\").",
+    "file": "web/src/shell.tsx",
+    "line": "160-170",
+    "fix": "Shorten it to \"Search or ask\", or widen the pill to min-width: 280px."
+  },
+  {
+    "severity": "Medium",
+    "screen": "shell on every page (web/src/shell.tsx, web/src/shell/RootsBar.tsx, web/src/canvas.css)",
+    "issue": "Four \"add\" entry points sit side by side on Home: New ▾, Add anything (top bar), Add anything (hero) and Choose files, with three teal fills competing.",
+    "file": "web/src/shell.tsx",
+    "line": "182-187,",
+    "fix": "On /app/home, hide the top-bar Add anything (the hero is the primary). Make New a quiet button."
+  },
+  {
+    "severity": "Medium",
+    "screen": "shell on every page (web/src/shell.tsx, web/src/shell/RootsBar.tsx, web/src/canvas.css)",
+    "issue": "Two role=\"search\" landmarks on /app/search (axe landmark-unique).",
+    "file": "web/src/shell.tsx",
+    "line": "158,",
+    "fix": "Give them aria-label=\"Site search\" and aria-label=\"Search your archive\"."
+  },
+  {
+    "severity": "Low",
+    "screen": "shell on every page (web/src/shell.tsx, web/src/shell/RootsBar.tsx, web/src/canvas.css)",
+    "issue": "Top-bar icons on phone are under 44 px (bell 21×21, avatar 32×32).",
+    "file": "web/src/app.css",
+    "line": null,
+    "fix": "Give .icon-btn and .avatar min-width/height: 44px with the icon centred."
+  },
+  {
+    "severity": "Low",
+    "screen": "shell on every page (web/src/shell.tsx, web/src/shell/RootsBar.tsx, web/src/canvas.css)",
+    "issue": "The phone tab bar (5 items) and the desktop sidebar (12+ items) follow different orders, and Search is not in the tab bar.",
+    "file": "web/src/shell.tsx",
+    "line": "144",
+    "fix": "Choose the 5 tab items on purpose (Home, Photos, Tree, Search, More), not \"first five\"."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/home (web/src/pages/home.tsx, web/src/features/home/*)",
+    "issue": "The h1 \"Good morning, Maeve\" is pushed down to line up with the clock card, leaving about 90 px of dead space above it. Its decorative underline crosses the descender line, and the \"SAMPLE\" mono chip floats separately at the right.",
+    "file": "web/src/features/home/Home.module.css",
+    "line": null,
+    "fix": "Put the greeting at the top-left of the grid row (align-self: start) and drop the underline. Put the sample chip inline after the subtitle."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/home (web/src/pages/home.tsx, web/src/features/home/*)",
+    "issue": "The six area tiles take the same visual weight whether they hold 0 or 23 items, and three of them say \"0 files / 0 photos / 0 films\" with no next step.",
+    "file": "web/src/features/home/*",
+    "line": null,
+    "fix": "For a zero count, show \"Add the first one →\" in place of the count line."
+  },
+  {
+    "severity": "Low",
+    "screen": "/app/home (web/src/pages/home.tsx, web/src/features/home/*)",
+    "issue": "The calendar legend has 4 colours for 14 bars that are almost all empty.",
+    "file": "web/src/features/home/TimeRibbon.tsx",
+    "line": null,
+    "fix": "Show the legend only when there is data in more than one series."
+  },
+  {
+    "severity": "High",
+    "screen": "/app/library, /app/photos, /app/audio, /app/history, /app/search (web/src/ui/Collection.tsx + page files)",
+    "issue": "At 375 px the list toolbar overlaps: the search field is covered by \"Sort\" (Documents, Photos, Audio) or by the Grid/Thumbnails/Table switch (Timelines). The field is clipped to \"Searc\". Screenshots family-documents-375.png and family-timelines-375.png.",
+    "file": "web/src/ui/Collection.module.css",
+    "line": "8-21",
+    "fix": "At ≤700 px set .bar{flex-direction:column;align-items:stretch} and .tools>*{flex:1 1 100%}, and remove min-width:220px from SearchBox there."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/library, /app/photos, /app/audio, /app/history, /app/search (web/src/ui/Collection.tsx + page files)",
+    "issue": "The empty state repeats the header's primary action (\"Add documents\" twice, one above the other).",
+    "file": "web/src/pages/library.tsx",
+    "line": null,
+    "fix": "In the empty state, keep only the button inside the empty box, or make the header one quiet."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/library, /app/photos, /app/audio, /app/history, /app/search (web/src/ui/Collection.tsx + page files)",
+    "issue": "Every sample event and person carries \"(Sample)\" in its title. Lists read \"Born (Sample)\", \"Baptised (Sample)\" …",
+    "file": "seed sample data",
+    "line": null,
+    "fix": "Mark sample rows with one chip or column, not by appending text to the title."
+  },
+  {
+    "severity": "Low",
+    "screen": "/app/library, /app/photos, /app/audio, /app/history, /app/search (web/src/ui/Collection.tsx + page files)",
+    "issue": "Audio has a layout shift of 0.059 while the waveforms load.",
+    "file": "web/src/features/files/*",
+    "line": null,
+    "fix": "Reserve the waveform height (fixed 40 px box) before data arrives."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/albums/split and /app/tools/12 (web/src/features/photos/AlbumSplitter.tsx)",
+    "issue": "The hint says only \"Drag a rectangle…\". The keyboard route (the \"+ Add a rectangle\" button and arrow keys) exists, but on a 1440×900 screen it sits under the tall image.",
+    "file": "web/src/features/photos/AlbumSplitter.tsx",
+    "line": "206-208,",
+    "fix": "Put the button row above the image, and add to the hint: \"or press Add a rectangle and use the arrow keys\"."
+  },
+  {
+    "severity": "High",
+    "screen": "/app/tools/2 (Phone scan)",
+    "issue": "The primary button has 2.61:1 contrast (dark text on teal). The sample tag is 2.25:1.",
+    "file": "web/src/canvas.css",
+    "line": "274-277,",
+    "fix": "Use the --on-teal token (see foundation). For .sample, use color: var(--ink2)."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/tree, /app/tree/add, /app/people/:id (web/src/features/people/*, web/src/features/person/*)",
+    "issue": "The person breadcrumb says \"People\", while the menu item and page are called \"Family tree\".",
+    "file": "web/src/features/person/*",
+    "line": null,
+    "fix": "Use \"Family tree / Anne Walsh\"."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/tree, /app/tree/add, /app/people/:id (web/src/features/people/*, web/src/features/person/*)",
+    "issue": "Four stat tiles all show \"0\" (Papers, Photos, Recordings, Films) and take a full row above the tabs.",
+    "file": "web/src/features/person/*",
+    "line": null,
+    "fix": "Hide tiles that are zero, or collapse them into one line: \"No papers, photos or recordings yet — Add\"."
+  },
+  {
+    "severity": "Low",
+    "screen": "/app/tree, /app/tree/add, /app/people/:id (web/src/features/people/*, web/src/features/person/*)",
+    "issue": "Person cards are a div with a stretched, empty <button aria-label=\"Open Anne Walsh\">, so middle-click or \"open in new tab\" does not work.",
+    "file": "web/src/features/people/*",
+    "line": null,
+    "fix": "Use <Link to=\"/app/people/:id\"> as the stretched element."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/settings (web/src/features/settings/SettingsPage.tsx, Security.tsx)",
+    "issue": "The tab (Privacy / Sign-in and security / My data) is local state, so the browser back button and shared links cannot reach \"Sign-in and security\".",
+    "file": "web/src/features/settings/SettingsPage.tsx",
+    "line": "30",
+    "fix": "Keep the tab in the URL (/app/settings/security), as person tabs already do (/app/people/:id/:tab)."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/app/settings (web/src/features/settings/SettingsPage.tsx, Security.tsx)",
+    "issue": "Two filled teal buttons are stacked (Change password, which is disabled, and Turn on two-step sign-in). The disabled one looks almost like an enabled one in dark mode.",
+    "file": "web/src/features/settings/Security.tsx",
+    "line": null,
+    "fix": "Make \"Change password\" the form's only primary button. Make two-step a secondary button. Show disabled as an outline with --mut text."
+  },
+  {
+    "severity": "Low",
+    "screen": "/app/settings (web/src/features/settings/SettingsPage.tsx, Security.tsx)",
+    "issue": "The password fields have no show/hide toggle and no strength or rules hint before submit.",
+    "file": "web/src/features/settings/Security.tsx",
+    "line": null,
+    "fix": "Reuse the sign-in password field (eye toggle) and show the rule under \"A new password\"."
+  },
+  {
+    "severity": "High",
+    "screen": "Studio shell (web/src/features/studio/shell/StudioShell.tsx, web/src/features/studio/context.tsx)",
+    "issue": "The theme changes inside one product. Restoration, the editors, Measurements and Media force the dark shell (useDarkShell) while every other Studio page follows the device (light). Moving from Reading to Restoration flips the whole frame.",
+    "file": "web/src/features/studio/context.tsx",
+    "line": "47-52",
+    "fix": "Keep the frame on the user's theme and darken only the image stage (.stage{background:var(--ink-deep)})."
+  },
+  {
+    "severity": "High",
+    "screen": "Studio shell (web/src/features/studio/shell/StudioShell.tsx, web/src/features/studio/context.tsx)",
+    "issue": "The breadcrumb is plain text and skips a level: \"Harbour Lane Archive / Postcard, front.jpg\". There is no way back to the project from Reading, Restoration or Album, and nothing in it can be clicked.",
+    "file": "web/src/features/studio/shell/StudioShell.tsx",
+    "line": "137-140",
+    "fix": "Make crumbs a list of {label,to} and render links: Workspace › Projects › Family photographs › Postcard, front.jpg."
+  },
+  {
+    "severity": "Medium",
+    "screen": "Studio shell (web/src/features/studio/shell/StudioShell.tsx, web/src/features/studio/context.tsx)",
+    "issue": "The rail is icon-only with no visible labels. A tooltip on hover is the only clue, and icons such as \"layers\" (Batches?) and \"flag\" (Review) are not obvious.",
+    "file": "web/src/features/studio/shell/StudioShell.tsx",
+    "line": null,
+    "fix": "Show labels under the icons (64 px rail, 11 px label), or let the rail expand on hover or focus."
+  },
+  {
+    "severity": "Medium",
+    "screen": "Studio shell (web/src/features/studio/shell/StudioShell.tsx, web/src/features/studio/context.tsx)",
+    "issue": "Phone bottom bar has 9+ icon-only items, and the last one is cut at the right edge (enterprise-projects-375.png).",
+    "file": "web/src/features/studio/shell/StudioShell.tsx",
+    "line": null,
+    "fix": "Keep 5 items and put the rest under \"More\". Add labels like the family tab bar."
+  },
+  {
+    "severity": "Low",
+    "screen": "Studio shell (web/src/features/studio/shell/StudioShell.tsx, web/src/features/studio/context.tsx)",
+    "issue": "The Projects stat-tile sparkline and dots sit outside the card's left padding at 375 px.",
+    "file": "web/src/features/studio/kit/StatTiles.tsx",
+    "line": null,
+    "fix": "Clip the mini-chart to the card (overflow:hidden) and right-align it."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects (projects/ProjectsPage.tsx, ProjectTable.tsx, NewProject.tsx)",
+    "issue": "In the New project inline form, the checkbox sits about 100 px left of its label, under the field label column, and reads as an empty box (enterprise-new-project-dialog-1440.png).",
+    "file": "web/src/features/studio/projects/NewProject.tsx",
+    "line": "61-62",
+    "fix": "Put the checkbox and text in one label row under the input, aligned with the input's left edge."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects (projects/ProjectsPage.tsx, ProjectTable.tsx, NewProject.tsx)",
+    "issue": "\"Create project\" is disabled with no hint until a name is typed.",
+    "file": "web/src/features/studio/projects/NewProject.tsx",
+    "line": "53",
+    "fix": "Keep it enabled and validate on submit with \"Give the project a name\"."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects (projects/ProjectsPage.tsx, ProjectTable.tsx, NewProject.tsx)",
+    "issue": "Grid/Thumbnails/Table switch appears above lists of 0 to 6 items, here and on Exports, Intake and People.",
+    "file": "web/src/ui/Collection.tsx",
+    "line": null,
+    "fix": "Hide the view switch when items < 2 or when the list is empty."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/projects (projects/ProjectsPage.tsx, ProjectTable.tsx, NewProject.tsx)",
+    "issue": "The subtitle mixes status into the sentence: \"Updated just now (checks again every 15 seconds)\".",
+    "file": "web/src/features/studio/projects/ProjectsPage.tsx",
+    "line": null,
+    "fix": "Move freshness into a small muted chip at the right of the header."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects/:id + Settings, Tags, Exports tabs (projects/ProjectPage.tsx, SettingsPanel.tsx, TagsPanel.tsx, exports/ExportsPanel.tsx)",
+    "issue": "The tabs \"Settings\" and \"Configuration\" mean the same thing to a user, and the Configuration panel's chip even says \"Settings for this project\".",
+    "file": "web/src/features/studio/projects/ProjectPage.tsx",
+    "line": "102-121",
+    "fix": "Rename Configuration to \"Compare versions\", or merge it into Settings."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects/:id + Settings, Tags, Exports tabs (projects/ProjectPage.tsx, SettingsPanel.tsx, TagsPanel.tsx, exports/ExportsPanel.tsx)",
+    "issue": "The Settings form is long and its only Save is at the bottom, disabled until changed. Switching tabs or leaving loses edits without a warning (no beforeunload anywhere in web/src).",
+    "file": "web/src/features/studio/projects/SettingsPanel.tsx",
+    "line": "81",
+    "fix": "Put a sticky save bar (\"Unsaved changes · Save settings / Discard\") at the bottom of the panel, and guard tab and route changes when changed."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects/:id + Settings, Tags, Exports tabs (projects/ProjectPage.tsx, SettingsPanel.tsx, TagsPanel.tsx, exports/ExportsPanel.tsx)",
+    "issue": "23 language checkboxes run in one wrapping line, which is hard to scan.",
+    "file": "web/src/features/studio/projects/SettingsForm.tsx",
+    "line": null,
+    "fix": "Use a 4-column grid with Indian languages and European languages as two labelled groups."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects/:id + Settings, Tags, Exports tabs (projects/ProjectPage.tsx, SettingsPanel.tsx, TagsPanel.tsx, exports/ExportsPanel.tsx)",
+    "issue": "Every export option in the Exports dialog carries a green \"Working\" chip, which is internal maturity language.",
+    "file": "web/src/features/studio/exports/ExportsPanel.tsx",
+    "line": "164-182",
+    "fix": "Remove the chip when the export works, and show a chip only for \"Not available yet\"."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/projects/:id + Settings, Tags, Exports tabs (projects/ProjectPage.tsx, SettingsPanel.tsx, TagsPanel.tsx, exports/ExportsPanel.tsx)",
+    "issue": "On a phone the Exports dialog scrolls with the Export button below the fold.",
+    "file": "web/src/ui/Dialog.module.css",
+    "line": null,
+    "fix": "Make the footer position: sticky; bottom: 0 inside the dialog body."
+  },
+  {
+    "severity": "High",
+    "screen": "/studio/projects/:id + Settings, Tags, Exports tabs (projects/ProjectPage.tsx, SettingsPanel.tsx, TagsPanel.tsx, exports/ExportsPanel.tsx)",
+    "issue": "Closing the dialog with Escape (or ×) does not return focus to \"New export\"; focus falls to the top of the page. This happens with every ui/Dialog.",
+    "file": "web/src/ui/Dialog.tsx",
+    "line": "19-24",
+    "fix": "Store document.activeElement before showModal() and call .focus() on it in onClose."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/projects/:id + Settings, Tags, Exports tabs (projects/ProjectPage.tsx, SettingsPanel.tsx, TagsPanel.tsx, exports/ExportsPanel.tsx)",
+    "issue": "Opening the dialog puts first focus on × (Close), not on the first choice.",
+    "file": "web/src/ui/Dialog.tsx",
+    "line": "38",
+    "fix": "Add autoFocus to the first field, or focus the first radio after showModal()."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/intake (intake/IntakePage.tsx)",
+    "issue": "The \"No.\" column shows internal feature numbers (4, 5, 9, 10, 11, 12).",
+    "file": "web/src/features/studio/intake/IntakePage.tsx",
+    "line": "46",
+    "fix": "Delete the column."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/intake (intake/IntakePage.tsx)",
+    "issue": "Both an \"Open\" link and a chevron open the same row, and the state chip wraps onto two lines (\"Needs the reading / engine\").",
+    "file": "web/src/features/studio/intake/IntakePage.tsx",
+    "line": null,
+    "fix": "Keep the row link and chevron and drop the \"Open\" column. Give chips white-space:nowrap and shorten the text to \"Needs engine\"."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/intake (intake/IntakePage.tsx)",
+    "issue": "Four stat tiles of 0, 0, 0 and 1 take the first screen.",
+    "file": "web/src/features/studio/intake/IntakePage.tsx",
+    "line": null,
+    "fix": "Show tiles only when any is non-zero. Otherwise, use one line."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/batches/:id and /studio/batches/:id/files (batches/BatchPage.tsx, files/BatchFilesPage.tsx) — code only, no batch in sample",
+    "issue": "Batches cannot be reached from any list: the only link is the intake row's latest batch. The sample has none, so the page cannot be found.",
+    "file": "web/src/features/studio/intake/IntakePage.tsx",
+    "line": "67",
+    "fix": "Add a \"Batches\" list on the project Overview, and add a sample batch to the seed so the page can be reviewed."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/batches/:id and /studio/batches/:id/files (batches/BatchPage.tsx, files/BatchFilesPage.tsx) — code only, no batch in sample",
+    "issue": "The page states that \"Restore, Tags, Faces and Export are shown as not available\". That is fine, but the step strip is 7 columns and will not fit a phone.",
+    "file": "web/src/features/studio/batches/BatchPage.tsx",
+    "line": "32,149",
+    "fix": "Make the strip horizontally scroll inside its container at ≤700 px."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/review (review/ReviewPage.tsx)",
+    "issue": "\"Assign selected\" is a filled primary button shown while the queue is empty and nothing can be selected (it appears disabled, at reduced opacity).",
+    "file": "web/src/features/studio/review/ReviewPage.tsx",
+    "line": null,
+    "fix": "Hide bulk actions until at least one row is selected."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/review (review/ReviewPage.tsx)",
+    "issue": "The empty state says \"Every page and result has been checked\", which is true but leads nowhere.",
+    "file": "web/src/features/studio/review/ReviewPage.tsx",
+    "line": null,
+    "fix": "Add the action \"Go to Projects\"."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/files/:id/read (reading/ReadingPage.tsx)",
+    "issue": "\"Mark checked\" is a disabled primary button with no reason shown.",
+    "file": "web/src/features/studio/reading/ReadingPage.tsx",
+    "line": null,
+    "fix": "Add a muted line under it: \"Type or save text first\"."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/files/:id/read (reading/ReadingPage.tsx)",
+    "issue": "The Text card shows an \"Empty\" chip next to an empty textarea, which says the same thing twice.",
+    "file": "web/src/features/studio/reading/ReadingPage.tsx",
+    "line": null,
+    "fix": "Drop the chip when the textarea is visible."
+  },
+  {
+    "severity": "High",
+    "screen": "/studio/files/:id/restoration — S5-30 (measure/ScorePage.tsx)",
+    "issue": "The \"Run summary (sample)\" shows invented numbers (0.61 → 0.86, 4 tools ran, Rounds used 2 of 5) next to real browser measurements. The amber \"Tool numbers are samples\" chip sits far away at the top right.",
+    "file": "web/src/features/studio/measure/ScorePage.tsx",
+    "line": "147,",
+    "fix": "Do not show sample numbers. Replace the card with \"Not connected — the restoring engine reports these numbers\" until real ones exist."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/files/:id/restoration — S5-30 (measure/ScorePage.tsx)",
+    "issue": "The \"Enhanced (sample preview)\" label sits over the photo's own frame number, and the prose (\"try, score, keep the best\") is set in DM Mono.",
+    "file": "web/src/features/studio/measure/ScorePage.tsx",
+    "line": null,
+    "fix": "Put the labels outside the image (a caption row) and use the sans font for prose."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/files/:id/restoration — S5-30 (measure/ScorePage.tsx)",
+    "issue": "Forced dark frame (see shell).",
+    "file": "web/src/features/studio/measure/ScorePage.tsx",
+    "line": "33",
+    "fix": "Remove useDarkShell()."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/files/:id/album (files/AlbumPage.tsx)",
+    "issue": "The same keyboard and fold issue as the family album splitter, because they share one component.",
+    "file": "web/src/features/photos/AlbumSplitter.tsx",
+    "line": "206-208",
+    "fix": "See the family album splitter row above."
+  },
+  {
+    "severity": "High",
+    "screen": "/studio/workflows (workflows/WorkflowsPage.tsx)",
+    "issue": "\"Who approves\" is one flat table of dozens of rows that repeats each kind of work four times, with 128 targets under 44 px on a phone. The selects carry long nested labels (\"The usual approver (Admin, and the person pictured if alive (consent))\"), and on a phone the table is clipped mid-select.",
+    "file": "web/src/features/studio/workflows/WorkflowsPage.tsx",
+    "line": "69-90",
+    "fix": "Group by kind of work: one card per kind, with four labelled selects inside (Run / Correct / Accept / Export). Shorten the option text to \"Admin + the person (if alive)\"."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/people (people/PeoplePage.tsx)",
+    "issue": "The column header \"Do\" is unclear, and the row action \"Delete face data\" is a teal link-style button, the same colour as safe actions (it does ask before deleting).",
+    "file": "web/src/features/studio/people/PeoplePage.tsx",
+    "line": "73",
+    "fix": "Rename the column \"Actions\". Style Delete with --red text and keep the inline confirm."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/people (people/PeoplePage.tsx)",
+    "issue": "Five header links in a row (\"Family tree and at a glance · Add people from records · Research projects · Find duplicate profiles · Face settings\") compete with the page title.",
+    "file": "web/src/features/studio/people/PeoplePage.tsx",
+    "line": null,
+    "fix": "Keep one primary action (\"Add people from records\") and move the rest into a \"More\" menu."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/people (people/PeoplePage.tsx)",
+    "issue": "CLS 0.095, the highest in the app: the faces banner appears after the table has rendered.",
+    "file": "web/src/features/studio/people/PeoplePage.tsx",
+    "line": null,
+    "fix": "Reserve the banner's height while its data loads."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/projects/does-not-exist, /studio/files/nope/read",
+    "issue": "Good plain error pages. The h1 of the bad file id says \"This page could not load.\", although the file does not exist.",
+    "file": "web/src/features/studio/reading/ReadingPage.tsx",
+    "line": null,
+    "fix": "Use \"This file is not here.\" and add a link back to Projects, as the project page already does."
+  },
+  {
+    "severity": "Low",
+    "screen": "Checker (priya.nair) /studio/review, /studio/projects",
+    "issue": "Same as the Admin views. The role correctly hides New project.",
+    "file": "—",
+    "line": null,
+    "fix": "—"
+  },
+  {
+    "severity": "High",
+    "screen": "archives shell (web/src/shell.tsx)",
+    "issue": "One audience gets two different frames under /studio/*. Collections and Reading room use the family sidebar shell, while Projects uses the Studio rail shell, so the logo, search and menu all move when you switch.",
+    "file": "web/src/app.tsx",
+    "line": "128-129",
+    "fix": "Render /studio/collections and /studio/reading-room inside StudioShell, or move them to /app/collections."
+  },
+  {
+    "severity": "Medium",
+    "screen": "archives shell (web/src/shell.tsx)",
+    "issue": "Collections and Reading room both use the generic sparkle icon, because they are missing from ICON_FOR; sparkle also means AI and Memory Fun.",
+    "file": "web/src/shell.tsx",
+    "line": "24-46,",
+    "fix": "Add 'nav.collections': 'layers' and 'nav.readingroom': 'book-open' (or similar lucide icons) to ICON_FOR."
+  },
+  {
+    "severity": "Medium",
+    "screen": "archives shell (web/src/shell.tsx)",
+    "issue": "On phones the archives top bar has no search icon; the family shell has one.",
+    "file": "web/src/shell.tsx",
+    "line": "158",
+    "fix": "Show the search icon button at ≤700 px for archives as well."
+  },
+  {
+    "severity": "Medium",
+    "screen": "/studio/reading-room (web/src/features/archives/ReadingRoomPage.tsx)",
+    "issue": "With 0 records and no search typed, the empty state says \"Nothing matches. Try fewer words.\"",
+    "file": "web/src/features/archives/ReadingRoomPage.tsx",
+    "line": "99",
+    "fix": "When the search is empty, say \"No records are open yet. A record opens here once it is checked and old enough to be public.\" and add a link to Collections."
+  },
+  {
+    "severity": "Low",
+    "screen": "/studio/collections (web/src/features/archives/CollectionsPage.tsx)",
+    "issue": "Grid cards are 70 % placeholder icon for collections with 0 items.",
+    "file": "web/src/features/archives/CollectionsPage.tsx",
+    "line": null,
+    "fix": "For empty collections, use a compact card (no 200 px image well)."
+  }
+]
