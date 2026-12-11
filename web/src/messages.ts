@@ -130,6 +130,7 @@ const en = {
   'nav.timelines': 'Timelines',
   'nav.team': 'Volunteers and clients',
   'nav.tools': 'More tools',
+  'nav.toolbox': 'Tools',
   'nav.tree': 'Family tree',
   'nav.videos': 'Videos',
   'nav.yours': 'Yours',

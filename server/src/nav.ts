@@ -74,12 +74,15 @@ function individualMenu(app: App, a: Actor, perArea: Map<string, number>): NavIt
       group,
     }));
   const catalogue: NavItem = { key: 'nav.catalogue', to: '/app/features', group: 'yours' };
+  // every tool the role may open, grouped, each one click away (the same tools a file's Tools button lists)
+  const tools: NavItem[] = [...perArea.values()].some((c) => c > 0) ? [{ key: 'nav.toolbox', to: '/app/tools', group: 'main' }] : [];
   const plan: NavItem[] = ok(platformLevel(app, a, 'billing.manage').level) ? [{ key: 'nav.plan', to: '/app/plan', group: 'admin' }] : [];
   if (a.baseRole === 'Admin')
     return [
       home,
       ...all,
       ...roots('main'),
+      ...tools,
       ...search('nav.search'),
       ...share('nav.share'),
       ...roots('yours'),
@@ -89,7 +92,7 @@ function individualMenu(app: App, a: Actor, perArea: Map<string, number>): NavIt
       ...plan,
     ];
   if (a.baseRole === 'Operator')
-    return [home, ...all, ...roots('main'), ...search('nav.search'), ...share('nav.shareView'), ...roots('yours'), catalogue];
+    return [home, ...all, ...roots('main'), ...tools, ...search('nav.search'), ...share('nav.shareView'), ...roots('yours'), catalogue];
   if (a.baseRole === 'Checker') {
     const out: NavItem[] = [];
     if (ok(featureLevel(app, a, 153).level)) out.push({ key: 'nav.check', to: '/app/tools/153', group: 'main' });
@@ -97,7 +100,7 @@ function individualMenu(app: App, a: Actor, perArea: Map<string, number>): NavIt
     if (ok(featureLevel(app, a, 144).level)) out.push({ key: 'nav.history', to: '/app/tools/144', group: 'main' });
     return out;
   }
-  return [home, ...['tree', 'photos'].flatMap(area), ...search('nav.search')];
+  return [home, ...['tree', 'photos'].flatMap(area), ...tools, ...search('nav.search')];
 }
 
 /** The menu lists only what the role can open (S10-16). A link is shown only if the same request would be allowed. */

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from '../../../router.tsx';
+import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import type { Resource } from '../hooks.ts';
 import styles from './kit.module.css';
@@ -17,14 +18,15 @@ export function Status<T>({
   /** The heading when the thing asked for does not exist (for example "This file is not here."). */
   missing?: string;
 }): ReactNode {
+  const family = useMe().accountType === 'individual';
   if (q.status === 'ready') return <>{children(q.data)}</>;
   if (q.status === 'error' && q.error.status === 404)
     return (
       <div className={styles.problem} role="alert">
         <h1 tabIndex={-1}>{missing}</h1>
         <p>{q.error.message}</p>
-        <Link className={styles.link} to="/studio/projects">
-          Back to the projects
+        <Link className={styles.link} to={family ? '/app/home' : '/studio/projects'}>
+          {family ? 'Back to Home' : 'Back to the projects'}
         </Link>
       </div>
     );

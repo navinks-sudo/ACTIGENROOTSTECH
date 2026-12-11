@@ -33,6 +33,7 @@ const ICON_FOR: Record<string, string> = {
   'nav.tree': 'tree',
   'nav.timelines': 'clock',
   'nav.tools': 'grid',
+  'nav.toolbox': 'wand',
   'nav.search': 'search',
   'nav.searchShort': 'search',
   'nav.share': 'share',

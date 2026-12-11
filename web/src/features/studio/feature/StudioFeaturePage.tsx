@@ -6,11 +6,14 @@ import { PipelineSteps } from '../../../motion/PipelineSteps.tsx';
 import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip, type ChipTone } from '../../../ui/Chip.tsx';
-import { Link } from '../../../router.tsx';
+import { Link, useRoute } from '../../../router.tsx';
+import { FAMILY_NAMES, familyWords, isRoleKey } from '../../tools/model.ts';
 import { useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
+import { ScanCoach } from '../../tools/ScanCoach.tsx';
 import { ToolFlow } from './ToolFlow.tsx';
 import { RequestAccessCard } from '../../../access.tsx';
+import { Fold } from '../kit/Fold.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -36,7 +39,8 @@ const LEVEL_WORDS: Record<Level, { line: string; tone: Tone }> = {
   Hidden: { line: 'This is not part of this role.', tone: 'bad' },
 };
 const ROLE_NAME: Record<string, string> = { Support: 'Platform support', Guest: 'Venue guest' };
-const roleName = (r: string): string => ROLE_NAME[r] ?? r;
+/** What a role is called: a family says Owner and Member where the Studio says Admin and Operator. */
+const nameFor = (family: boolean, r: string): string => (family && isRoleKey(r) ? FAMILY_NAMES[r] : (ROLE_NAME[r] ?? r));
 /** The four roles a workspace gives to its own people; the role pages of the design use these. */
 const PEOPLE = ['Admin', 'Operator', 'Checker', 'Viewer'];
 /** A role view page names its role in the address; this is that role's name in the Studio. */
@@ -51,7 +55,8 @@ const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Someth
 const loadSample = async (series: Series, n: number): Promise<FeatureSample | null> =>
   series === 'S12' ? ((await import('./samples12.ts')).S12[n] ?? null) : ((await import('./samples13.ts')).S13[n] ?? null);
 
-/** A "-studio" feature page (board series S12), or the same page seen as one role (series S13). Real data and real actions; the sample parts say they are samples. */
+/** A "-studio" feature page (board series S12), or the same page seen as one role (series S13). Real data and real actions; the sample parts say they are samples.
+ * A family account opens the same page at /app/tools/<n>, in its own app and its own words, with a link back to where it came from. */
 export function StudioFeaturePage({ params, series }: { params: StudioParams; series: Series }): ReactNode {
   const n = Number(params.n);
   const detail = useResource(() => call(features.detail, {}, { n }), `fd-${n}`);
@@ -75,6 +80,11 @@ export function StudioFeaturePage({ params, series }: { params: StudioParams; se
 
 function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSample | null; series: Series; role: string }): ReactNode {
   const me = useMe();
+  const { query } = useRoute();
+  const family = me.accountType === 'individual';
+  const roleName = (r: string): string => nameFor(family, r);
+  const words = (text: string): string => (family ? familyWords(text) : text);
+  const from = query.get('file');
   const n = d.feature.no;
   const title = sample?.title || d.feature.title;
   useCrumb(title);
@@ -87,19 +97,33 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
   const setCtx = useValues(sample, n);
   const locked = level === 'View only' || level === 'Hidden';
   const act = (): void => document.getElementById('tool-step-2')?.scrollIntoView({ behavior: 'smooth' });
-  const itemCtx: BlockCtx = { values: setCtx.values, set: setCtx.set, locked, act };
+  const itemCtx: BlockCtx = { values: setCtx.values, set: setCtx.set, locked, act, words };
   const settingsCtx: BlockCtx = { ...itemCtx, locked: level !== 'Full' || d.can.admin !== 'allow' };
   const status = STATUS[d.feature.status];
-  const roleLink = series === 'S12' ? ROLE_VIEWS[n] : undefined;
+  const roleLink = series === 'S12' && !family ? ROLE_VIEWS[n] : undefined;
   return (
     <div className={styles.page}>
-      <PageHeader title={title} sub={d.feature.subtitle || sample?.sub} actions={<Chip tone={status.tone}>{status.word}</Chip>} />
+      <PageHeader
+        title={title}
+        sub={d.feature.subtitle || sample?.sub}
+        crumbs={
+          family ? (
+            <Link className={styles.link} to={from ? `/app/files/${from}` : '/app/tools'}>
+              ← {from ? 'Back to the file' : 'All tools'}
+            </Link>
+          ) : undefined
+        }
+        actions={<Chip tone={status.tone}>{status.word}</Chip>}
+      />
 
       <ToolFlow
         d={d}
         values={setCtx.named}
         settings={
-          sample?.settings.length ? (
+          // a family's phone scan coach is the tool itself: the camera, checked as you hold it
+          family && n === 2 ? (
+            <ScanCoach />
+          ) : sample?.settings.length ? (
             <SettingsPanel d={d} sample={sample} ctx={settingsCtx} values={setCtx.values} reload={setCtx.reload} />
           ) : null
         }
@@ -182,11 +206,16 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
         </div>
       ) : null}
 
-      <details className={styles.who} open={series === 'S13' || undefined}>
-        <summary>
-          Who can use this
-          <span className={styles.mut}>{series === 'S13' ? `Showing the ${roleName(viewing)} view` : 'What each role may do here'}</span>
-        </summary>
+      <Fold
+        className={styles.who}
+        open={series === 'S13'}
+        summary={
+          <>
+            Who can use this
+            <span className={styles.mut}>{series === 'S13' ? `Showing the ${roleName(viewing)} view` : 'What each role may do here'}</span>
+          </>
+        }
+      >
         <div className={styles.viewing}>
           <span className={styles.viewLabel} id={`viewing-${n}`}>
             Viewing as
@@ -194,7 +223,7 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
           <div className={styles.roles} role="group" aria-labelledby={`viewing-${n}`}>
             {PEOPLE.map((r) => (
               <Chip key={r} tone="teal" selected={viewing === r} onClick={series === 'S12' ? () => setPicked(r) : undefined}>
-                {r}
+                {roleName(r)}
               </Chip>
             ))}
           </div>
@@ -205,7 +234,7 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
           ) : null}
         </div>
         <p className={styles.banner} role="note" data-tone={LEVEL_WORDS[level].tone}>
-          <b>{LEVEL_WORDS[level].line}</b> {cell?.detail ?? ''}
+          <b>{LEVEL_WORDS[level].line}</b> {words(cell?.detail ?? '')}
         </p>
         <ul className={styles.cells}>
           {d.cells
@@ -214,7 +243,7 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
               <li key={c.role} data-on={c.role === viewing || undefined}>
                 <span className={styles.cellRole}>{roleName(c.role)}</span>
                 <Chip tone={LEVEL_TONE[c.level]}>{c.level}</Chip>
-                <span className={styles.mut}>{c.detail}</span>
+                <span className={styles.mut}>{words(c.detail)}</span>
               </li>
             ))}
         </ul>
@@ -240,7 +269,7 @@ function Body({ d, sample, series, role }: { d: FeatureDetail; sample: FeatureSa
             </Link>
           </p>
         ) : null}
-      </details>
+      </Fold>
     </div>
   );
 }
@@ -298,6 +327,7 @@ function SettingsPanel({
   const [state, setState] = useState<'idle' | 'loading' | 'success'>('idle');
   const [problem, setProblem] = useState('');
   const mayEdit = d.can.admin === 'allow';
+  const family = useMe().accountType === 'individual';
   const save = async (): Promise<void> => {
     setState('loading');
     setProblem('');
@@ -318,7 +348,14 @@ function SettingsPanel({
     }
   };
   return (
-    <Panel title="2. Settings" aside={<Chip tone="neutral">{mayEdit ? 'You set the defaults' : 'Only an Admin sets the defaults'}</Chip>}>
+    <Panel
+      title="2. Settings"
+      aside={
+        <Chip tone="neutral">
+          {mayEdit ? 'You set the defaults' : family ? 'Only the Owner sets the defaults' : 'Only an Admin sets the defaults'}
+        </Chip>
+      }
+    >
       <div className={styles.stack}>
         <BlockView blocks={sample.settings} path="s" ctx={ctx} />
       </div>

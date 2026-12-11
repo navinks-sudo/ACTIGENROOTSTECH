@@ -113,6 +113,20 @@
   color: var(--mut);
   font-size: 13.5px;
 }
+/* the tools a role may not open: folded, each one can be asked for */
+.ask summary {
+  color: var(--mut);
+  font-size: 14px;
+  cursor: pointer;
+}
+.ask ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
 .toolChips {
   display: flex;
   flex-wrap: wrap;

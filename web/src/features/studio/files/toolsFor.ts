@@ -23,3 +23,8 @@ export function toolsFor(f: Pick<FileOut, 'id' | 'kind'>): Tool[] {
 /** The page that shows one file and what has been found about it. */
 export const fileHome = (f: Pick<FileOut, 'id' | 'kind'>): string =>
   f.kind === 'tape' ? `/studio/audio/${f.id}` : f.kind === 'film' ? `/studio/video/${f.id}` : `/studio/files/${f.id}/read`;
+
+/** A family account opens tools and files in its own app; an organisation or an archive in the Studio. */
+export const familyHome = (f: Pick<FileOut, 'id'>): string => `/app/files/${f.id}`;
+export const toolHref = (family: boolean, n: number, fileId?: string): string =>
+  `${family ? '/app/tools' : '/studio/tools'}/${n}${fileId ? `?file=${fileId}` : ''}`;

@@ -18,14 +18,6 @@ const icon = (f: FeatureCard): IconName => AREA_ICON[f.area] ?? 'grid';
 
 const COLUMNS: readonly Column<FeatureCard>[] = [
   {
-    id: 'no',
-    header: 'No.',
-    cell: (f) => <span className={styles.no}>{f.no}</span>,
-    sortValue: (f) => f.no,
-    align: 'end',
-    phoneHidden: true,
-  },
-  {
     id: 'name',
     header: 'Tool',
     cell: (f) => (
