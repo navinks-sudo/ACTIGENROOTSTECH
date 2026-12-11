@@ -10,10 +10,18 @@ export interface EngineItem {
   page: number;
   body: Record<string, unknown>;
 }
+/** Numbered passages from the person's own files. A written answer may use only these and cites them as [n]. */
+export interface AnswerSource {
+  n: number;
+  title: string;
+  text: string;
+}
 export interface Engine {
   readonly name: string;
   readonly connected: boolean;
   run(req: EngineRequest): Promise<EngineItem[]>;
+  /** Writes an answer from the given passages only, piece by piece. Left out by an engine that cannot write answers. */
+  answer?(question: string, sources: readonly AnswerSource[], signal: AbortSignal): AsyncIterable<string>;
 }
 export const notConnected: Engine = {
   name: 'none',

@@ -30,7 +30,7 @@ const PeoplePage = lazy(() => import('./features/people/PeoplePage.tsx').then((m
 const FamilyAddPage = lazy(() => import('./features/family/AddPage.tsx').then((m) => ({ default: m.AddPage })));
 const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx').then((m) => ({ default: m.TimelinesPage })));
 const SearchPage = lazy(() => import('./features/search/SearchPage.tsx').then((m) => ({ default: m.SearchPage })));
-const AskPage = lazy(() => import('./features/search/AskPage.tsx').then((m) => ({ default: m.AskPage })));
+const AskPage = lazy(() => import('./features/ask/AskPage.tsx').then((m) => ({ default: m.AskPage })));
 const SharingPage = lazy(() => import('./features/sharing/SharingPage.tsx').then((m) => ({ default: m.SharingPage })));
 const FeaturesPage = lazy(() => import('./features/plan/FeaturesPage.tsx').then((m) => ({ default: m.FeaturesPage })));
 const PlanPage = lazy(() => import('./features/plan/PlanPage.tsx').then((m) => ({ default: m.PlanPage })));

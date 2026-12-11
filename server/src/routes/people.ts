@@ -198,6 +198,63 @@ export function makesLoop(app: App, fromId: string, toId: string): boolean {
   return false;
 }
 
+/** What the words match in one space, as this person may see it: people (living ones masked away), files and typed pages they may open, and events. Also the grounding of Ask. */
+export function searchSpace(app: App, actor: Actor, spaceId: string, q: string): z.infer<typeof people.search.out> {
+  const like = `%${esc(q)}%`;
+  const ps = app.db.all<PRow & { why: string }>(
+    `SELECT p.id,p.name,p.born,p.died,p.deceased,p.minor,p.opened,p.face_permission,p.notes,p.sample,p.created, CASE WHEN p.name LIKE ? ESCAPE '\\' THEN 'name' ELSE 'another spelling' END AS why FROM people p WHERE p.space_id=? AND p.merged_into IS NULL AND (p.name LIKE ? ESCAPE '\\' OR EXISTS(SELECT 1 FROM spellings s WHERE s.person_id=p.id AND s.variant LIKE ? ESCAPE '\\')) ORDER BY p.name LIMIT 25`,
+    like,
+    spaceId,
+    like,
+    like,
+  );
+  const peopleOut = ps
+    .map((p) => ({ o: outPerson(app, actor, p), why: p.why }))
+    .filter((x) => !x.o.masked)
+    .map((x) => ({ id: x.o.id, name: x.o.name, born: x.o.born, why: x.why }));
+  const fs = app.db
+    .all<FileRow>(
+      `SELECT * FROM files WHERE space_id=? AND status='active' AND (name LIKE ? ESCAPE '\\' OR note LIKE ? ESCAPE '\\') ORDER BY created DESC LIMIT 50`,
+      spaceId,
+      like,
+      like,
+    )
+    .filter((f) => fileVisible(app, actor, f))
+    .slice(0, 25);
+  const pg = app.db
+    .all<{ file_id: string; page: number; text: string; name: string; living: string; collection_id: string | null }>(
+      `SELECT t.file_id,t.page,t.text,f.name,f.living,f.collection_id FROM transcripts t JOIN files f ON f.id=t.file_id WHERE t.space_id=? AND f.status='active' AND t.text LIKE ? ESCAPE '\\' LIMIT 50`,
+      spaceId,
+      like,
+    )
+    .filter((x) => fileVisible(app, actor, x))
+    .slice(0, 25);
+  const ev = app.db.all<EvRow>(
+    `SELECT id,person_id,year,title,place,file_id FROM events WHERE space_id=? AND (title LIKE ? ESCAPE '\\' OR place LIKE ? ESCAPE '\\') ORDER BY year LIMIT 50`,
+    spaceId,
+    like,
+    like,
+  );
+  const evs = ev
+    .flatMap((e) => {
+      const p = find(app, spaceId, e.person_id);
+      const o = p ? outPerson(app, actor, p) : null;
+      return o && !o.masked ? [{ id: e.id, personId: e.person_id, personName: o.name, year: e.year, title: e.title }] : [];
+    })
+    .slice(0, 25);
+  const snippet = (t: string): string => {
+    const at = Math.max(0, t.toLowerCase().indexOf(q.toLowerCase()) - 40);
+    return t.slice(at, at + 140).replace(/\s+/g, ' ');
+  };
+  return {
+    people: peopleOut,
+    files: fs.map((f) => ({ id: f.id, name: f.name, kind: f.kind })),
+    pages: pg.map((x) => ({ fileId: x.file_id, fileName: x.name, page: x.page, snippet: snippet(x.text) })),
+    events: evs,
+    total: peopleOut.length + fs.length + pg.length + evs.length,
+  };
+}
+
 export function peopleRoutes(r: Routes): void {
   r.add(people.list, { guard: { feature: 76, action: 'view' } }, async (c, i) => {
     const { app } = c;
@@ -684,62 +741,7 @@ export function peopleRoutes(r: Routes): void {
     return { people: inds.length, links };
   });
 
-  r.add(people.search, { guard: { feature: 96, action: 'view' } }, async (c, i) => {
-    const { app } = c;
-    const like = `%${esc(i.q)}%`;
-    const ps = app.db.all<PRow & { why: string }>(
-      `SELECT p.id,p.name,p.born,p.died,p.deceased,p.minor,p.opened,p.face_permission,p.notes,p.sample,p.created, CASE WHEN p.name LIKE ? ESCAPE '\\' THEN 'name' ELSE 'another spelling' END AS why FROM people p WHERE p.space_id=? AND p.merged_into IS NULL AND (p.name LIKE ? ESCAPE '\\' OR EXISTS(SELECT 1 FROM spellings s WHERE s.person_id=p.id AND s.variant LIKE ? ESCAPE '\\')) ORDER BY p.name LIMIT 25`,
-      like,
-      c.spaceId,
-      like,
-      like,
-    );
-    const peopleOut = ps
-      .map((p) => ({ o: outPerson(app, c.actor, p), why: p.why }))
-      .filter((x) => !x.o.masked)
-      .map((x) => ({ id: x.o.id, name: x.o.name, born: x.o.born, why: x.why }));
-    const fs = app.db
-      .all<FileRow>(
-        `SELECT * FROM files WHERE space_id=? AND status='active' AND (name LIKE ? ESCAPE '\\' OR note LIKE ? ESCAPE '\\') ORDER BY created DESC LIMIT 50`,
-        c.spaceId,
-        like,
-        like,
-      )
-      .filter((f) => fileVisible(app, c.actor, f))
-      .slice(0, 25);
-    const pg = app.db
-      .all<{ file_id: string; page: number; text: string; name: string; living: string; collection_id: string | null }>(
-        `SELECT t.file_id,t.page,t.text,f.name,f.living,f.collection_id FROM transcripts t JOIN files f ON f.id=t.file_id WHERE t.space_id=? AND f.status='active' AND t.text LIKE ? ESCAPE '\\' LIMIT 50`,
-        c.spaceId,
-        like,
-      )
-      .filter((x) => fileVisible(app, c.actor, x))
-      .slice(0, 25);
-    const ev = app.db.all<EvRow>(
-      `SELECT id,person_id,year,title,place,file_id FROM events WHERE space_id=? AND (title LIKE ? ESCAPE '\\' OR place LIKE ? ESCAPE '\\') ORDER BY year LIMIT 50`,
-      c.spaceId,
-      like,
-      like,
-    );
-    const evs = ev
-      .flatMap((e) => {
-        const p = find(app, c.spaceId, e.person_id);
-        const o = p ? outPerson(app, c.actor, p) : null;
-        return o && !o.masked ? [{ id: e.id, personId: e.person_id, personName: o.name, year: e.year, title: e.title }] : [];
-      })
-      .slice(0, 25);
-    const snippet = (t: string): string => {
-      const at = Math.max(0, t.toLowerCase().indexOf(i.q.toLowerCase()) - 40);
-      return t.slice(at, at + 140).replace(/\s+/g, ' ');
-    };
-    return {
-      people: peopleOut,
-      files: fs.map((f) => ({ id: f.id, name: f.name, kind: f.kind })),
-      pages: pg.map((x) => ({ fileId: x.file_id, fileName: x.name, page: x.page, snippet: snippet(x.text) })),
-      events: evs,
-      total: peopleOut.length + fs.length + pg.length + evs.length,
-    };
-  });
+  r.add(people.search, { guard: { feature: 96, action: 'view' } }, async (c, i) => searchSpace(c.app, c.actor, c.spaceId, i.q));
 
   // Sharing (feature 142). A link opens one thing only, expires, can be withdrawn, and never shows anyone who might be alive.
   type ShareRow = {
