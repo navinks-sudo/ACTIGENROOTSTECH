@@ -276,4 +276,18 @@ ALTER TABLE people ADD COLUMN sex TEXT NOT NULL DEFAULT 'unknown' CHECK(sex IN (
 CREATE TABLE tree_home(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, space_id TEXT NOT NULL REFERENCES spaces(id),
   person_id TEXT NOT NULL REFERENCES people(id) ON DELETE CASCADE, PRIMARY KEY(user_id, space_id));
 `,
+  // Workflow runs that really move: the step a run is at, how many steps it has taken (a condition that loops back is stopped), the plain
+  // reason for its status, and a lease the run worker holds while it moves the run. The status list grows, so the table is made again.
+  `
+CREATE TABLE runs_new(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE, workflow_id TEXT, workflow_name TEXT NOT NULL,
+  settings_version INTEGER NOT NULL, status TEXT NOT NULL CHECK(status IN ('queued','running','waiting','done','sent_back','stopped','failed','not_connected')), trigger TEXT NOT NULL CHECK(trigger IN ('auto','manual')),
+  file_id TEXT REFERENCES files(id) ON DELETE SET NULL, steps TEXT NOT NULL, created_by TEXT NOT NULL, created TEXT NOT NULL,
+  cursor INTEGER NOT NULL DEFAULT 0, hops INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '', lease_until INTEGER, lease_owner TEXT, updated TEXT);
+INSERT INTO runs_new(id,space_id,collection_id,workflow_id,workflow_name,settings_version,status,trigger,file_id,steps,created_by,created)
+  SELECT id,space_id,collection_id,workflow_id,workflow_name,settings_version,status,trigger,file_id,steps,created_by,created FROM runs;
+DROP TABLE runs;
+ALTER TABLE runs_new RENAME TO runs;
+CREATE INDEX runs_project ON runs(collection_id, created);
+CREATE INDEX runs_active ON runs(status);
+`,
 ];

@@ -182,12 +182,38 @@ export const TagProblem = z.object({
   /** Plain words, e.g. "Missing: nobody has filled this in yet ...". */
   reason: z.string(),
 });
-export const RunStep = z.object({ id: z.string(), kind: z.string(), state: z.enum(['waiting', 'not_connected']) });
+/**
+ * Where one step of a run is: waiting (not reached yet), working (an engine job is on it), person (waiting for someone in Review), done,
+ * not_connected (it needs an engine and none is connected: nothing was made), skipped (a condition went past it, or it was left out),
+ * sent_back, stopped, failed. `note` says why in plain words; `to` is where to look (the Review queue, or the export to download).
+ */
+export const RUN_STEP_STATES = [
+  'waiting',
+  'working',
+  'person',
+  'done',
+  'not_connected',
+  'skipped',
+  'sent_back',
+  'stopped',
+  'failed',
+] as const;
+export const RunStep = z.object({
+  id: z.string(),
+  kind: z.string(),
+  state: z.enum(RUN_STEP_STATES),
+  note: z.string().default(''),
+  to: z.string().default(''),
+});
+export type RunStep = z.infer<typeof RunStep>;
+export const RUN_STATUSES = ['queued', 'running', 'waiting', 'done', 'sent_back', 'stopped', 'failed', 'not_connected'] as const;
 export const RunOut = z.object({
   id: Id,
   workflowName: z.string(),
   settingsVersion: z.number().int(),
-  status: z.enum(['queued', 'not_connected', 'done', 'failed']),
+  /** queued, running, waiting (for a person), then done, sent_back or stopped (failed when an engine could not finish). */
+  status: z.enum(RUN_STATUSES),
+  reason: z.string(),
   trigger: z.enum(['auto', 'manual']),
   fileName: z.string().nullable(),
   steps: z.array(RunStep),
@@ -243,5 +269,20 @@ export const projects = {
     Empty,
     z.object({ version: z.number().int(), problems: z.array(TagProblem), total: z.number().int() }),
   ),
-  runs: ep('GET', '/api/projects/:id/runs', Empty, z.object({ runs: z.array(RunOut) })),
+  runs: ep(
+    'GET',
+    '/api/projects/:id/runs',
+    Empty,
+    z.object({
+      runs: z.array(RunOut),
+      /** The workflow the project's settings name, if any: "Run this workflow now" uses it. */
+      workflowName: z.string().nullable(),
+      may: z.object({ start: z.boolean(), stop: z.boolean() }),
+    }),
+  ),
+  /** Starts the project's workflow for every file already in it that has no run of it going. */
+  runNow: ep('POST', '/api/projects/:id/runs', Empty, z.object({ started: z.number().int(), going: z.number().int() })),
+  stopRun: ep('POST', '/api/projects/:id/runs/:run/stop', Empty, z.object({ run: RunOut })),
+  /** The PDF an Export step made. */
+  runExport: ep('GET', '/api/projects/:id/runs/:run/export/:step', Empty, z.void()),
 };
