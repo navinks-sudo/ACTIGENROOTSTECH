@@ -14,11 +14,18 @@ const asApiError = (e: unknown): ApiError =>
  * `every` (milliseconds) asks again in the background without going back to "loading", so a live screen does not flicker.
  */
 export function useResource<T>(load: () => Promise<T>, key: string, every?: number): Resource<T> {
-  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; data: T | null; error: ApiError | null; at: number }>({
+  const [state, setState] = useState<{
+    status: 'loading' | 'ready' | 'error';
+    data: T | null;
+    error: ApiError | null;
+    at: number;
+    key: string;
+  }>({
     status: 'loading',
     data: null,
     error: null,
     at: 0,
+    key,
   });
   const [tick, setTick] = useState(0);
   const loadRef = useRef(load);
@@ -28,8 +35,11 @@ export function useResource<T>(load: () => Promise<T>, key: string, every?: numb
     let live = true;
     const run = (): void => {
       loadRef.current().then(
-        (data) => live && setState({ status: 'ready', data, error: null, at: Date.now() }),
-        (e: unknown) => live && setState((s) => (s.data !== null ? s : { status: 'error', data: null, error: asApiError(e), at: 0 })),
+        (data) => live && setState({ status: 'ready', data, error: null, at: Date.now(), key }),
+        // a failed background refresh keeps what is on screen, but never another key's data (a refused page must not show the last page)
+        (e: unknown) =>
+          live &&
+          setState((s) => (s.data !== null && s.key === key ? s : { status: 'error', data: null, error: asApiError(e), at: 0, key })),
       );
     };
     run();

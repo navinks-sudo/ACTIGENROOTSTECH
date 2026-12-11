@@ -1,6 +1,7 @@
 // Fills a new database: the reference data (always) and, with --sample, three sample workspaces (--archives adds only the archive).
 // SEED_PASSWORD (at least 12 characters) is read from the environment and is never printed or stored.
-import { join, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { loadConfig } from '../config.ts';
 import { createApp } from '../create.ts';
 import { seedCanvas } from './canvas.ts';
@@ -21,7 +22,12 @@ if (process.argv.includes('--sample') || wantArchives) {
     console.error('Set SEED_PASSWORD (12 characters or more) to create the sample people.'); // scan-ok: the message names the setting, it does not print a value
     process.exit(1);
   }
-  const assets = process.env.SAMPLE_ASSETS ?? resolve(root, '..', '..', 'actigen-screens', 'assets');
+  // The pictures sit in actigen-screens/assets beside the build folder; looking upward also finds them from a worktree inside the app.
+  let assets = process.env.SAMPLE_ASSETS ?? '';
+  for (let d = root; !assets && dirname(d) !== d; d = dirname(d))
+    if (existsSync(join(d, 'actigen-screens', 'assets'))) assets = join(d, 'actigen-screens', 'assets');
+  if (!existsSync(assets))
+    console.error('Sample pictures not found (set SAMPLE_ASSETS): the samples will have no photos, papers or films.');
   // --archives adds only the sample archive to a database that already has the other two samples.
   const made = [
     ...(wantArchives ? [] : await seedSample(app, assets, pw, process.env.SEED_GUEST_CODE ?? null)),
