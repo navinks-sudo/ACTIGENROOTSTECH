@@ -4,6 +4,7 @@
 // and shows its step bar, the account rules still hold for an Operator, and an archive Viewer's request reaches Access requests.
 // Run: node --env-file=.local/env e2e/studioFlow.ts helen|ruth   (no argument runs Helen; ports 8195 and 8196)
 import { resolve } from 'node:path';
+import { FAMILY_FEATURES } from '../shared/familyFeatures.ts';
 import { root, scenario, wait, type Run } from './harness.ts';
 
 const who = process.argv[2] === 'ruth' ? 'ruth' : 'helen';
@@ -191,7 +192,13 @@ await scenario({ name: `studioFlow-${who}`, port: ORG.port, email: ORG.admin }, 
   );
   await page.until("document.querySelectorAll('a[data-tool]').length > 100", 'the tool list');
   const nos = await page.eval<number[]>("[...document.querySelectorAll('a[data-tool]')].map(a => Number(a.dataset.tool))");
-  check(`all 161 tools are listed under Tools`, new Set(nos).size === 161, `${new Set(nos).size} listed`);
+  const want = 161 - FAMILY_FEATURES.size;
+  check(`all ${want} tools for an organisation are listed under Tools`, new Set(nos).size === want, `${new Set(nos).size} listed`);
+  check(
+    'no family feature is listed while they are switched off',
+    !nos.some((n) => FAMILY_FEATURES.has(n)),
+    nos.filter((n) => FAMILY_FEATURES.has(n)).join(','),
+  );
   const before = page.seen.console.length;
   const broken: number[] = [];
   for (const n of [...new Set(nos)].sort((a, b) => a - b)) {
@@ -236,8 +243,9 @@ await scenario({ name: `studioFlow-${who}`, port: ORG.port, email: ORG.admin }, 
   check('an Operator is told Connections is for the Admin', !(await has('What works now')));
 
   // 11. An archive Viewer asks for a tool; the request reaches the Admin's Access requests.
-  if ('viewer' in ORG) {
-    await signIn(ORG.viewer);
+  const viewer = 'viewer' in ORG ? ORG.viewer : '';
+  if (viewer) {
+    await signIn(viewer);
     const ask = await page.eval<number>(`(async () => {
       for (let n = 1; n <= 161; n++) { const r = await fetch('/api/features/' + n); if (r.status === 403) { const b = await r.json(); if (b.can_request) return n; } }
       return 0; })()`);

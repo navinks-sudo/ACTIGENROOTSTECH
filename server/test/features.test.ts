@@ -21,6 +21,7 @@ describe('the feature engine without an engine', () => {
   });
   after(() => h.close());
   it('every one of the 161 features has a page that answers', async () => {
+    await call(h, admin, 'PUT', '/api/space/family-features', { on: true }); // family features are off for an organisation by default
     const list = z
       .object({
         features: z.array(z.object({ no: z.number(), route: z.string(), status: z.string() })),

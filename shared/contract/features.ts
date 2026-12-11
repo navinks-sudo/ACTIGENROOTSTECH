@@ -87,7 +87,10 @@ export const Result = z.object({
 });
 export type Result = z.infer<typeof Result>;
 
+const Family = z.object({ on: z.boolean(), count: z.number().int() });
 export const features = {
+  family: ep('GET', '/api/space/family-features', z.object({}), Family),
+  setFamily: ep('PUT', '/api/space/family-features', z.object({ on: z.boolean() }), Family),
   list: ep('GET', '/api/features', z.object({}), z.object({ features: z.array(FeatureCard), counts: Counts })),
   detail: ep('GET', '/api/features/:n', z.object({}), FeatureDetail),
   runJob: ep('POST', '/api/features/:n/jobs', z.object({ fileIds: z.array(Id).max(50), options: Options.default({}) }), JobOrApproval),
