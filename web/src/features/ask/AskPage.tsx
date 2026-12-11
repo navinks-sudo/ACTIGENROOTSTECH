@@ -13,9 +13,10 @@ import { useToast } from '../../ui/Toast.tsx';
 import { VisuallyHidden } from '../../ui/VisuallyHidden.tsx';
 import { cx } from '../../ui/cx.ts';
 import { useNow } from '../../useNow.ts';
-import { chatAsText, leafOf, pathTo, plainText, readEvents, siblingsOf } from './logic.ts';
+import { chatAsText, leafOf, pathTo, plainText, readEvents, siblingsOf, spoken } from './logic.ts';
 import { Composer, ItemMenu, MessageView, Sidebar } from './Parts.tsx';
 import { VoiceMode } from './VoiceMode.tsx';
+import { say } from './speech.ts';
 import styles from './Ask.module.css';
 
 type Attached = { id: string; name: string; pct?: number };
@@ -358,13 +359,10 @@ export function AskPage(): ReactNode {
       );
     },
     onSpeak: (m: MessageOut) => {
-      const s = window.speechSynthesis;
-      s.cancel();
+      window.speechSynthesis.cancel();
       if (speaking === m.id) return setSpeaking(null);
-      const u = new SpeechSynthesisUtterance(plainText(m.text).replace(/\(\d+\)/g, ''));
-      u.onend = () => setSpeaking(null);
       setSpeaking(m.id);
-      s.speak(u);
+      say(spoken(m.text), () => setSpeaking(null));
     },
     onShare: (m: MessageOut) => {
       const q = messages.find((x) => x.id === m.parentId);

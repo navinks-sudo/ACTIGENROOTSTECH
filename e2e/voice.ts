@@ -17,7 +17,8 @@ const FAKE = `(() => {
     stop() {} }
   window.SpeechRecognition = Rec;
   Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
-    speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 400); }, cancel() {} } });
+    speak(u) { window.__spoken.push(u.text); setTimeout(() => u.onend && u.onend(), 400); }, cancel() {},
+    getVoices() { return []; }, addEventListener() {}, removeEventListener() {} } });
   window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
 })()`;
 
@@ -33,7 +34,8 @@ await scenario({ name: 'voice', port: 8172, email: 'maeve.walsh@walsh.example.te
   await t.shot('voice-listening-1440.png');
   await page.eval("window.__say = 'When did Thomas Walsh sail to Boston?'");
   await page.until('window.__spoken.length > 0', 'the answer read out', 20000);
-  const said = await page.eval<string>('window.__spoken[0]');
+  check('the answer is read sentence by sentence', (await page.eval<number>('window.__spoken.length')) > 1);
+  const said = await page.eval<string>("window.__spoken.join(' ')");
   check('the answer is read out without source numbers', /Boston/.test(said) && !/\(\d+\)/.test(said), said.slice(0, 160));
   const inChat = await page.eval<string>("[...document.querySelectorAll('article[aria-label=Answer]')].at(-1)?.innerText ?? ''");
   check('the answer is also written in the chat', /1921: Sailed to Boston/.test(inChat));

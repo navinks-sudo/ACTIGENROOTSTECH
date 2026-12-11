@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { IconButton } from '../../ui/Button.tsx';
 import { maker, type Recognizer } from '../spacetools/voice.ts';
 import { spoken } from './logic.ts';
+import { say, useVoices } from './speech.ts';
 import styles from './Ask.module.css';
 
 export type VoiceStep = 'listening' | 'thinking' | 'speaking' | 'paused' | 'blocked';
@@ -35,6 +36,7 @@ export function VoiceMode(p: { ask: (text: string) => Promise<string | null>; on
     askRef.current = p.ask;
   }, [p.ask]);
   const canSpeak = 'speechSynthesis' in window;
+  const tones = useVoices();
 
   const stopAll = useCallback((): void => {
     rec.current?.stop();
@@ -82,13 +84,10 @@ export function VoiceMode(p: { ask: (text: string) => Promise<string | null>; on
         if (!a) return setStep('paused'); // stopped or failed: the chat shows why
         setAnswer(a);
         if (!canSpeak) return again.current();
-        const u = new SpeechSynthesisUtterance(spoken(a));
-        u.lang = r.lang;
-        u.onend = (): void => {
-          if (open.current) again.current();
-        };
         setStep('speaking');
-        window.speechSynthesis.speak(u);
+        say(spoken(a), () => {
+          if (open.current) again.current();
+        });
       });
     };
     rec.current = r;
@@ -169,6 +168,24 @@ export function VoiceMode(p: { ask: (text: string) => Promise<string | null>; on
         />
         <IconButton data-end="" icon="x" variant="danger" label="End voice chat" onClick={close} />
       </div>
+      {tones.voices.length > 1 ? (
+        <label className={styles.voicePick}>
+          <span>Voice</span>
+          <select
+            value={tones.chosen}
+            onChange={(e) => {
+              tones.choose(e.target.value);
+              say('This is how I will sound.');
+            }}
+          >
+            {tones.voices.map((v) => (
+              <option key={v.voiceURI} value={v.voiceURI}>
+                {v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*-\s*English.*$/, '')}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
       <p className={styles.voiceHint}>Answers are also written in the chat, with their sources. Esc ends.</p>
     </div>
   );

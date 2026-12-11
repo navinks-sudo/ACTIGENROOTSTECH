@@ -1079,3 +1079,20 @@
   color: var(--teal2);
   font-weight: 600;
 }
+.voicePick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--mut);
+  font-size: var(--fs-13);
+}
+.voicePick select {
+  min-height: 36px;
+  max-width: 260px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-pill);
+  background: var(--surf);
+  color: var(--ink);
+  font: inherit;
+}
