@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconButton } from '../../ui/Button.tsx';
 import { maker, type Recognizer } from '../spacetools/voice.ts';
-import { plainText } from './logic.ts';
+import { spoken } from './logic.ts';
 import styles from './Ask.module.css';
 
 export type VoiceStep = 'listening' | 'thinking' | 'speaking' | 'paused' | 'blocked';
@@ -13,13 +13,6 @@ const LINE: Readonly<Record<VoiceStep, string>> = {
   paused: 'Microphone off',
   blocked: 'The browser did not allow the microphone',
 };
-
-/** What is read out: the answer without its source numbers like (1). */
-export const spoken = (answer: string): string =>
-  plainText(answer)
-    .replace(/\(\d+\)/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
 
 /** Talking with Ask, hands free, like a phone call: it listens, asks, reads the answer out, then listens again.
  * It uses only the browser's own speech recognition and voice. Answers still land in the chat with their sources. */

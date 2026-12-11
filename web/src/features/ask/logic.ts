@@ -173,3 +173,10 @@ export async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenera
     if (done) return;
   }
 }
+
+/** What voice chat reads out: the answer without its source numbers like (1). */
+export const spoken = (answer: string): string =>
+  plainText(answer)
+    .replace(/\(\d+\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
