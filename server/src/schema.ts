@@ -215,4 +215,27 @@ CREATE TABLE sso_identities(space_id TEXT NOT NULL REFERENCES spaces(id), subjec
   PRIMARY KEY(space_id, subject));
 CREATE TABLE sso_flows(state_hash TEXT PRIMARY KEY, space_id TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, bind_hash TEXT NOT NULL, created INTEGER NOT NULL);
 `,
+  // Module 4 Audio: one job per recording, moved step by step by the server's worker (leases, retries, pieces that resume), the stretches of
+  // speech with their times and every change to them, chapters, and people, places and dates marked on a stretch of time.
+  `
+CREATE TABLE audio_jobs(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, batch_id TEXT,
+  status TEXT NOT NULL CHECK(status IN ('queued','preparing','improving','transcribing','speakers','joining','needs_review','done','failed','cancelled')),
+  settings TEXT NOT NULL, catalogue TEXT, duration_ms INTEGER, given_ms INTEGER, measures TEXT, measured_by TEXT CHECK(measured_by IN ('server','browser')), filters TEXT NOT NULL DEFAULT '[]',
+  improve_note TEXT NOT NULL DEFAULT '', film INTEGER NOT NULL DEFAULT 0, speakers TEXT NOT NULL DEFAULT '{}', chapters TEXT NOT NULL DEFAULT '[]',
+  attempts INTEGER NOT NULL DEFAULT 0, run_after INTEGER NOT NULL DEFAULT 0, lease_until INTEGER, lease_owner TEXT, reason TEXT NOT NULL DEFAULT '', failed_step TEXT,
+  approved_by TEXT, approved_at TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE INDEX audio_jobs_due ON audio_jobs(status, run_after);
+CREATE INDEX audio_jobs_file ON audio_jobs(space_id, file_id);
+CREATE TABLE audio_pieces(job_id TEXT NOT NULL REFERENCES audio_jobs(id) ON DELETE CASCADE, space_id TEXT NOT NULL, piece INTEGER NOT NULL, from_ms INTEGER NOT NULL, to_ms INTEGER,
+  status TEXT NOT NULL CHECK(status IN ('queued','done','not_connected','failed')), attempts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(job_id, piece));
+CREATE TABLE audio_segments(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, job_id TEXT NOT NULL REFERENCES audio_jobs(id) ON DELETE CASCADE, piece INTEGER,
+  from_ms INTEGER NOT NULL, to_ms INTEGER NOT NULL, speaker TEXT, text TEXT NOT NULL, confidence REAL, source TEXT NOT NULL CHECK(source IN ('person','engine')),
+  version INTEGER NOT NULL DEFAULT 1, by TEXT NOT NULL, at TEXT NOT NULL, CHECK(from_ms>=0 AND to_ms>from_ms));
+CREATE INDEX audio_segments_job ON audio_segments(job_id, from_ms);
+CREATE TABLE audio_edits(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, segment_id INTEGER NOT NULL REFERENCES audio_segments(id) ON DELETE CASCADE,
+  old TEXT NOT NULL, new TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE audio_marks(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, job_id TEXT NOT NULL REFERENCES audio_jobs(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK(kind IN ('person','place','date')), value TEXT NOT NULL, from_ms INTEGER NOT NULL, to_ms INTEGER NOT NULL, quote TEXT NOT NULL DEFAULT '',
+  by TEXT NOT NULL, at TEXT NOT NULL, CHECK(from_ms>=0 AND to_ms>from_ms));
+`,
 ];

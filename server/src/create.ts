@@ -29,6 +29,7 @@ import { studio2Routes } from './routes/studio2.ts';
 import { projectRoutes } from './routes/projects.ts';
 import { spaceToolRoutes } from './routes/spaceTools.ts';
 import { pageRoutes } from './routes/pages.ts';
+import { audioRoutes } from './routes/audio.ts';
 
 export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
   return {
@@ -66,6 +67,7 @@ export function buildRoutes(): Routes {
   researchRoutes(r);
   researchProjectRoutes(r);
   pageRoutes(r);
+  audioRoutes(r);
   return r;
 }
 export { loadConfig };
