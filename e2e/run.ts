@@ -104,11 +104,16 @@ const CONTRAST = `(() => {
 
 class Session {
   readonly b: Browser;
+  private last = 0;
   constructor(b: Browser) {
     this.b = b;
   }
   /** Moves inside the app without a full page load, the way a person clicking a link does. */
   async go(path: string): Promise<void> {
+    // Chrome ignores history changes past about 200 in 10 seconds, and an organisation's /app/tools/N makes two (the step and the move
+    // to the Studio page); the walk is far faster than a person, so it keeps at least 120 ms between pages to stay under that.
+    await wait(Math.max(0, 120 - (Date.now() - this.last)));
+    this.last = Date.now();
     await this.b.eval(`(history.pushState(null, '', ${JSON.stringify(path)}), window.dispatchEvent(new Event('popstate')), true)`);
     await this.settle();
   }
@@ -196,7 +201,9 @@ try {
     );
     const problems: string[] = [];
     // The menu: every link in it must open a page that works.
-    const nav = await b.eval<string[]>("[...document.querySelectorAll('.side a.nav, .rail a')].map((a) => a.getAttribute('href'))");
+    const nav = await b.eval<string[]>(
+      "[...document.querySelectorAll('.side a.nav, nav[aria-label=Studio] a[href]')].map((a) => a.getAttribute('href'))",
+    );
     if (nav.length === 0) problems.push('the side menu has no links');
     for (const href of [...new Set(nav)]) {
       await s.go(href);
@@ -354,7 +361,7 @@ try {
   const welcome = await b.text();
   record(
     'an invited person opens the link, creates their account and signs in',
-    inviteLink.startsWith('/invite/') && welcome.includes('Good morning, New'),
+    inviteLink.startsWith('/invite/') && /Good (morning|afternoon|evening), New/.test(welcome),
     welcome.slice(0, 60),
   );
   await s.signIn('maeve.walsh@walsh.example.test');
