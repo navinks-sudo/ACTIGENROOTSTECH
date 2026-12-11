@@ -28,7 +28,7 @@ const FIELD_ROWS: { id: keyof Picks; label: string }[] = [
 
 /** S5-22: two profiles that may be one person. A person chooses, field by field, what to keep; the merge is kept in history and can be undone. */
 export function MergePage(): ReactNode {
-  useCrumb('People / Merge two profiles');
+  useCrumb('Merge two profiles', [{ label: 'People', to: '/studio/people' }]);
   const { query } = useRoute();
   const a = query.get('a') ?? '';
   const b = query.get('b') ?? '';

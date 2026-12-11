@@ -15,6 +15,7 @@ import { Loaded, Page } from '../components/Page.tsx';
 import { Toggle } from '../components/Toggle.tsx';
 import { ApprovalPending, call, msg, tableView, useData, useMe, useToast, when } from '../data.ts';
 import { RoleChip } from './parts.tsx';
+import { useLater } from './useLater.ts';
 import styles from './admin.module.css';
 import mine from './PeoplePage.module.css';
 
@@ -261,14 +262,15 @@ function People({
 }
 
 function Invites({ d, reload }: { d: Members; reload: () => void }): ReactNode {
-  const toast = useToast();
+  const { hidden, later } = useLater();
+  const invites = d.invites.filter((i) => !hidden.has(i.id));
   return (
     <Card as="section" className={styles.card}>
-      {d.invites.length === 0 ? (
+      {invites.length === 0 ? (
         <p className={styles.empty}>No invitations are waiting.</p>
       ) : (
         <ul className={styles.list}>
-          {d.invites.map((i) => (
+          {invites.map((i) => (
             <li key={i.id} className={styles.tools} style={{ justifyContent: 'space-between' }}>
               <span>
                 {i.email}{' '}
@@ -279,12 +281,8 @@ function Invites({ d, reload }: { d: Members; reload: () => void }): ReactNode {
               <Button
                 size="sm"
                 variant="quiet"
-                onClick={() =>
-                  void call(admin.cancelInvite, {}, { id: i.id }).then(
-                    () => (toast('Invitation cancelled.'), reload()),
-                    (e: unknown) => toast(msg(e)),
-                  )
-                }
+                aria-label={`Cancel the invitation to ${i.email}`}
+                onClick={() => later(i.id, `Invitation to ${i.email} cancelled.`, () => call(admin.cancelInvite, {}, { id: i.id }), reload)}
               >
                 Cancel
               </Button>

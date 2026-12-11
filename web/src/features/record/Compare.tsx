@@ -76,38 +76,43 @@ export function Compare({ before, after, alt, beforeLabel = 'Original', afterLab
         {boxes}
       </div>
     );
+  // the labels sit in a row under the picture, so they never cover the photo's own marks or numbers
   return (
-    <div
-      className={styles.frame}
-      data-compare=""
-      data-sweep={sweep ? '' : undefined}
-      onTransitionEnd={() => setSweep(false)}
-      role="slider"
-      tabIndex={0}
-      aria-label={`${alt}. Move the handle to compare the ${beforeLabel.toLowerCase()} and the ${afterLabel.toLowerCase()}.`}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(pos)}
-      aria-valuetext={`${Math.round(100 - pos)} percent ${afterLabel.toLowerCase()}`}
-      style={cssVars({ '--ratio': ratio, '--pos': `${pos}%` })}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        setSweep(false);
-        setPos(at(e));
-      }}
-      onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) setPos(at(e));
-      }}
-      onKeyDown={key}
-    >
-      <img className={styles.img} src={before} alt="" draggable={false} onLoad={fit} />
-      <img className={`${styles.img} ${styles.after}`} src={after} alt="" draggable={false} />
-      {boxes}
-      <span className={`${styles.tag} ${styles.left}`}>{beforeLabel}</span>
-      <span className={`${styles.tag} ${styles.right}`}>{afterLabel}</span>
-      <span className={styles.line} aria-hidden="true">
-        <span className={styles.grip} />
-      </span>
-    </div>
+    <figure className={styles.fig}>
+      <div
+        className={styles.frame}
+        data-compare=""
+        data-sweep={sweep ? '' : undefined}
+        onTransitionEnd={() => setSweep(false)}
+        role="slider"
+        tabIndex={0}
+        aria-label={`${alt}. Move the handle to compare the ${beforeLabel.toLowerCase()} and the ${afterLabel.toLowerCase()}.`}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(pos)}
+        aria-valuetext={`${Math.round(100 - pos)} percent ${afterLabel.toLowerCase()}`}
+        style={cssVars({ '--ratio': ratio, '--pos': `${pos}%` })}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setSweep(false);
+          setPos(at(e));
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) setPos(at(e));
+        }}
+        onKeyDown={key}
+      >
+        <img className={styles.img} src={before} alt="" draggable={false} onLoad={fit} />
+        <img className={`${styles.img} ${styles.after}`} src={after} alt="" draggable={false} />
+        {boxes}
+        <span className={styles.line} aria-hidden="true">
+          <span className={styles.grip} />
+        </span>
+      </div>
+      <figcaption className={styles.caption} aria-hidden="true">
+        <span>{beforeLabel}</span>
+        <span>{afterLabel}</span>
+      </figcaption>
+    </figure>
   );
 }

@@ -9,7 +9,7 @@ import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Slider } from '../../../ui/Slider.tsx';
 import { Legend, TAG_TONE } from '../catalogue/Legend.tsx';
-import { useCrumb, useDarkShell, useStudio } from '../context.tsx';
+import { useFileCrumb, useStudio } from '../context.tsx';
 import { useSiblings } from '../editor/useSiblings.ts';
 import { useResource } from '../hooks.ts';
 import { Closed } from '../kit/Closed.tsx';
@@ -26,7 +26,6 @@ const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Someth
 
 /** S5-31: tape and film repair. Each tool says what it measures, what it changed and what it left alone. The measurements are samples until a repair engine is connected. */
 export function MeasurementsPage({ params }: { params: StudioParams }): ReactNode {
-  useDarkShell();
   const id = params.id ?? '';
   const { level, ready } = useStudio();
   const q = useResource(() => call(library.file, {}, { id }), `measure-${id}`);
@@ -42,7 +41,7 @@ export function MeasurementsPage({ params }: { params: StudioParams }): ReactNod
 
 function Measurements({ file }: { file: File }): ReactNode {
   const me = useMe();
-  useCrumb(file.name);
+  useFileCrumb(file);
   const sibs = useSiblings(file.collectionId, file.id);
   const cat = useResource(() => call(features.list, {}), 'measure-catalogue');
   const [said, setSaid] = useState('');

@@ -25,7 +25,7 @@ interface Line {
 }
 const STATE: Record<FeatureCard['status'], { word: string; tone: ChipTone }> = {
   built: { word: 'Working', tone: 'ok' },
-  built_except_ai: { word: 'Needs the reading engine', tone: 'amber' },
+  built_except_ai: { word: 'Needs engine', tone: 'amber' },
   not_built: { word: 'Preview', tone: 'amber' },
 };
 const BATCH: Record<StudioBatch['status'], string> = {
@@ -43,7 +43,6 @@ export function IntakePage(): ReactNode {
   const overview = useResource(() => call(studio.overview, {}), 'studio-intake-overview', 20_000);
   const now = Date.now();
   const columns: Column<Line>[] = [
-    { id: 'no', header: 'No.', align: 'end', phoneHidden: true, sortValue: (l) => l.card.no, cell: (l) => l.card.no },
     {
       id: 'name',
       header: 'Way in',
@@ -80,16 +79,6 @@ export function IntakePage(): ReactNode {
       sortValue: (l) => STATE[l.card.status].word,
       cell: (l) => <Chip tone={STATE[l.card.status].tone}>{STATE[l.card.status].word}</Chip>,
     },
-    {
-      id: 'open',
-      header: 'Open',
-      phoneHidden: true,
-      cell: (l) => (
-        <Link className={kit.link} to={`/studio/tools/${l.card.no}`}>
-          Open
-        </Link>
-      ),
-    },
   ];
   return (
     <div className={kit.page}>
@@ -102,6 +91,12 @@ export function IntakePage(): ReactNode {
                 return card && card.level !== 'Hidden' ? [{ card, last: o.batches.find((b) => b.featureNo === n) ?? null }] : [];
               });
               const today = o.batches.filter((b) => Date.now() - Date.parse(b.created) < 86_400_000 && CAPTURE.includes(b.featureNo));
+              const stats = [
+                { id: 'today', value: today.length, label: 'batches started today' },
+                { id: 'files', value: today.reduce((n, b) => n + b.files, 0), label: 'files in those batches' },
+                { id: 'wait', value: o.totals.waiting, label: 'items need a person' },
+                { id: 'stuck', value: o.totals.notConnected, label: 'not started (no reading engine)' },
+              ];
               return (
                 <>
                   <PageHeader
@@ -113,15 +108,11 @@ export function IntakePage(): ReactNode {
                       </Button>
                     }
                   />
-                  <StatTiles
-                    label="Numbers for intake"
-                    items={[
-                      { id: 'today', value: today.length, label: 'batches started today' },
-                      { id: 'files', value: today.reduce((n, b) => n + b.files, 0), label: 'files in those batches' },
-                      { id: 'wait', value: o.totals.waiting, label: 'items need a person' },
-                      { id: 'stuck', value: o.totals.notConnected, label: 'not started (no reading engine)' },
-                    ]}
-                  />
+                  {stats.some((t) => t.value > 0) ? (
+                    <StatTiles label="Numbers for intake" items={stats} />
+                  ) : (
+                    <p className={kit.mutInline}>No batches today and nothing is waiting for a person.</p>
+                  )}
                   <Panel title="Ways in">
                     <Collection
                       id="studio-intake"

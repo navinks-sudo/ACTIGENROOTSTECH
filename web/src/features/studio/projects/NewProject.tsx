@@ -3,7 +3,8 @@ import { DEFAULT_SETTINGS, projects, type ProjectSettings } from '../../../../..
 import { studio2 } from '../../../../../shared/contract/studio2.ts';
 import { ApiError, call } from '../../../api.ts';
 import { useMe } from '../../../session.tsx';
-import { Button } from '../../../ui/Button.tsx';
+import { SUCCESS_HOLD } from '../../../lib/motion.ts';
+import { Button, useAsyncState } from '../../../ui/Button.tsx';
 import { useResource } from '../hooks.ts';
 import { SettingsForm, settingsProblem } from './SettingsForm.tsx';
 import styles from './projects.module.css';
@@ -15,7 +16,7 @@ export function NewProject({ onDone, onCancel }: { onDone: () => void; onCancel:
   const [name, setName] = useState('');
   const [withSettings, setWithSettings] = useState(false);
   const [settings, setSettings] = useState<ProjectSettings>(DEFAULT_SETTINGS);
-  const [state, setState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [state, run] = useAsyncState();
   const [problem, setProblem] = useState('');
   const flows = useResource(
     () => (withSettings ? call(studio2.workflows) : Promise.resolve({ workflows: [], may: { edit: false } })),
@@ -23,21 +24,19 @@ export function NewProject({ onDone, onCancel }: { onDone: () => void; onCancel:
   );
   const submit = (e: SyntheticEvent): void => {
     e.preventDefault();
-    if (!name.trim()) return;
-    const why = withSettings ? settingsProblem(settings) : '';
-    if (why) return setProblem(why);
-    setState('loading');
-    setProblem('');
-    call(projects.create, { name: name.trim(), ...(withSettings ? { settings } : {}) }).then(
-      () => {
-        setState('success');
-        window.setTimeout(onDone, 500);
-      },
-      (err: unknown) => {
-        setState('idle');
+    if (state === 'loading' || state === 'success') return;
+    const why = !name.trim() ? 'Give the project a name.' : withSettings ? settingsProblem(settings) : '';
+    setProblem(why);
+    if (why) return;
+    void run(() =>
+      call(projects.create, { name: name.trim(), ...(withSettings ? { settings } : {}) }).catch((err: unknown) => {
         setProblem(err instanceof ApiError ? err.message : 'The project could not be made. Try again.');
-      },
-    );
+        throw err;
+      }),
+    ).then((ok) => {
+      // the check mark shows for a moment before the list comes back
+      if (ok) window.setTimeout(onDone, SUCCESS_HOLD);
+    });
   };
   return (
     <form className={styles.newForm} onSubmit={submit}>
@@ -49,8 +48,9 @@ export function NewProject({ onDone, onCancel }: { onDone: () => void; onCancel:
         maxLength={120}
         autoFocus
         aria-describedby={problem ? 'new-project-problem' : undefined}
+        aria-invalid={problem === 'Give the project a name.' ? true : undefined}
       />
-      <Button type="submit" state={state} disabled={!name.trim()}>
+      <Button type="submit" state={state}>
         Create project
       </Button>
       <Button variant="quiet" onClick={onCancel}>

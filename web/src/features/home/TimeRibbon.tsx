@@ -54,6 +54,8 @@ export function TimeRibbon({ events, onThisDay }: { events: readonly HomeEvent[]
   const top = Math.max(1, ...days.map((d) => d.events.length));
   const chosen = day === null ? null : (days.find((d) => d.start === day) ?? null);
   const inRibbon = days.reduce((n, d) => n + d.events.length, 0);
+  // a key to the colours helps only when more than one colour is on the ribbon
+  const kindsShown = KINDS.filter((k) => days.some((d) => d.events.some((e) => e.kind === k.kind)));
 
   const keys = (e: KeyboardEvent<HTMLButtonElement>, i: number): void => {
     const to = e.key === 'ArrowLeft' ? i - 1 : e.key === 'ArrowRight' ? i + 1 : e.key === 'Home' ? 0 : e.key === 'End' ? DAYS - 1 : null;
@@ -70,14 +72,16 @@ export function TimeRibbon({ events, onThisDay }: { events: readonly HomeEvent[]
           <h2 id="ribbon-title" className={styles.h2}>
             Your last two weeks
           </h2>
-          <ul className={styles.legend} aria-label="What the colours mean">
-            {KINDS.map((k) => (
-              <li key={k.kind} data-kind={k.kind}>
-                <i aria-hidden="true" />
-                {k.word}
-              </li>
-            ))}
-          </ul>
+          {kindsShown.length > 1 ? (
+            <ul className={styles.legend} aria-label="What the colours mean">
+              {kindsShown.map((k) => (
+                <li key={k.kind} data-kind={k.kind}>
+                  <i aria-hidden="true" />
+                  {k.word}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </header>
         <div
           className={styles.days}

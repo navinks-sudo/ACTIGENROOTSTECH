@@ -11,9 +11,9 @@ import { useResource } from '../hooks.ts';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
-import { Table, type Column } from '../kit/Table.tsx';
 import kit from '../kit/kit.module.css';
 import { WorkflowBuilder } from './WorkflowBuilder.tsx';
+import styles from './workflows.module.css';
 
 type Rule = Out<typeof admin.workflows>['rules'][number];
 const ACTION_WORDS: Record<string, string> = {
@@ -24,6 +24,16 @@ const ACTION_WORDS: Record<string, string> = {
   export: 'Export it',
   admin: 'Change its settings',
 };
+/** One card for each kind of work, holding its actions in the order the server sent them. */
+function groupByKind(rules: readonly Rule[]): { key: string; label: string; rules: Rule[] }[] {
+  const groups = new Map<string, { key: string; label: string; rules: Rule[] }>();
+  for (const r of rules) {
+    const g = groups.get(r.classKey) ?? { key: r.classKey, label: r.classLabel, rules: [] };
+    g.rules.push(r);
+    groups.set(r.classKey, g);
+  }
+  return [...groups.values()];
+}
 const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
 
 /** S5-11: workflows people build out of steps and conditions, and who has to approve which kind of action. Both are real and kept; only a person who may can change them. */
@@ -69,42 +79,45 @@ export function WorkflowsPage(): ReactNode {
               title="Who approves"
               aside={<Chip tone={may ? 'ok' : 'neutral'}>{may ? 'You can change these' : 'Only an Admin can change these'}</Chip>}
             >
-              {(() => {
-                const columns: Column<Rule>[] = [
-                  { id: 'class', head: 'Kind of work', cell: (r) => r.classLabel },
-                  { id: 'action', head: 'When someone wants to', cell: (r) => ACTION_WORDS[r.action] ?? r.action },
-                  {
-                    id: 'who',
-                    head: 'Who approves',
-                    cell: (r) => (
-                      <select
-                        className={kit.select}
-                        aria-label={`Who approves: ${r.classLabel}, ${ACTION_WORDS[r.action] ?? r.action}`}
-                        disabled={!may}
-                        value={r.custom ? r.approver : ''}
-                        onChange={(e) => void set(r, e.target.value)}
-                      >
-                        <option value="">{r.custom ? 'The usual approver' : `The usual approver (${r.approver})`}</option>
-                        {d.approvers.map((a) => (
-                          <option key={a} value={a}>
-                            {a}
-                          </option>
-                        ))}
-                      </select>
-                    ),
-                  },
-                ];
-                return d.rules.length ? (
-                  <Table
-                    rows={d.rules}
-                    rowKey={(r) => r.classKey + r.action}
-                    columns={columns}
-                    caption="Who approves each kind of change"
-                  />
-                ) : (
-                  <p className={kit.empty}>No approval rules are set.</p>
-                );
-              })()}
+              {d.rules.length ? (
+                <ul className={styles.kinds} aria-label="Who approves each kind of change">
+                  {groupByKind(d.rules).map((g) => (
+                    <li key={g.key} className={styles.kind}>
+                      <h3>{g.label}</h3>
+                      {g.rules.map((r) => {
+                        const id = `approver-${r.classKey}-${r.action}`;
+                        return (
+                          <div key={r.action} className={styles.kindRow}>
+                            <label htmlFor={id}>{ACTION_WORDS[r.action] ?? r.action}</label>
+                            <select
+                              id={id}
+                              className={kit.select}
+                              disabled={!may}
+                              value={r.custom ? r.approver : ''}
+                              onChange={(e) => void set(r, e.target.value)}
+                              aria-describedby={r.custom ? undefined : `${id}-usual`}
+                            >
+                              <option value="">The usual approver</option>
+                              {d.approvers.map((a) => (
+                                <option key={a} value={a}>
+                                  {a}
+                                </option>
+                              ))}
+                            </select>
+                            {r.custom ? null : (
+                              <small id={`${id}-usual`} className={kit.mutInline}>
+                                Usually: {r.approver}
+                              </small>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={kit.empty}>No approval rules are set.</p>
+              )}
               {problem ? (
                 <p className={kit.problemText} role="alert">
                   {problem}

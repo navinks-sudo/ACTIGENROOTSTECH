@@ -168,7 +168,7 @@ function Person({
   return (
     <div className={s.page}>
       <nav className={s.crumb} aria-label="Where you are">
-        <Link to="/app/tree">People</Link>
+        <Link to="/app/tree">Family tree</Link>
         <span aria-hidden="true">/</span>
         <span>{person.name}</span>
       </nav>
@@ -220,21 +220,29 @@ function Person({
           ) : null}
         </div>
       </section>
-      <ul className={s.stats} aria-label="What mentions this person">
-        {stats.map((x) => (
-          <li key={x.id} style={{ display: 'contents' }}>
-            <Link to={`/app/people/${person.id}/media`} className={s.stat}>
-              <span className={s.statIcon}>
-                <Icon name={ICON[x.id] ?? 'file'} size={18} />
-              </span>
-              <span className={s.statNum}>
-                <CountUp value={x.n} />
-              </span>
-              <span className={s.statWord}>{x.word}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {stats.every((x) => x.n === 0) ? (
+        <p className={s.noStats}>
+          No papers, photos or recordings yet. <Link to={`/app/people/${person.id}/media`}>Add one</Link>
+        </p>
+      ) : (
+        <ul className={s.stats} aria-label="What mentions this person">
+          {stats
+            .filter((x) => x.n > 0)
+            .map((x) => (
+              <li key={x.id} style={{ display: 'contents' }}>
+                <Link to={`/app/people/${person.id}/media`} className={s.stat}>
+                  <span className={s.statIcon}>
+                    <Icon name={ICON[x.id] ?? 'file'} size={18} />
+                  </span>
+                  <span className={s.statNum}>
+                    <CountUp value={x.n} />
+                  </span>
+                  <span className={s.statWord}>{x.word}</span>
+                </Link>
+              </li>
+            ))}
+        </ul>
+      )}
       <div className={s.tabsWrap}>
         <Tabs items={items} value={value} onChange={go} label={`About ${name}`} idBase="person" />
       </div>

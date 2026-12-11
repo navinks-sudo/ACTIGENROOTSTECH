@@ -9,6 +9,8 @@ import { useBrand } from '../../spacetools/useBrand.ts';
 import { useStudio } from '../context.tsx';
 import styles from './StudioShell.module.css';
 
+const PHONE_ITEMS = 4;
+
 interface RailItem {
   id: string;
   label: string;
@@ -23,12 +25,13 @@ interface RailItem {
 export function StudioShell({ children }: { children: ReactNode }): ReactNode {
   const me = useMe();
   const { signOut } = useSession();
-  const { level, crumb, dark } = useStudio();
-  // The space's own brand (feature 158); its colour is checked for the light pages only, so the dark theme keeps its own.
+  const { level, crumb } = useStudio();
+  // The space's own brand (feature 158).
   const brand = useBrand(me.spaceId ?? '');
   const { path } = useRoute();
   const [q, setQ] = useState('');
   const [menu, setMenu] = useState(false);
+  const [more, setMore] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const open = (p: string): boolean => p !== 'Hidden';
   const items: RailItem[] = [
@@ -47,9 +50,10 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
       label: 'Files and tools',
       icon: 'layers',
       to: '/studio/tools/16',
-      at: ['/studio/files', '/studio/tools', '/studio/audio', '/studio/video'],
+      at: ['/studio/files', '/studio/tools', '/studio/video'],
       show: open(level(16)),
     },
+    { id: 'audio', label: 'Recordings', icon: 'mic', to: '/studio/audio', at: ['/studio/audio'], show: open(level(43)) },
     {
       id: 'review',
       label: 'Review queue',
@@ -88,6 +92,8 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
   ];
   const shown = items.filter((i) => i.show);
   const on = shown.find((i) => i.at.some((p) => path === p || path.startsWith(`${p}/`)))?.id ?? '';
+  // a phone bar has room for four places and More; the rest open from More
+  const extraOn = shown.slice(PHONE_ITEMS).some((i) => i.id === on);
   const initials = me.name
     .split(/\s+/)
     .map((w) => w[0] ?? '')
@@ -97,6 +103,7 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
   useEffect(() => {
     [...document.querySelectorAll<HTMLElement>('h1')].find((h) => h.offsetParent !== null)?.focus({ preventScroll: true });
     setMenu(false);
+    setMore(false);
   }, [path]);
   useEffect(() => {
     if (!menu) return;
@@ -119,25 +126,35 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
   };
   return (
     <div
-      className={cx(styles.shell, dark && 'dark')}
-      style={brand.accent && !dark ? cssVars({ '--teal': brand.accent, '--teal2': brand.accent, '--teal3': brand.accent }) : undefined}
+      className={styles.shell}
+      style={brand.accent ? cssVars({ '--teal': brand.accent, '--teal2': brand.accent, '--teal3': brand.accent }) : undefined}
     >
       <a className={styles.skip} href="#studio-main">
         Skip to the page
       </a>
       <header className={styles.top}>
         <Link to="/studio/projects" className={styles.logo} aria-label="ACTIGEN Studio home">
-          <img src={dark ? '/brand/actigen-logo-reversed.png' : '/brand/actigen-logo.png'} alt="ACTIGEN" />
+          <img src="/brand/actigen-logo.png" alt="ACTIGEN" />
         </Link>
         <span className={styles.studio}>Studio</span>
         <span className={styles.ws}>
           {brand.logo ? <img className={styles.wsLogo} src={brand.logo} alt="" /> : <Icon name="building" size={13} />}
           {brand.name || me.spaceName}
         </span>
-        {crumb ? (
-          <span className={styles.crumb} aria-label="You are here">
-            <span>{me.spaceName}</span> / <b>{crumb}</b>
-          </span>
+        {crumb.length > 0 ? (
+          <nav className={styles.crumb} aria-label="You are here">
+            <ol>
+              {crumb.map((c, i) =>
+                i === crumb.length - 1 ? (
+                  <li key={c.label} aria-current="page">
+                    <b>{c.label}</b>
+                  </li>
+                ) : (
+                  <li key={c.label}>{c.to ? <Link to={c.to}>{c.label}</Link> : c.label}</li>
+                ),
+              )}
+            </ol>
+          </nav>
         ) : null}
         <span className={styles.grow} />
         <form className={styles.search} onSubmit={search} role="search">
@@ -186,25 +203,45 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
           ) : null}
         </div>
       </header>
-      <nav className={styles.rail} aria-label="Studio">
+      <nav className={styles.rail} aria-label="Studio" onKeyDown={(e) => e.key === 'Escape' && setMore(false)}>
         <SlidingPill activeId={on} className={styles.pillBox}>
-          {shown.map((i) => (
+          {shown.map((i, n) => (
             <Link
               key={i.id}
               to={i.to}
-              className={cx(styles.railLink, i.id === on && styles.on)}
+              className={cx(styles.railLink, i.id === on && styles.on, n >= PHONE_ITEMS && styles.extra)}
               aria-current={i.id === on ? 'page' : undefined}
-              aria-label={i.label}
               data-pill-id={i.id}
               data-icon-scope=""
             >
-              <Icon name={i.icon} size={21} motion="nudge" />
-              <span className={styles.tip} aria-hidden="true">
-                {i.label}
-              </span>
+              <Icon name={i.icon} size={20} motion="nudge" />
+              <span className={styles.railLabel}>{i.label}</span>
             </Link>
           ))}
+          {shown.length > PHONE_ITEMS ? (
+            <button
+              type="button"
+              className={cx(styles.railLink, styles.moreBtn, extraOn && styles.on)}
+              aria-expanded={more}
+              aria-controls="studio-more"
+              onClick={() => setMore((v) => !v)}
+            >
+              <Icon name="dots" size={20} />
+              <span className={styles.railLabel}>More</span>
+            </button>
+          ) : null}
         </SlidingPill>
+        {more ? (
+          <ul id="studio-more" className={styles.moreList}>
+            {shown.slice(PHONE_ITEMS).map((i) => (
+              <li key={i.id}>
+                <Link to={i.to} className={cx(styles.menuItem, i.id === on && styles.on)} aria-current={i.id === on ? 'page' : undefined}>
+                  <Icon name={i.icon} size={18} /> {i.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </nav>
       <main id="studio-main" className={styles.main}>
         {children}

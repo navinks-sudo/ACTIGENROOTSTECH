@@ -1,0 +1,19 @@
+.compact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--surf);
+  color: var(--mut);
+}
+.compact strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.compact span {
+  grid-column: 2;
+  font-size: 14px;
+}

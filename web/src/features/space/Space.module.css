@@ -214,3 +214,16 @@
   font-size: 18px;
   font-weight: 600;
 }
+.rule {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 400;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--ink2);
+}

@@ -28,7 +28,7 @@ export function SliderView({ file, picture, sample, settings }: ViewProps & { se
   return (
     <>
       <section className={styles.stageCol} aria-label="Picture">
-        <div className={styles.stage} role="region" aria-label={`${file.name}, scrollable`} tabIndex={0}>
+        <div className={cx(styles.stage, 'dark')} role="region" aria-label={`${file.name}, scrollable`} tabIndex={0}>
           {!picture ? (
             <p className={styles.empty}>This kind of file has no picture here.</p>
           ) : sample ? (

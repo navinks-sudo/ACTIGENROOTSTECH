@@ -8,7 +8,7 @@ import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { cssVars } from '../../../ui/cssVars.ts';
-import { useCrumb, useDarkShell, useStudio } from '../context.tsx';
+import { useFileCrumb, useStudio } from '../context.tsx';
 import { Workbench } from '../../audio/Workbench.tsx';
 import { RestorePanel, type Manual } from '../editor/RestorePanel.tsx';
 import { AUDIO_TOOL, FILM_TOOL, type EditorTool } from '../editor/tools.ts';
@@ -27,7 +27,6 @@ const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Someth
 
 /** S5-12 (a tape) and S5-24 (a film): the recording or the film, what a repair would change, and the words or scenes found in it. */
 export function MediaPage({ params, kind }: { params: StudioParams; kind: 'audio' | 'video' }): ReactNode {
-  useDarkShell();
   const id = params.id ?? '';
   const tool = kind === 'audio' ? AUDIO_TOOL : FILM_TOOL;
   const { level, ready } = useStudio();
@@ -48,7 +47,7 @@ function Media({ file, kind, tool }: { file: File; kind: 'audio' | 'video'; tool
   const { level } = useStudio();
   const may = level(tool.feature);
   const canRun = may === 'Full' || may === 'Limited' || may === 'Request approval';
-  useCrumb(file.name);
+  useFileCrumb(file);
   const sibs = useSiblings(file.collectionId, file.id);
   const [manual, setManual] = useState<Manual>({});
   const [busy, setBusy] = useState<'idle' | 'loading' | 'success'>('idle');

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { admin } from '../../../../shared/contract/admin.ts';
 import { call } from '../../api.ts';
 import { Methods, SettingsBoard } from '../../pages/socialStep.tsx';
-import { Link } from '../../router.tsx';
+import { Link, navigate, useRoute } from '../../router.tsx';
 import { useMe } from '../../session.tsx';
 import { Switch, msg, useData } from '../../ui.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
@@ -27,7 +27,10 @@ export function SettingsRoute(): ReactNode {
 
 /** Settings and privacy (S4-14): who may see living people, how you sign in, where you are signed in, and your data. Everything is off or careful until you change it. */
 function SettingsPage(): ReactNode {
-  const [tab, setTab] = useState<Tab>('privacy');
+  // the tab is in the address (?tab=signin), so Back, Forward and a shared link all reach it
+  const q = useRoute().query.get('tab');
+  const tab: Tab = q === 'signin' || q === 'data' ? q : 'privacy';
+  const setTab = (id: Tab): void => navigate(id === 'privacy' ? '/app/settings' : `/app/settings?tab=${id}`);
   return (
     <div className={styles.main}>
       <PageHeader title="Settings & privacy" sub="Everything here is off or careful until you change it." />

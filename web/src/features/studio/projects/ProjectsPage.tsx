@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { admin } from '../../../../../shared/contract/admin.ts';
-import { studio } from '../../../../../shared/contract/studio.ts';
+import { studio, type StudioBatch } from '../../../../../shared/contract/studio.ts';
 import { call } from '../../../api.ts';
 import { Belt, type BeltItem } from '../../../motion/Belt.tsx';
+import { Link } from '../../../router.tsx';
 import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
@@ -29,6 +30,13 @@ const TABS = [
   { id: 'archived', label: 'Archived' },
 ] as const;
 const isShow = (v: string): v is Show => TABS.some((t) => t.id === v);
+const BATCH_WORD: Record<StudioBatch['status'], string> = {
+  not_connected: 'not started (no reading engine)',
+  queued: 'waiting its turn',
+  running: 'working',
+  done: 'done',
+  failed: 'did not finish',
+};
 
 /** S5-01. The Studio's first page: every project with its progress, what is running now, and what needs a person. */
 export function ProjectsPage(): ReactNode {
@@ -60,18 +68,13 @@ export function ProjectsPage(): ReactNode {
           <div className={styles.page}>
             <PageHeader
               title="Projects"
-              sub={
-                <>
-                  {`${o.projects.length} ${o.projects.length === 1 ? 'project' : 'projects'} in ${me.spaceName}${me.sample && !/sample/i.test(me.spaceName) ? ' (sample)' : ''}. `}
-                  <span className={styles.fresh}>
-                    <span className={styles.live} aria-hidden="true" />
-                    <When at={overview.status === 'ready' ? overview.at : Date.now()} prefix="Updated" focusable />
-                    <span className={styles.mut}>(checks again every 15 seconds)</span>
-                  </span>
-                </>
-              }
+              sub={`${o.projects.length} ${o.projects.length === 1 ? 'project' : 'projects'} in ${me.spaceName}${me.sample && !/sample/i.test(me.spaceName) ? ' (sample)' : ''}.`}
               actions={
                 <>
+                  <span className={styles.fresh} title="Checks again every 15 seconds">
+                    <span className={styles.live} aria-hidden="true" />
+                    <When at={overview.status === 'ready' ? overview.at : Date.now()} prefix="Updated" focusable />
+                  </span>
                   <Tabs
                     items={TABS}
                     value={show}
@@ -100,12 +103,26 @@ export function ProjectsPage(): ReactNode {
             <Panel title="Where every page stands" aside={<span className={styles.mut}>The newest run of each page</span>}>
               <PageFlow states={o.pageStates} />
             </Panel>
-            <Panel title="Batches running now" aside={<span className={styles.mut}>Each card is one run over some files</span>}>
+            <Panel title="Batches" aside={<span className={styles.mut}>Each one is a run over some files</span>}>
               <Belt
                 items={belt}
                 label="Batches running now"
                 empty="Nothing is running right now. A run you start shows up here while it works."
               />
+              {o.batches.length > 0 ? (
+                <ul className={styles.batchList} aria-label="Recent batches">
+                  {o.batches.slice(0, 8).map((b) => (
+                    <li key={b.id}>
+                      <Link className={styles.batchLink} to={`/studio/batches/${b.id}`}>
+                        {`Batch of ${b.featureName}`}
+                      </Link>
+                      <span className={styles.mut}>
+                        {b.files} {b.files === 1 ? 'file' : 'files'}, {BATCH_WORD[b.status]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               {o.totals.notConnected > 0 ? (
                 <NotConnected
                   what="Reading and restoring"

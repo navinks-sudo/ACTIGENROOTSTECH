@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { z } from 'zod';
 import { archive, type PublicRow } from '../../../../shared/contract/archive.ts';
+import { Link } from '../../router.tsx';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
 import { Card } from '../../ui/Card.tsx';
@@ -96,7 +97,21 @@ export function ReadingRoomPage(): ReactNode {
                     />
                   )}
                   renderThumb={(r) => <CollectionThumb picture={contentUrl(r.id)} caption={`${r.reference}, ${r.title}`} />}
-                  empty={<p>Nothing matches. Try fewer words.</p>}
+                  empty={
+                    q ? (
+                      <p>Nothing matches. Try fewer words.</p>
+                    ) : (
+                      <p>
+                        No records are open yet. A record opens here once it is checked and old enough to be public.
+                        {staff ? (
+                          <>
+                            {' '}
+                            <Link to="/studio/collections">Go to Collections</Link>
+                          </>
+                        ) : null}
+                      </p>
+                    )
+                  }
                 />
                 {d.total > d.items.length ? (
                   <p className={styles.hint}>

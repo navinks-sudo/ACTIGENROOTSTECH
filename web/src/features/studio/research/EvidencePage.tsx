@@ -42,7 +42,7 @@ const STATE: Record<Group['status'], { word: string; tone: 'ok' | 'amber' | 'neu
 export function EvidencePage({ params }: { params: Record<string, string> }): ReactNode {
   const id = params.id ?? '';
   const q = useResource(() => call(research.evidence, {}, { id }), `evidence-${id}`);
-  useCrumb(q.data ? `People / ${q.data.person.name}` : 'People');
+  useCrumb(q.data ? q.data.person.name : 'Person', [{ label: 'People', to: '/studio/people' }]);
   // An address of a profile that was merged away leads to the profile it became.
   useEffect(() => {
     if (q.data?.movedTo) navigate(`/studio/people/${q.data.movedTo}/evidence`, true);

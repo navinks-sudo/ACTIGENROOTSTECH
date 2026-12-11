@@ -202,10 +202,12 @@
 .bars span {
   flex: 1 1 0;
   min-width: 2px;
-  height: calc(var(--h) * 100%);
+  height: 100%;
   border-radius: 2px;
   background: var(--mut);
-  transition: height calc(90ms * var(--m)) linear;
+  /* the level moves by scale, not height, so the page is not laid out again many times a second */
+  transform: scaleY(var(--h));
+  transition: transform calc(90ms * var(--m)) linear;
 }
 .barsOn span {
   background: var(--teal);

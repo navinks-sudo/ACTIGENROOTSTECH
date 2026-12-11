@@ -16,6 +16,11 @@ import kit from '../kit/kit.module.css';
 import styles from './projects.module.css';
 
 const LANGS = Lang.options;
+const INDIAN: readonly string[] = ['hi', 'ml', 'ta', 'kn', 'te', 'bn', 'mr', 'pa', 'gu', 'ur'];
+const LANG_GROUPS = [
+  { id: 'in', label: 'Indian languages', has: (l: string) => INDIAN.includes(l) },
+  { id: 'eu', label: 'English and European languages', has: (l: string) => !INDIAN.includes(l) },
+];
 const DOC_WORDS: Record<(typeof DOC_TYPES)[number], string> = {
   baptism: 'Baptism',
   birth: 'Birth',
@@ -94,14 +99,21 @@ export function SettingsForm({
     <fieldset className={styles.settings} disabled={readOnly}>
       <section className={styles.setGroup} aria-labelledby={`${idBase}-lang`}>
         <h3 id={`${idBase}-lang`}>Languages on the pages</h3>
-        <div className={styles.pickList} role="group" aria-labelledby={`${idBase}-lang`}>
-          {LANGS.map((l) => (
-            <label key={l} className={styles.pick}>
-              <input type="checkbox" checked={s.languages.includes(l)} onChange={() => set({ languages: toggle(s.languages, l) })} />
-              <span>{LANGUAGE_NAMES[l]}</span>
-            </label>
-          ))}
-        </div>
+        {LANG_GROUPS.map((g) => (
+          <div key={g.id} className={styles.langGroup} role="group" aria-labelledby={`${idBase}-lang-${g.id}`}>
+            <span id={`${idBase}-lang-${g.id}`} className={styles.langHead}>
+              {g.label}
+            </span>
+            <div className={styles.langGrid}>
+              {LANGS.filter(g.has).map((l) => (
+                <label key={l} className={styles.pick}>
+                  <input type="checkbox" checked={s.languages.includes(l)} onChange={() => set({ languages: toggle(s.languages, l) })} />
+                  <span>{LANGUAGE_NAMES[l]}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
         <label className={styles.setField}>
           <span>Translate into</span>
           <select

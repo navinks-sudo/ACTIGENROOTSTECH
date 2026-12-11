@@ -159,11 +159,8 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
   const tabsText = await t.text('#studio-main [role=tablist]');
   check('S5-10: the queue lists what waits, one row each', rows0 >= 4, `${rows0} rows`);
   check(
-    'S5-10: it has Assign selected, disabled until something is ticked',
-    await inPage<boolean>(
-      t,
-      "[...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Assign selected' && b.disabled)",
-    ),
+    'S5-10: Assign selected stays out of the way until something is ticked',
+    await inPage<boolean>(t, "![...document.querySelectorAll('button')].some((b) => b.textContent.trim().startsWith('Assign selected'))"),
   );
   check(
     'S5-10: it has the tabs All, Mine and Not given to anyone',

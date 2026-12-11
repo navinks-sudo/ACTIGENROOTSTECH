@@ -35,7 +35,7 @@ export function ProjectPage({ params }: { params: Record<string, string> }): Rea
   const [tab, setTab] = useState<Tab>('conflicts');
   const [gap, setGap] = useState(10);
   const q = useResource(() => call(research.project, { gap }, { id }), `research-${id}-${gap}`);
-  useCrumb(q.data ? `Research / ${q.data.project.name}` : 'Research');
+  useCrumb(q.data ? q.data.project.name : 'Research project', [{ label: 'Research', to: '/studio/research' }]);
   return (
     <div className={kit.page}>
       <Status q={q} rows={6}>
