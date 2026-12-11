@@ -37,6 +37,7 @@ import {
 import { POSTCARD } from './sample.ts';
 import { useListen } from './useListen.ts';
 import { SampleReading, WordsTab } from './WordsTab.tsx';
+import { Workbench } from '../audio/Workbench.tsx';
 import s from './Record.module.css';
 
 /** The screen for one file of an Individual account: the file itself, what has been saved about it, and every way to correct, clean, listen to and export it. */
@@ -232,7 +233,30 @@ function Record({
             />
           </div>
           <div role="tabpanel" id={`rec-panel-${shown}`} aria-labelledby={`rec-tab-${shown}`} className={s.panelBody}>
-            {shown === 'words' ? (
+            {shown === 'words' && timed ? (
+              <>
+                <Workbench file={file} view="simple" player={player} />
+                {pages.some((p) => p.text.trim()) ? (
+                  <details className={s.about}>
+                    <summary>Words typed earlier on this file</summary>
+                    <WordsTab
+                      file={file}
+                      variant={variant}
+                      pages={pages}
+                      page={Math.min(page, Math.max(file.pages, 1))}
+                      onPage={setPage}
+                      canEdit={canEdit}
+                      canCheck={canEdit}
+                      reload={reload}
+                      speaking={null}
+                      word={null}
+                      time={time}
+                      onSeek={seek}
+                    />
+                  </details>
+                ) : null}
+              </>
+            ) : shown === 'words' ? (
               <>
                 {postcard ? <SampleReading speaking={listen.speaking} word={listen.word} /> : null}
                 {postcard ? <h3 className={s.sub}>Words saved for this file</h3> : null}
