@@ -64,6 +64,7 @@ export function NewProject({ onDone, onCancel }: { onDone: () => void; onCancel:
       ) : null}
       {withSettings ? (
         <div className={styles.newSettings}>
+          <h2 className={styles.newSettingsTitle}>Settings for the new project</h2>
           <SettingsForm value={settings} onChange={setSettings} workflows={flows.data?.workflows ?? []} idBase="new-project" />
         </div>
       ) : null}

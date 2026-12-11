@@ -1,6 +1,6 @@
 // The shared style sheets take colours, font sizes and radii from tokens.css only, so a new raw value fails here.
 import { strict as assert } from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 const read = (name: string): string => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
@@ -23,6 +23,15 @@ describe('design tokens', () => {
     // --on-teal follows the theme: white on the light teal, deep green on the dark teal
     assert.match(tokens, /\.dk \{[\s\S]*?--on-teal: #08211e;/);
   });
+
+  // Every CSS module takes its colours from tokens too. Audio and Photos are being reworked separately and join this list when they are done.
+  const modules = readdirSync(new URL('../src/', import.meta.url), { recursive: true })
+    .map(String)
+    .map((f) => f.replaceAll('\\', '/'))
+    .filter((f) => f.endsWith('.module.css') && !/^features\/(audio|photos)\//.test(f));
+  it('finds the CSS modules', () => assert.ok(modules.length > 40, String(modules.length)));
+  for (const name of modules)
+    it(`${name} has no raw hex colours`, () => assert.deepEqual(offending(read(name), /#[0-9a-fA-F]{3,8}\b/), []));
 
   for (const name of CLEAN) {
     const css = read(name);

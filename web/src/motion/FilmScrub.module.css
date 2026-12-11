@@ -8,7 +8,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 9;
   border-radius: var(--r2, 12px);
-  background: #101416;
+  background: var(--night);
   cursor: ew-resize;
   touch-action: pan-y;
 }
@@ -30,7 +30,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: rgb(16 20 22 / 72%);
-  color: #fff;
+  color: var(--white);
   font: 600 12px/1.4 var(--sans, system-ui);
   font-variant-numeric: tabular-nums;
 }

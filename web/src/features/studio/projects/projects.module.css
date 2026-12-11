@@ -409,6 +409,11 @@ tr:focus-within .flow span {
   flex-basis: 100%;
   padding-top: 6px;
 }
+.newSettingsTitle {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-18);
+  font-weight: 600;
+}
 
 /* Tags tab */
 .tagCell {

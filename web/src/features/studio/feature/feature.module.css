@@ -44,7 +44,7 @@
   background: var(--amberbg);
 }
 .banner[data-tone='bad'] {
-  background: #fbe5e2;
+  background: var(--redbg);
 }
 .cells {
   display: grid;

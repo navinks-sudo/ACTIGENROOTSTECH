@@ -1,5 +1,5 @@
 .add {
-  --cyan: #00aeef; /* the ACTIGEN logo's blue: the bar and the scan line */
+  --cyan: var(--brand-cyan); /* the ACTIGEN logo's blue: the bar and the scan line */
   position: relative;
   grid-column: span 2;
   min-height: 132px;

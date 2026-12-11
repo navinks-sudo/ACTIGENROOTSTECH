@@ -566,7 +566,7 @@ button.lineBtn:focus-visible {
   transform: translate(-11px, -11px);
   border-radius: 50%;
   background: var(--teal);
-  border: 2px solid #fff;
+  border: 2px solid var(--white);
 }
 .boxMark b,
 .pinMark b {
@@ -587,7 +587,7 @@ button.lineBtn:focus-visible {
   min-width: 0;
   height: auto;
   background: transparent;
-  color: #fff;
+  color: var(--on-teal);
 }
 .boxMark[data-state='permission'],
 .boxMark[data-state='unnamed'] {

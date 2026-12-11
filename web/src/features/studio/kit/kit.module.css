@@ -154,6 +154,10 @@
   gap: 20px;
   max-width: 1280px;
 }
+/* the grid gap already spaces the shared page header */
+.page > header {
+  margin-bottom: 0;
+}
 .mutInline {
   color: var(--mut);
   font-size: 13.5px;
@@ -180,7 +184,19 @@
 
 /* a row of tabs wider than the phone scrolls inside its own box */
 .tabsScroll {
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
+}
+/* the tabs keep their own width (no squeezed two-line labels); the box scrolls instead */
+.tabsScroll > * {
+  width: max-content;
+}
+@media (max-width: 700px) {
+  /* the right edge fades so the row reads as "more this way"; the end padding lets the last tab scroll clear of the fade */
+  .tabsScroll {
+    padding-right: var(--sp-6);
+    mask-image: linear-gradient(to right, black calc(100% - var(--sp-6)), transparent);
+  }
 }

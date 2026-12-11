@@ -258,7 +258,7 @@
   padding: 6px 12px;
   border-radius: var(--r1);
   background: var(--accent);
-  color: #fff;
+  color: var(--white);
 }
 .swatch u {
   color: var(--accent);

@@ -71,7 +71,7 @@
 }
 .done .num {
   background: var(--teal);
-  color: #fff;
+  color: var(--on-teal);
 }
 .titles {
   display: grid;

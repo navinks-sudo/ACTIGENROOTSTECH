@@ -1,5 +1,6 @@
 import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react';
 import { stagger } from '../motion/tokens.ts';
+import { Link, navigate } from '../router.tsx';
 import { Icon } from './Icon.tsx';
 import { ViewSwitch } from './ViewSwitch.tsx';
 import { VisuallyHidden } from './VisuallyHidden.tsx';
@@ -42,6 +43,8 @@ export interface CollectionProps<T> {
   renderThumb: (item: T) => ReactNode;
   /** Opening an item: a click on a card, tile or row, or Enter on its button. */
   onOpen?: (item: T) => void;
+  /** The item's own address. Given instead of onOpen, opening is a real link, so middle-click and "open in a new tab" work. */
+  hrefOf?: (item: T) => string;
   /** A quick look at an item without leaving the screen: an eye button on each card, tile and row. */
   onPreview?: (item: T) => void;
   selection?: Selection;
@@ -67,6 +70,19 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
   const sortable = p.columns.filter((c) => c.sortValue);
   const keys = shown.map(p.getKey);
   const sel = p.selection;
+  const href = p.hrefOf;
+  const open = p.onOpen ?? (href ? (item: T): void => navigate(href(item)) : undefined);
+  /** The control that opens an item: a link when the item has an address, otherwise a button. */
+  const opener = (item: T, cls: string | undefined, children?: ReactNode): ReactNode =>
+    href ? (
+      <Link to={href(item)} className={cls} data-icon-scope="" aria-label={`Open ${p.getLabel(item)}`}>
+        {children}
+      </Link>
+    ) : (
+      <button type="button" className={cls} data-icon-scope="" aria-label={`Open ${p.getLabel(item)}`} onClick={() => open?.(item)}>
+        {children}
+      </button>
+    );
   // Sorting or showing one item three ways gives the person nothing to choose, so those controls wait for a list.
   const several = p.loading || p.items.length > 1;
 
@@ -169,7 +185,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
                     )}
                   </th>
                 ))}
-                {p.onOpen ? (
+                {open ? (
                   <th scope="col" className={cx(styles.go, p.onPreview && styles.goWide)}>
                     <VisuallyHidden>{p.onPreview ? 'Preview and open' : 'Open'}</VisuallyHidden>
                   </th>
@@ -178,7 +194,6 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
             </thead>
             <tbody>
               {shown.map((item, i) => {
-                const open = p.onOpen;
                 return (
                   <tr
                     key={p.getKey(item)}
@@ -202,15 +217,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
                     {open ? (
                       <td className={cx(styles.go, p.onPreview && styles.goWide)}>
                         {peek(item, styles.goBtn ?? '')}
-                        <button
-                          type="button"
-                          className={styles.goBtn}
-                          data-icon-scope=""
-                          aria-label={`Open ${p.getLabel(item)}`}
-                          onClick={() => open(item)}
-                        >
-                          <Icon name="chev" size={16} motion="nudge" />
-                        </button>
+                        {opener(item, styles.goBtn, <Icon name="chev" size={16} motion="nudge" />)}
                       </td>
                     ) : null}
                   </tr>
@@ -228,9 +235,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
               style={cssVars({ '--i': Math.min(i, stagger.max) })}
             >
               {view === 'grid' ? p.renderCard(item) : p.renderThumb(item)}
-              {p.onOpen ? (
-                <button type="button" className={styles.stretch} aria-label={`Open ${p.getLabel(item)}`} onClick={() => p.onOpen?.(item)} />
-              ) : null}
+              {open ? opener(item, styles.stretch) : null}
               {tick(item, cx(styles.box, styles.boxFloat))}
               {peek(item, styles.peek ?? '')}
             </li>

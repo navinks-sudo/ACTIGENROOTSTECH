@@ -95,7 +95,7 @@ export function PeoplePage(): ReactNode {
           getKey={(p) => p.id}
           getLabel={(p) => p.name}
           columns={COLUMNS}
-          onOpen={(p) => navigate(`/app/people/${p.id}`)}
+          hrefOf={(p) => `/app/people/${p.id}`}
           empty={<p>{text ? 'Nobody matches. Clear the search to see everyone.' : t('person.none')}</p>}
           toolbar={<SearchBox label="Search people" placeholder="Search by name" value={text} onChange={setText} />}
           renderCard={(p) => <CollectionCard title={p.name} icon="user" facts={[life(p)].filter(Boolean)} badge={flag(p)} />}

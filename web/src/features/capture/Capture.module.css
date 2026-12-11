@@ -93,15 +93,15 @@
   aspect-ratio: 4 / 3;
   max-height: 70vh;
   border-radius: var(--r3);
-  background: #1d2321;
-  color: #fffdf8;
+  background: var(--night);
+  color: var(--night-ink);
 }
 .video {
   grid-area: 1 / 1;
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #1d2321;
+  background: var(--night);
 }
 .video[hidden] {
   display: none;
@@ -160,7 +160,7 @@
   overflow: hidden;
   max-height: 70vh;
   border-radius: var(--r3);
-  background: #1d2321;
+  background: var(--night);
 }
 .review img {
   display: block;
