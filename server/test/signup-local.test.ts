@@ -42,3 +42,14 @@ describe('sign-up without e-mail', () => {
     assert.equal(test.app.db.one('SELECT 1 AS x FROM users WHERE email=?', 'ada@example.test'), undefined);
   });
 });
+
+describe('own address', () => {
+  it('treats localhost and 127.0.0.1 on the same port as the same place only on this computer', async () => {
+    const { sameOrigin } = await import('../src/server.ts');
+    const local = { origin: 'http://127.0.0.1:8096', env: 'local' };
+    assert.equal(sameOrigin(local, 'http://localhost:8096'), true);
+    assert.equal(sameOrigin(local, 'http://localhost:8097'), false);
+    assert.equal(sameOrigin(local, 'http://evil.example'), false);
+    assert.equal(sameOrigin({ ...local, env: 'production' }, 'http://localhost:8096'), false);
+  });
+});
