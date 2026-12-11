@@ -10,12 +10,15 @@ export interface ToastAction {
 export interface ToastOptions {
   tone?: ToastTone;
   action?: ToastAction;
+  /** Runs once when the toast goes without its button being pressed (time up, closed or pushed out). */
+  onDone?: () => void;
 }
 export interface ToastItem {
   id: number;
   text: string;
   tone: ToastTone;
   action: ToastAction | null;
+  onDone: (() => void) | null;
   /** How long it stays, in ms. */
   life: number;
   leaving: boolean;
@@ -32,6 +35,7 @@ export function makeToast(text: string, opts: ToastOptions = {}): ToastItem {
     text,
     tone: opts.tone ?? 'info',
     action: opts.action ?? null,
+    onDone: opts.onDone ?? null,
     life: toastMs(text, Boolean(opts.action)),
     leaving: false,
   };

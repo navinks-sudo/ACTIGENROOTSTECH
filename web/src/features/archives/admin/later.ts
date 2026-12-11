@@ -9,6 +9,8 @@ export interface Timers {
 export interface Later {
   /** Starts the wait; `fire` runs when the time is up or when `flush` is called. */
   add: (id: string, ms: number, fire: () => void) => void;
+  /** Runs the work now (the Undo toast has gone). */
+  now: (id: string) => void;
   /** Undo: the work never runs. Returns false when it already ran. */
   undo: (id: string) => boolean;
   /** Leaving the page: everything still waiting runs now, so nothing the person asked for is lost. */
@@ -28,6 +30,11 @@ export function makeLater(t: Timers): Later {
       const old = jobs.get(id);
       if (old) t.clear(old.timer);
       jobs.set(id, { timer: t.set(() => run(id), ms), fire });
+    },
+    now: (id) => {
+      const job = jobs.get(id);
+      if (job) t.clear(job.timer);
+      run(id);
     },
     undo: (id) => {
       const job = jobs.get(id);

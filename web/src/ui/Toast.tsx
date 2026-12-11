@@ -24,6 +24,8 @@ function Toast({
   onGone: (id: number) => void;
 }): ReactNode {
   const timer = useRef<Countdown | null>(null);
+  const acted = useRef(false);
+  const { onDone } = item;
   useEffect(() => {
     const c = new Countdown(item.life, () => onLeave(item.id));
     timer.current = c;
@@ -35,9 +37,10 @@ function Toast({
   }, [paused]);
   useEffect(() => {
     if (!item.leaving) return;
+    if (!acted.current) onDone?.();
     const t = window.setTimeout(() => onGone(item.id), exitMs(duration.base));
     return () => window.clearTimeout(t);
-  }, [item.leaving, item.id, onGone]);
+  }, [item.leaving, item.id, onGone, onDone]);
   return (
     <li className={cx(styles.toast, item.leaving && styles.leaving)} data-tone={item.tone}>
       {item.tone === 'ok' ? <Icon name="check" size={16} /> : item.tone === 'bad' ? <Icon name="alert" size={16} /> : null}
@@ -47,6 +50,7 @@ function Toast({
           type="button"
           className={styles.action}
           onClick={() => {
+            acted.current = true;
             item.action?.onAction();
             onLeave(item.id);
           }}

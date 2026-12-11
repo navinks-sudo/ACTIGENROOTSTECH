@@ -29,6 +29,17 @@ describe('undo later', () => {
     assert.equal(ran, 1);
     assert.equal(q.undo('a'), false, 'too late to undo');
   });
+  it('runs at once when the toast goes, and only once', () => {
+    const c = clock();
+    const q = makeLater(c);
+    let ran = 0;
+    q.add('a', 120_000, () => ran++);
+    q.now('a');
+    assert.equal(ran, 1);
+    c.tick(200_000);
+    assert.equal(ran, 1);
+    assert.equal(q.undo('a'), false);
+  });
   it('never runs a change that was undone', () => {
     const c = clock();
     const q = makeLater(c);

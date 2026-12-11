@@ -20,13 +20,14 @@ export function useLater(): {
     });
   const later = (id: string, text: string, work: () => Promise<unknown>, done: () => void): void => {
     setHidden((h) => new Set(h).add(id));
-    queue.current.add(id, toastMs(text, true), () => {
+    // The toast waits while the pointer rests on it, so the work runs when the toast goes; the long timer is only a safety net.
+    queue.current.add(id, toastMs(text, true) * 20, () => {
       void work().then(done, (e: unknown) => {
         show(id);
         toast(msg(e), { tone: 'bad' });
       });
     });
-    toast(text, { action: { label: 'Undo', onAction: () => queue.current.undo(id) && show(id) } });
+    toast(text, { action: { label: 'Undo', onAction: () => queue.current.undo(id) && show(id) }, onDone: () => queue.current.now(id) });
   };
   return { hidden, later };
 }
