@@ -627,7 +627,11 @@ export function MfaCode(): ReactNode {
 
 /** A board shown as it is, for the screens that have no working parts yet. */
 export function OpenPage({ id }: { id: string }): ReactNode {
-  return <OpenBoard id={id} patch={() => undefined} />;
+  return (
+    <div data-drawn-board={id} style={{ display: 'contents' }}>
+      <OpenBoard id={id} patch={() => undefined} />
+    </div>
+  );
 }
 
 // ---- the landing page ----

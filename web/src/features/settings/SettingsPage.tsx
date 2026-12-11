@@ -1,28 +1,21 @@
 import { useState, type ReactNode } from 'react';
 import { admin } from '../../../../shared/contract/admin.ts';
 import { call } from '../../api.ts';
-import { Methods, SettingsBoard } from '../../pages/socialStep.tsx';
+import { Methods, useSocialNotice } from '../../pages/socialStep.tsx';
 import { Link, navigate, useRoute } from '../../router.tsx';
 import { useMe } from '../../session.tsx';
 import { Switch, msg, useData } from '../../ui.tsx';
 import { PageHeader } from '../../ui/PageHeader.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import styles from '../space/Space.module.css';
-import { AccountSecurity, ChangeEmail, ChangePassword, DeleteAccount, MySessions, Passkeys, TwoStep } from './Security.tsx';
+import { ChangeEmail, ChangePassword, DeleteAccount, MySessions, Passkeys, SsoAdmin, TwoStep } from './Security.tsx';
 
 type Tab = 'privacy' | 'signin' | 'data';
 
-/** /app/settings: an Individual account gets the typed screen; the other account types keep their own board, with the account security parts under it. */
+/** /app/settings, for every kind of account. */
 export function SettingsRoute(): ReactNode {
-  const me = useMe();
-  return me.accountType === 'individual' ? (
-    <SettingsPage />
-  ) : (
-    <>
-      <SettingsBoard />
-      <AccountSecurity />
-    </>
-  );
+  useSocialNotice();
+  return <SettingsPage />;
 }
 
 /** Settings and privacy (S4-14): who may see living people, how you sign in, where you are signed in, and your data. Everything is off or careful until you change it. */
@@ -133,6 +126,8 @@ function SignIn(): ReactNode {
       <Passkeys />
       <MySessions />
       <ChangeEmail />
+      {/* an organisation's own single sign-on: shown to its Admin only */}
+      <SsoAdmin />
     </>
   );
 }

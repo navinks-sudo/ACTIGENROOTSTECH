@@ -15,7 +15,6 @@ import { navigate, useRoute } from '../router.tsx';
 import { useMe, useSession } from '../session.tsx';
 import { Button } from '../ui/Button.tsx';
 import { Skeleton, msg, useData, useToast } from '../ui.tsx';
-import { BoardPage } from './board.tsx';
 import { OpenBoard, OpenPage, Problem, Split, deep, styleOf, useRun } from './authBoards.tsx';
 import { socialNotice } from './socialNotice.ts';
 import { IndividualFirstRun } from '../features/firstrun/IndividualFirstRun.tsx';
@@ -309,8 +308,8 @@ export function Methods(): ReactNode {
   );
 }
 
-/** /app/settings: the canvas board, with the real sign-in methods added to its "Sign-in and security" card. */
-export function SettingsBoard(): ReactNode {
+/** On /app/settings: says once, when the page opens, whether linking a Google, Microsoft, Apple or Facebook sign-in worked. */
+export function useSocialNotice(): void {
   const { query } = useRoute();
   const toast = useToast();
   useEffect(() => {
@@ -321,15 +320,4 @@ export function SettingsBoard(): ReactNode {
     // said once, when the page opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const patch: Patch = (el) => {
-    if (el.t === 'div' && hasCls(el, 'card') && textOf(el).includes('Sign-in and security'))
-      return (
-        <div className={el.a?.class} style={styleOf(el)}>
-          <Tree nodes={el.c ?? []} patch={patch} />
-          <Methods />
-        </div>
-      );
-    return undefined;
-  };
-  return <BoardPage id="S4-14" patch={patch} />;
 }

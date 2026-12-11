@@ -59,6 +59,13 @@ export const TOOL_BOARDS: Record<string, ToolBoardSpec> = {
     sub: 'Pick a story. We draft it from your own files and show where every line came from, once the writing engine is connected.',
     tools: [107, 108, 117, 110, 116, 118, 119, 109],
   },
+  'S4-31': {
+    title: 'Memory fun',
+    sub: 'Make an old photo move, talk, sing or dance, for family eyes only. Nothing is made until a picture engine is connected.',
+    tools: [121, 122, 123, 124, 125, 126, 150],
+    kinds: ['photo'],
+    filesTitle: 'Photos in your space',
+  },
   'S4-17': {
     title: 'Read a headstone',
     sub: 'Photograph a grave, or use a photo you already have. Reading the worn letters needs a reading engine; adding the photo works now.',
