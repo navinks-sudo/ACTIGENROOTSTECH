@@ -177,7 +177,7 @@ const Redirect = ({ to }: { to: string }): ReactNode => {
 /** Canvas addresses of Studio pages that live at another address in the app: each opens the working page. */
 const MOVED: [string, (p: Record<string, string>) => string][] = [
   ['/studio/files/:id/apply', (p) => `/studio/files/${p.id ?? ''}/edit`],
-  ['/studio/files/:id/export', () => '/studio/projects'],
+  ['/studio/files/:id/export', (p) => `/studio/files/${p.id ?? ''}/read`],
   ['/studio/cemeteries/:id', (p) => `/studio/projects/${p.id ?? ''}/stones`],
   ['/studio/headstones/:id', (p) => `/studio/stones/${p.id ?? ''}/edit`],
   ['/studio/headstones/:id/text', (p) => `/studio/stones/${p.id ?? ''}/transcription`],
