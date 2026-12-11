@@ -39,26 +39,51 @@ export function autoStart(app: App, f: { id: string; space_id: string; collectio
     f.space_id,
   );
   if (!wf) return; // the workflow was removed since; there is nothing to start
-  const steps = z.array(WorkflowStep).catch([]).parse(JSON.parse(wf.steps));
+  createRun(app, { space: f.space_id, project: f.collection_id, version, wf, trigger: 'auto', fileId: f.id, by: f.uploaded_by });
+}
+
+/**
+ * Records a queued run of a workflow for one file. The steps are copied in as they are now (with each step's own note and condition),
+ * so a workflow changed later does not change a run already going. The run worker (runner.ts) moves it from here.
+ */
+export function createRun(
+  app: App,
+  o: {
+    space: string;
+    project: string;
+    version: number;
+    wf: { id: string; name: string; steps: string };
+    trigger: 'auto' | 'manual';
+    fileId: string;
+    by: string;
+  },
+): string {
+  const steps = z.array(WorkflowStep).catch([]).parse(JSON.parse(o.wf.steps));
+  const id = newId();
   app.db.run(
-    'INSERT INTO runs(id,space_id,collection_id,workflow_id,workflow_name,settings_version,status,trigger,file_id,steps,created_by,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
-    newId(),
-    f.space_id,
-    f.collection_id,
-    wf.id,
-    wf.name,
-    version,
+    'INSERT INTO runs(id,space_id,collection_id,workflow_id,workflow_name,settings_version,status,trigger,file_id,steps,created_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    id,
+    o.space,
+    o.project,
+    o.wf.id,
+    o.wf.name,
+    o.version,
     'queued',
-    'auto',
-    f.id,
+    o.trigger,
+    o.fileId,
     JSON.stringify(
       steps.map((s) => ({
         id: s.id,
         kind: s.kind,
         state: ENGINE_STEPS.has(s.kind) && !app.engine.connected ? 'not_connected' : 'waiting',
+        note: ENGINE_STEPS.has(s.kind) && !app.engine.connected ? 'Not connected: no engine is switched on for this step.' : '',
+        memo: s.note,
+        when: s.when,
       })),
     ),
-    f.uploaded_by,
+    o.by,
+    now(),
     now(),
   );
+  return id;
 }

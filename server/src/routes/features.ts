@@ -215,48 +215,17 @@ export function featureRoutes(r: Routes): void {
     });
     if (c.actor.kind === 'guest' && files.length > limitFor(app, null, 'guest.pages_at_a_time', 1))
       throw new HttpError(403, 'A guest pass works on one page at a time.', 'guest_limit');
-    const credits = estimate(app, files);
-    const id = newId();
-    const t = now();
-    const limited = c.limited !== null;
-    const status = app.engine.connected ? 'queued' : 'not_connected';
-    const NOT_CONNECTED =
-      'Not connected. The engine that makes this result is not set up yet, so nothing ran and nothing was charged. You can type the result in yourself.';
-    const message = [limited ? `limited: ${c.limited}` : '', app.engine.connected ? '' : NOT_CONNECTED].filter(Boolean).join(' | ');
-    app.db.run(
-      'INSERT INTO jobs(id,space_id,feature_no,file_ids,options,status,message,credits,created_by,created) VALUES(?,?,?,?,?,?,?,?,?,?)',
-      id,
-      c.spaceId,
-      no,
-      JSON.stringify(i.fileIds),
-      JSON.stringify(i.options),
-      status,
-      message,
-      credits,
-      c.user.id,
-      t,
-    );
-    audit(app.db, {
+    const { id, go } = startJob(app, {
       space: c.spaceId,
-      actor: c.user.id,
+      user: c.user.id,
       role: c.actor.baseRole,
-      action: 'job.start',
-      target: `feature ${no}`,
-      detail: { files: i.fileIds.length, engine: app.engine.connected },
+      no,
+      files,
+      options: i.options,
+      limited: c.limited,
       rid: c.rid,
     });
-    if (app.engine.connected) {
-      const held =
-        credits > 0 ? hold(app.db, c.spaceId, c.user.id, id, credits, personalLimit(app.db, c.spaceId, c.user.id, c.actor.baseRole)) : 'ok';
-      if (held !== 'ok') {
-        app.db.run(
-          "UPDATE jobs SET status='failed', message=?, finished=? WHERE id=?",
-          held === 'over_limit' ? 'Your monthly credit limit would be passed.' : 'Not enough credits.',
-          now(),
-          id,
-        );
-      } else void runEngine(app, c.spaceId, c.user.id, no, id, files, i.options, credits);
-    }
+    go();
     const row = app.db.one<JobRow>('SELECT * FROM jobs WHERE id=?', id);
     if (!row) throw new HttpError(500, 'Something went wrong on our side.', 'server');
     return { job: toJob(row), approval: null };
@@ -433,6 +402,67 @@ export function featureRoutes(r: Routes): void {
 }
 const featureLevelOf = (v: string): 'Full' | 'Limited' | 'View only' | 'Request approval' | 'Hidden' =>
   v === 'Full' || v === 'Limited' || v === 'View only' || v === 'Request approval' ? v : 'Hidden';
+
+/**
+ * Records a feature job for these files (credits held when an engine is connected) and gives back `go`, which starts the engine.
+ * Call `go` after the transaction that holds the job is committed, so the engine never works on a job that was undone.
+ */
+export function startJob(
+  app: App,
+  o: {
+    space: string;
+    user: string;
+    role: string;
+    no: number;
+    files: FileRow[];
+    options: Record<string, unknown>;
+    limited: string | null;
+    rid: string;
+  },
+): { id: string; go: () => void } {
+  const credits = estimate(app, o.files);
+  const id = newId();
+  const NOT_CONNECTED =
+    'Not connected. The engine that makes this result is not set up yet, so nothing ran and nothing was charged. You can type the result in yourself.';
+  const message = [o.limited !== null ? `limited: ${o.limited}` : '', app.engine.connected ? '' : NOT_CONNECTED]
+    .filter(Boolean)
+    .join(' | ');
+  app.db.run(
+    'INSERT INTO jobs(id,space_id,feature_no,file_ids,options,status,message,credits,created_by,created) VALUES(?,?,?,?,?,?,?,?,?,?)',
+    id,
+    o.space,
+    o.no,
+    JSON.stringify(o.files.map((f) => f.id)),
+    JSON.stringify(o.options),
+    app.engine.connected ? 'queued' : 'not_connected',
+    message,
+    credits,
+    o.user,
+    now(),
+  );
+  audit(app.db, {
+    space: o.space,
+    actor: o.user,
+    role: o.role,
+    action: 'job.start',
+    target: `feature ${o.no}`,
+    detail: { files: o.files.length, engine: app.engine.connected },
+    rid: o.rid,
+  });
+  let go = (): void => undefined;
+  if (app.engine.connected) {
+    const held = credits > 0 ? hold(app.db, o.space, o.user, id, credits, personalLimit(app.db, o.space, o.user, o.role)) : 'ok';
+    if (held !== 'ok')
+      app.db.run(
+        "UPDATE jobs SET status='failed', message=?, finished=? WHERE id=?",
+        held === 'over_limit' ? 'Your monthly credit limit would be passed.' : 'Not enough credits.',
+        now(),
+        id,
+      );
+    else go = () => void runEngine(app, o.space, o.user, o.no, id, o.files, o.options, credits);
+  }
+  return { id, go };
+}
 
 /** Runs the connected engine for a job and stores what comes back as drafts. Credits are held first and settled by what was really used. */
 async function runEngine(

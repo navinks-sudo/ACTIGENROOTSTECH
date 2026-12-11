@@ -9,6 +9,7 @@ import { idemKey, recall, remember } from '../idempotency.ts';
 import { notify } from '../notices.ts';
 import { cancelPages, latestRow, refreshJob, retryPages, RUN_FEATURE, startRun, toDocPage, type DocPageRow } from '../pipeline.ts';
 import type { Ctx, Routes } from '../router.ts';
+import { sendBackRuns } from '../runner.ts';
 import { fileVisible } from './features.ts';
 import { loadFile, parsePage } from './library.ts';
 
@@ -181,6 +182,7 @@ export function pageRoutes(r: Routes): void {
         app.clock(),
         row.id,
       );
+      sendBackRuns(app, c.spaceId, f.id, page, i.note, c.user.id);
       if (before) {
         app.db.run(
           "INSERT INTO review_assignments(space_id,kind,item_id,assignee,assigned_by,at) VALUES(?,'page',?,?,?,?) ON CONFLICT(space_id,kind,item_id) DO UPDATE SET assignee=excluded.assignee, assigned_by=excluded.assigned_by, at=excluded.at",

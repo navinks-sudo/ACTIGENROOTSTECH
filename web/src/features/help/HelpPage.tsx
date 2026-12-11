@@ -28,7 +28,7 @@ const FAQ = (studio: boolean): readonly { q: string; a: string }[] => [
         },
         {
           q: 'Can I save the steps I use as a workflow?',
-          a: 'An Admin can build and save workflows on the Workflows page, or save the restoration tools of a page as one. A saved workflow is a plan the workspace keeps. Files are not sent through it by themselves yet.',
+          a: "An Admin can build and save workflows on the Workflows page, or save the restoration tools of a page as one. Choose one in a project's settings and each file goes through its steps, by itself when it arrives or with Run this workflow now. A run waits for a person at a Review or Approval step.",
         },
       ]
     : [

@@ -25,7 +25,7 @@ const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Someth
 const snapshot = (d: Draft | null): string => (d ? JSON.stringify([d.name, d.steps]) : '');
 const FIELD = { confidence: 'How sure the reading was (%)', pages: 'Number of pages' } as const;
 
-/** S5-11: build a workflow out of steps and simple conditions, and keep it. A saved workflow is a plan the workspace keeps: nothing sends files through it yet. */
+/** S5-11: build a workflow out of steps and simple conditions, and keep it. A project that names a saved workflow sends each file through it, one step at a time. */
 export function WorkflowBuilder({
   workflows,
   canEdit,
@@ -260,7 +260,10 @@ export function WorkflowBuilder({
                       </div>
                     ) : null}
                     {s.when?.field === 'confidence' ? (
-                      <p className={styles.hint}>How sure the reading was is not recorded yet, so this condition is kept as a plan.</p>
+                      <p className={styles.hint}>
+                        With no reading engine connected, how sure the reading was is not known. Then the file goes the way that reaches a
+                        person.
+                      </p>
                     ) : null}
                   </div>
                   {canEdit ? (
@@ -282,8 +285,9 @@ export function WorkflowBuilder({
           </ol>
           {draft.steps.length === 0 ? <p className={kit.empty}>This workflow has no steps. Add one above.</p> : null}
           <p className={kit.mutInline}>
-            A saved workflow is a plan the workspace keeps. Files are not sent through it by themselves yet, and the steps marked Not
-            connected need the reading engine.
+            Choose a saved workflow in a project&apos;s settings. Each file then goes through its steps: by itself when it arrives (with
+            Start by itself on), or with Run this workflow now on the project. Steps marked Not connected need the reading engine; until it
+            is connected they are passed over and nothing is made for them.
           </p>
           {problem ? (
             <p className={kit.problemText} role="alert">

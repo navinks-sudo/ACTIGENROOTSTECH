@@ -447,13 +447,23 @@ tr:focus-within .flow span {
   color: var(--red);
 }
 .runSteps {
-  display: flex;
+  display: grid;
   flex-basis: 100%;
-  flex-wrap: wrap;
   gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.runStep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+}
+.runEnd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
 }
 
 /* where every page stands: one band, read in the order a page moves */

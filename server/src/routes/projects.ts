@@ -13,13 +13,18 @@ import { audit } from '../audit.ts';
 import { decideFeature, decidePlatform, refuse } from '../authz.ts';
 import type { App } from '../context.ts';
 import { newId, now } from '../db.ts';
-import { HttpError } from '../http.ts';
-import { currentSettings } from '../projectSettings.ts';
+import { readFile } from 'node:fs/promises';
+import { createRun, currentSettings } from '../projectSettings.ts';
+import { parseSteps, runExportPath, stopRun, type RunRow } from '../runner.ts';
+import { token } from '../crypto.ts';
+import { HttpError, securityHeaders } from '../http.ts';
+import { RUN_FEATURE } from '../pipeline.ts';
 import type { Ctx, Routes } from '../router.ts';
 import { fileVisible } from './features.ts';
 
 const BROWSE = 156; // the Studio's project view
 const READER = 37; // typing and correcting what is on a page
+const EXPORT = 151; // Export everything
 const SETTINGS_KEY = 'approvals.configure'; // the role matrix gives this to the Admin (the Owner of a personal account) only
 const MAX_PAGES = 1000;
 const NO_ENGINE = 'Finding tags by itself needs the reading engine, which is not connected. Tags are filled in by hand.';
@@ -318,36 +323,135 @@ export function projectRoutes(r: Routes): void {
 
   r.add(projects.runs, { guard: { feature: BROWSE, action: 'view' } }, async (c) => {
     const p = projectIn(c);
-    const rows = c.app.db.all<{
-      id: string;
-      workflow_name: string;
-      settings_version: number;
-      status: string;
-      trigger: string;
-      file_id: string | null;
-      steps: string;
-      created_by: string;
-      created: string;
-      name: string | null;
-      living: string | null;
-    }>(
-      'SELECT r.id,r.workflow_name,r.settings_version,r.status,r.trigger,r.file_id,r.steps,r.created_by,r.created,f.name,f.living FROM runs r LEFT JOIN files f ON f.id=r.file_id WHERE r.collection_id=? AND r.space_id=? ORDER BY r.created DESC LIMIT 50',
+    const rows = c.app.db.all<RunRow & { name: string | null; living: string | null }>(
+      'SELECT r.*,f.name,f.living FROM runs r LEFT JOIN files f ON f.id=r.file_id WHERE r.collection_id=? AND r.space_id=? ORDER BY r.created DESC LIMIT 50',
       p.id,
       c.spaceId,
     );
+    const wf = workflowOf(c, p.id);
+    const start = decideFeature(c.app, c.actor, RUN_FEATURE, 'run').outcome;
     return {
-      runs: rows.map((x) => ({
-        id: x.id,
-        workflowName: x.workflow_name,
-        settingsVersion: x.settings_version,
-        status: RunOut.shape.status.catch('failed').parse(x.status),
-        trigger: x.trigger === 'manual' ? ('manual' as const) : ('auto' as const),
-        // the name of a file this person may not see is not shown
-        fileName: x.name !== null && fileVisible(c.app, c.actor, { living: x.living ?? 'unsure', collection_id: p.id }) ? x.name : null,
-        steps: z.array(RunStep).catch([]).parse(JSON.parse(x.steps)),
-        by: nameOf(c.app, x.created_by),
-        created: x.created,
-      })),
+      runs: rows.map((x) => runOut(c, p.id, x)),
+      workflowName: wf?.name ?? null,
+      may: { start: wf !== undefined && (start === 'allow' || start === 'limited'), stop: mayStop(c) },
     };
   });
+
+  // "Run this workflow now": the project's workflow for each file already in it, except files that have a run of it still going.
+  r.add(projects.runNow, { guard: { feature: RUN_FEATURE, action: 'run' } }, async (c) => {
+    const { app } = c;
+    const p = projectIn(c);
+    const wf = workflowOf(c, p.id);
+    if (!wf) throw new HttpError(400, 'This project has no workflow yet. Choose one in Settings first.', 'no_workflow');
+    const version = currentSettings(app, p.id).version;
+    const files = app.db
+      .all<FileLine>(
+        "SELECT id,name,mime,pages,living,collection_id FROM files WHERE space_id=? AND collection_id=? AND status='active' ORDER BY created LIMIT 500",
+        c.spaceId,
+        p.id,
+      )
+      .filter((f) => fileVisible(app, c.actor, f));
+    let started = 0;
+    let going = 0;
+    app.db.tx(() => {
+      for (const f of files) {
+        if (
+          app.db.one("SELECT 1 AS x FROM runs WHERE file_id=? AND workflow_id=? AND status IN ('queued','running','waiting')", f.id, wf.id)
+        ) {
+          going++;
+          continue;
+        }
+        createRun(app, { space: c.spaceId, project: p.id, version, wf, trigger: 'manual', fileId: f.id, by: c.user.id });
+        started++;
+      }
+      audit(app.db, {
+        space: c.spaceId,
+        actor: c.user.id,
+        role: c.actor.baseRole,
+        action: 'run.manual',
+        target: p.name,
+        detail: { workflow: wf.name, started, going },
+        rid: c.rid,
+      });
+    });
+    return { started, going };
+  });
+
+  r.add(projects.stopRun, { guard: { platform: SETTINGS_KEY, action: 'admin' } }, async (c) => {
+    const p = projectIn(c);
+    const id = c.params.run ?? '';
+    if (!c.app.db.one('SELECT 1 AS x FROM runs WHERE id=? AND collection_id=? AND space_id=?', id, p.id, c.spaceId))
+      throw new HttpError(404, 'That run is not here.', 'not_found');
+    if (!stopRun(c.app, c.spaceId, id, c.user.id, c.actor.baseRole, c.rid))
+      throw new HttpError(409, 'That run has already ended.', 'already');
+    const row = c.app.db.one<RunRow & { name: string | null; living: string | null }>(
+      'SELECT r.*,f.name,f.living FROM runs r LEFT JOIN files f ON f.id=r.file_id WHERE r.id=?',
+      id,
+    );
+    if (!row) throw new HttpError(404, 'That run is not here.', 'not_found');
+    return { run: runOut(c, p.id, row) };
+  });
+
+  r.add(projects.runExport, { guard: { feature: EXPORT, action: 'export' }, raw: true }, async (c) => {
+    const { app } = c;
+    const p = projectIn(c);
+    const run = app.db.one<RunRow & { living: string | null }>(
+      'SELECT r.*,f.living FROM runs r LEFT JOIN files f ON f.id=r.file_id WHERE r.id=? AND r.collection_id=? AND r.space_id=?',
+      c.params.run ?? '',
+      p.id,
+      c.spaceId,
+    );
+    const step = run ? parseSteps(run.steps).find((s) => s.id === c.params.step && s.kind === 'export' && s.state === 'done') : undefined;
+    // the same file rules as the project's own export: a file this person may not see, or one that might show someone alive, is not here
+    if (!run || !step || run.living === null || !fileVisible(app, c.actor, { living: run.living, collection_id: p.id }))
+      throw new HttpError(404, 'That export is not here.', 'not_found');
+    if (run.living !== 'no' && run.living !== 'opened') throw new HttpError(404, 'That export is not here.', 'not_found');
+    const bytes = await readFile(runExportPath(app, run.id, step.id)).catch(() => null);
+    if (!bytes) throw new HttpError(404, 'This export is not on the disk any more.', 'file_missing');
+    audit(app.db, {
+      space: c.spaceId,
+      actor: c.user.id,
+      role: c.actor.baseRole,
+      action: 'export.run.download',
+      target: p.name,
+      detail: { run: run.id },
+      rid: c.rid,
+    });
+    c.res.writeHead(200, {
+      ...securityHeaders(token(9), app.cfg),
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${p.name.replace(/[^A-Za-z0-9._ -]/g, '_') || 'project'}-run.pdf"`,
+      'Content-Length': String(bytes.length),
+      'Cache-Control': 'no-store',
+    });
+    c.res.end(bytes);
+  });
+}
+
+/** The workflow the project's settings name, if it is still in this space. */
+function workflowOf(c: Ctx, project: string): { id: string; name: string; steps: string } | undefined {
+  const id = currentSettings(c.app, project).settings.workflow_id;
+  return id
+    ? c.app.db.one<{ id: string; name: string; steps: string }>(
+        'SELECT id,name,steps FROM workflows WHERE id=? AND space_id=?',
+        id,
+        c.spaceId,
+      )
+    : undefined;
+}
+const mayStop = (c: Ctx): boolean => mayEdit(c);
+function runOut(c: Ctx, project: string, x: RunRow & { name: string | null; living: string | null }): RunOut {
+  return {
+    id: x.id,
+    workflowName: x.workflow_name,
+    settingsVersion: x.settings_version,
+    status: RunOut.shape.status.catch('failed').parse(x.status),
+    reason: x.reason,
+    trigger: x.trigger === 'manual' ? 'manual' : 'auto',
+    // the name of a file this person may not see is not shown
+    fileName: x.name !== null && fileVisible(c.app, c.actor, { living: x.living ?? 'unsure', collection_id: project }) ? x.name : null,
+    steps: z.array(RunStep).catch([]).parse(parseSteps(x.steps)),
+    by: nameOf(c.app, x.created_by),
+    created: x.created,
+  };
 }
