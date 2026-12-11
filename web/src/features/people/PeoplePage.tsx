@@ -50,7 +50,8 @@ const COLUMNS: readonly Column<PersonOut>[] = [
 export function PeoplePage(): ReactNode {
   const q = useData(() => call(people.list, { limit: 200, offset: 0 }), 'people-page');
   const [text, setText] = useState('');
-  const [view, setView] = useState('list');
+  // The tree opens first, as on the big family-history sites; ?view=list opens the list.
+  const [view, setView] = useState(() => (new URLSearchParams(location.search).get('view') === 'list' ? 'list' : 'tree'));
   const shown = useMemo(() => {
     const word = text.trim().toLowerCase();
     return (q.data?.people ?? []).filter((p) => !word || p.name.toLowerCase().includes(word));
@@ -68,8 +69,8 @@ export function PeoplePage(): ReactNode {
       />
       <Tabs
         items={[
-          { id: 'list', label: 'List of people', icon: 'list' },
           { id: 'tree', label: 'Tree diagram', icon: 'tree' },
+          { id: 'list', label: 'List of people', icon: 'list' },
           { id: 'glance', label: 'At a glance', icon: 'bars' },
         ]}
         value={view}

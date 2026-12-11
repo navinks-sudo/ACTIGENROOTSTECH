@@ -76,6 +76,18 @@ export const PersonIn = z.object({
   sex: Sex.optional(),
 });
 export type PersonIn = z.input<typeof PersonIn>;
+/** A change to a person: only the fields sent change. No defaults here, so leaving born/died/notes out keeps what was recorded. */
+export const PersonPatch = z
+  .object({
+    name: Name,
+    born: DateText,
+    died: DateText,
+    deceased: z.boolean(),
+    minor: z.boolean(),
+    notes: Text(2000),
+    sex: Sex,
+  })
+  .partial();
 export const SearchOut = z.object({
   people: z.array(z.object({ id: Id, name: z.string(), born: z.string(), why: z.string() })),
   files: z.array(z.object({ id: Id, name: z.string(), kind: z.string() })),
@@ -113,7 +125,7 @@ export const people = {
   ),
   get: ep('GET', '/api/people/:id', Empty, PersonDetail),
   add: ep('POST', '/api/people', PersonIn, z.object({ person: PersonOut })),
-  edit: ep('PATCH', '/api/people/:id', PersonIn.partial(), z.object({ person: PersonOut })),
+  edit: ep('PATCH', '/api/people/:id', PersonPatch, z.object({ person: PersonOut })),
   remove: ep('DELETE', '/api/people/:id', Empty, Ok),
   open: ep('POST', '/api/people/:id/open', z.object({ opened: z.boolean() }), z.object({ person: PersonOut })),
   face: ep('PUT', '/api/people/:id/face', z.object({ allowed: z.boolean() }), z.object({ person: PersonOut })),
