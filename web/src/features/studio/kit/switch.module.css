@@ -47,7 +47,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   box-shadow: var(--sh1);
   transition: transform calc(var(--d-base) * var(--m, 1)) var(--e-spring);
 }

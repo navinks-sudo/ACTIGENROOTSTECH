@@ -106,7 +106,7 @@ h3.el {
 .btn.p {
   background: var(--teal);
   border-color: var(--teal);
-  color: #fff;
+  color: var(--on-teal);
 }
 .btn.g {
   background: transparent;
@@ -176,7 +176,7 @@ h3.el {
 .chipf.on {
   background: var(--teal);
   border-color: var(--teal);
-  color: #fff;
+  color: var(--on-teal);
 }
 .rl {
   display: inline-flex;
@@ -208,11 +208,11 @@ h3.el {
 .rl.on {
   background: var(--teal);
   border-color: var(--teal);
-  color: #fff;
+  color: var(--on-teal);
 }
 .rl.on i {
   background: rgba(255, 255, 255, 0.22);
-  color: #fff;
+  color: var(--on-teal);
 }
 .pc {
   display: inline-flex;
@@ -352,7 +352,7 @@ h3.el {
   width: 17px;
   height: 17px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   box-shadow: var(--sh1);
 }
 .tg.on {
@@ -371,7 +371,7 @@ h3.el {
   align-items: center;
   justify-content: center;
   flex: none;
-  color: #fff;
+  color: var(--on-teal);
 }
 .chk.on {
   background: var(--teal);
@@ -525,7 +525,7 @@ h3.el {
   position: relative;
   overflow: hidden;
   border-radius: var(--r2);
-  background: #000;
+  background: var(--black);
 }
 .cmp img {
   position: absolute;
@@ -539,7 +539,7 @@ h3.el {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #fff;
+  background: var(--white);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
 }
 .cmp .hd::after {
@@ -551,7 +551,7 @@ h3.el {
   height: 36px;
   margin: -18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   box-shadow: var(--sh2);
 }
 .cmp .hd::before {
@@ -572,7 +572,7 @@ h3.el {
   padding: 4px 10px;
   border-radius: 99px;
   background: rgba(20, 24, 22, 0.72);
-  color: #fff;
+  color: var(--white);
   font-size: 12px;
   font-weight: 600;
   backdrop-filter: blur(4px);

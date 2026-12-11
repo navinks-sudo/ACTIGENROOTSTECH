@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SyntheticEvent, type ReactNode } from
 import { Icon, type IconName } from '../../../ui/Icon.tsx';
 import { SlidingPill } from '../../../motion/SlidingPill.tsx';
 import { Link, navigate, useRoute } from '../../../router.tsx';
+import { label } from '../../../messages.ts';
 import { useMe, useSession } from '../../../session.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { cssVars } from '../../../ui/cssVars.ts';
@@ -10,6 +11,13 @@ import { useStudio } from '../context.tsx';
 import styles from './StudioShell.module.css';
 
 const PHONE_ITEMS = 4;
+/** The archive menu items the Studio rail carries, in rail order. */
+const ARCHIVE_PLACES: [string, IconName][] = [
+  ['nav.home', 'home'],
+  ['nav.collections', 'archive'],
+  ['nav.readingroom', 'book'],
+  ['nav.team', 'users'],
+];
 
 interface RailItem {
   id: string;
@@ -34,13 +42,23 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
   const [more, setMore] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const open = (p: string): boolean => p !== 'Hidden';
+  // An archive's own places come first, and only those the server put in this person's menu (so every link opens).
+  const archive: RailItem[] =
+    me.accountType === 'archives'
+      ? ARCHIVE_PLACES.flatMap(([key, icon]) =>
+          me.nav
+            .filter((n) => n.key === key)
+            .map((n) => ({ id: key, label: label(key, me.accountType), icon, to: n.to, at: [n.to], show: true })),
+        )
+      : [];
   const items: RailItem[] = [
+    ...archive,
     {
       id: 'projects',
       label: 'Projects',
       icon: 'grid',
       to: '/studio/projects',
-      at: ['/studio/projects', '/studio/batches', '/studio/collections', '/studio/stones'],
+      at: ['/studio/projects', '/studio/batches', '/studio/stones'],
       show: open(level(156)),
     },
     // Add and capture: the way-in list, which has the button for the upload page that already works.

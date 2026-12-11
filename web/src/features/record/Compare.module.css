@@ -41,7 +41,7 @@
   left: var(--pos);
   width: 2px;
   margin-left: -1px;
-  background: #fff;
+  background: var(--white);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 25%);
   pointer-events: none;
 }
@@ -52,7 +52,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   box-shadow: var(--sh2);
   transform: translate(-50%, -50%);
   transition: transform calc(160ms * var(--m, 1)) var(--ease-out);

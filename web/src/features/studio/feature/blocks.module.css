@@ -63,7 +63,7 @@
   background: var(--tealbg);
 }
 .note[data-tone='bad'] {
-  background: #fbe5e2;
+  background: var(--redbg);
 }
 .row > .pic {
   flex: 1 1 120px;
@@ -115,7 +115,7 @@
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--white);
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
   transition: transform var(--dur-base) var(--ease-spring);
 }
@@ -180,7 +180,7 @@
   overflow: hidden;
   border-radius: var(--r2);
   border: 1px solid var(--line);
-  background: var(--surf2, #eee);
+  background: var(--surf2);
   cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
@@ -219,7 +219,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   background: rgb(0 0 0 / 0.62);
-  color: #fff;
+  color: var(--white);
   font-size: 12px;
 }
 .cmpLeft {
@@ -235,6 +235,6 @@
   left: var(--pos);
   width: 2px;
   margin-left: -1px;
-  background: #fff;
+  background: var(--white);
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
 }

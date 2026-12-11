@@ -160,11 +160,10 @@ button.avatar {
   cursor: pointer;
   font-family: var(--sans);
 }
-@media (hover: none) {
-  .topbar button.avatar {
-    width: 44px;
-    height: 44px;
-  }
+/* 44 px to touch or click */
+.topbar button.avatar {
+  width: 44px;
+  height: 44px;
 }
 
 /* The top bar gains a soft shadow once the page scrolls under it. */

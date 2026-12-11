@@ -285,6 +285,18 @@ function Gate(): ReactNode {
         <StudioApp />
       </RouteFrame>
     );
+  // An archive's collection pages sit in the same Studio frame as the rest of its work.
+  if (
+    me.accountType !== 'individual' &&
+    (path === '/studio/reading-room' || path === '/studio/team' || path.startsWith('/studio/collections'))
+  )
+    return (
+      <RouteFrame name="the Studio" resetKey={path}>
+        <StudioApp>
+          <Routes />
+        </StudioApp>
+      </RouteFrame>
+    );
   return (
     <Shell>
       <RouteFrame name="this page" resetKey={path}>

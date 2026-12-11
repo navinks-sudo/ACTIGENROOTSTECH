@@ -1,0 +1,3127 @@
+{
+ "results": [
+  {
+   "aud": "public",
+   "name": "landing",
+   "path": "/",
+   "final": "/",
+   "c1440": {
+    "h1": [
+     "Everything you kept, read, restored and connected."
+    ],
+    "small": 19,
+    "smallEx": [
+     "How it works 90x35",
+     "What it does 90x35",
+     "Who it is for 85x35",
+     "Trust 36x35",
+     "FAQ 28x35",
+     "Pricing 48x35"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "12px",
+     "13px",
+     "14px",
+     "15px",
+     "16px",
+     "18px",
+     "20px",
+     "80px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [],
+    "bell": null,
+    "avatar": null,
+    "signin": "47x44",
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H2",
+     "H2",
+     "H3"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Everything you kept, read, restored and connected."
+    ],
+    "small": 13,
+    "smallEx": [
+     "Start free 102x38",
+     "Talk to us 101x38",
+     "Talk to us 101x38",
+     "What it does 691x31",
+     "How it works 691x31",
+     "Sign in 691x31"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "12px",
+     "13px",
+     "14px",
+     "15px",
+     "16px",
+     "18px",
+     "56px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [],
+    "bell": null,
+    "avatar": null,
+    "signin": "47x44",
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H2",
+     "H2",
+     "H3"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Everything you kept, read, restored and connected."
+    ],
+    "small": 14,
+    "smallEx": [
+     "A 54x38",
+     "Start free 102x38",
+     "Talk to us 101x38",
+     "Talk to us 101x38",
+     "What it does 335x31",
+     "How it works 335x31"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "12px",
+     "13px",
+     "14px",
+     "15px",
+     "16px",
+     "18px",
+     "56px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [],
+    "bell": null,
+    "avatar": null,
+    "signin": "0x0",
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H2",
+     "H2",
+     "H3"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "family",
+   "name": "home",
+   "path": "/app/home",
+   "final": "/app/home",
+   "c1440": {
+    "h1": [
+     "Good morning, Maeve"
+    ],
+    "small": 39,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  192x36",
+     "Ctrl K, search and comman 84x36",
+     "New 76x36",
+     "Walsh family (Sample)\nFam 319x36",
+     "Help 78x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10.5px",
+     "11.5px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "16.5px",
+     "16px",
+     "26px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "76x36",
+    "signin": null,
+    "seeAll": [
+     "42x44"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/54f5eb20-e884-406a-b946-cd09466cf245",
+     "/app/files/7884d85c-93c8-4087-814a-9f7f053c01df"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Good morning, Maeve"
+    ],
+    "small": 28,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  122x36",
+     "Ctrl K, search and comman 38x36",
+     "See all 42x44",
+     "1 word\nPostcard to Mil ne 273x24",
+     "Working\nWedding scan, res 273x24"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10.5px",
+     "11.5px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "16.5px",
+     "16px",
+     "26px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "0x0",
+    "signin": null,
+    "seeAll": [
+     "42x44"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/54f5eb20-e884-406a-b946-cd09466cf245",
+     "/app/files/7884d85c-93c8-4087-814a-9f7f053c01df"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Good morning\nMaeve"
+    ],
+    "small": 26,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "ACTIGEN home 70x36",
+     "Ctrl K, search and comman 38x36",
+     "1 word\nPostcard to Mil ne 313x24",
+     "Sa28, Saturday 28 Novembe 22x88",
+     "Su29, Sunday 29 November: 22x88"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px",
+     "16px",
+     "20px",
+     "28px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "0x0",
+    "signin": null,
+    "seeAll": [
+     "0x0"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/54f5eb20-e884-406a-b946-cd09466cf245",
+     "/app/files/7884d85c-93c8-4087-814a-9f7f053c01df"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "family",
+   "name": "people",
+   "path": "/app/tree",
+   "final": "/app/tree",
+   "c1440": {
+    "h1": [
+     "Family tree"
+    ],
+    "small": 38,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  162x36",
+     "Ctrl K, search and comman 84x36",
+     "New 76x36",
+     "Walsh family (Sample)\nFam 319x36",
+     "Help 78x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "76x36",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [
+     "/app/people/1e9e2fd4-f709-4a59-91f6-71b11566893a",
+     "/app/people/ffc20c19-9c43-4f8e-b7ab-255a48607eb0"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Family tree"
+    ],
+    "small": 13,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  122x36",
+     "Ctrl K, search and comman 38x36",
+     "Add 75x32",
+     "Add to your tree 178x40",
+     "List of people 145x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "0x0",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [
+     "/app/people/1e9e2fd4-f709-4a59-91f6-71b11566893a",
+     "/app/people/ffc20c19-9c43-4f8e-b7ab-255a48607eb0"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Family tree"
+    ],
+    "small": 12,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "ACTIGEN home 70x36",
+     "Ctrl K, search and comman 38x36",
+     "Add to your tree 178x40",
+     "List of people 114x36",
+     "Tree diagram 112x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\""
+    ],
+    "sizes": [
+     "10px",
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "0x0",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [
+     "/app/people/1e9e2fd4-f709-4a59-91f6-71b11566893a",
+     "/app/people/ffc20c19-9c43-4f8e-b7ab-255a48607eb0"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "family",
+   "name": "person",
+   "path": "/app/people/1e9e2fd4-f709-4a59-91f6-71b11566893a",
+   "final": "/app/people/1e9e2fd4-f709-4a59-91f6-71b11566893a",
+   "c1440": {
+    "h1": [
+     "Ann Reilly"
+    ],
+    "small": 43,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  162x36",
+     "Ctrl K, search and comman 84x36",
+     "New 76x36",
+     "Walsh family (Sample)\nFam 319x36",
+     "Help 78x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "76x36",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Ann Reilly"
+    ],
+    "small": 18,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  122x36",
+     "Ctrl K, search and comman 38x36",
+     "Add 75x32",
+     "Family tree 69x20",
+     "Edit 89x40"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "0x0",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Ann Reilly"
+    ],
+    "small": 15,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "ACTIGEN home 70x36",
+     "Ctrl K, search and comman 38x36",
+     "Family tree 69x20",
+     "Edit 89x40",
+     "Share 101x40"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\""
+    ],
+    "sizes": [
+     "10px",
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": "0x0",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "enterprise",
+   "name": "projects",
+   "path": "/studio/projects",
+   "final": "/studio/projects",
+   "c1440": {
+    "h1": [
+     "Projects"
+    ],
+    "small": 32,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "All 45x36",
+     "Mine 61x36",
+     "Archived 88x36",
+     "New project 148x40"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Projects"
+    ],
+    "small": 31,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "All 45x36",
+     "Mine 61x36",
+     "Archived 88x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Projects"
+    ],
+    "small": 30,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "All 45x36",
+     "Mine 61x36",
+     "Archived 88x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "enterprise",
+   "name": "new-project-settings",
+   "path": "/studio/projects",
+   "final": "/studio/projects",
+   "c1440": {
+    "h1": [
+     "Projects"
+    ],
+    "small": 74,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "All 45x36",
+     "Mine 61x36",
+     "Archived 88x36",
+     "New project 148x40"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Projects"
+    ],
+    "small": 73,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "All 45x36",
+     "Mine 61x36",
+     "Archived 88x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Projects"
+    ],
+    "small": 72,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "All 45x36",
+     "Mine 61x36",
+     "Archived 88x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "enterprise",
+   "name": "project-members",
+   "path": "/studio/projects/e8e88861-fb76-4163-bfac-19bcd42cf146/members",
+   "final": "/studio/projects/e8e88861-fb76-4163-bfac-19bcd42cf146/members",
+   "c1440": {
+    "h1": [
+     "Census returns"
+    ],
+    "small": 16,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "Overview 91x36",
+     "Settings 84x36",
+     "Tags 59x36",
+     "Reading engines 138x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": {
+     "boxRight": 1396,
+     "vw": 1440,
+     "selIn": true,
+     "mask": "none"
+    },
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Census returns"
+    ],
+    "small": 17,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "Overview 91x36",
+     "Settings 84x36",
+     "Tags 59x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": {
+     "boxRight": 587,
+     "vw": 768,
+     "selIn": true,
+     "mask": "none"
+    },
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Census returns"
+    ],
+    "small": 16,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "Overview 91x36",
+     "Settings 84x36",
+     "Tags 59x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": {
+     "boxRight": 359,
+     "vw": 375,
+     "selIn": true,
+     "mask": "linear-gradient(to right, rgb("
+    },
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "enterprise",
+   "name": "project-exports",
+   "path": "/studio/projects/e8e88861-fb76-4163-bfac-19bcd42cf146/exports",
+   "final": "/studio/projects/e8e88861-fb76-4163-bfac-19bcd42cf146/exports",
+   "c1440": {
+    "h1": [
+     "Census returns"
+    ],
+    "small": 9,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "Overview 91x36",
+     "Settings 84x36",
+     "Tags 59x36",
+     "Reading engines 138x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": {
+     "boxRight": 1396,
+     "vw": 1440,
+     "selIn": true,
+     "mask": "none"
+    },
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Census returns"
+    ],
+    "small": 10,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "Overview 91x36",
+     "Settings 84x36",
+     "Tags 59x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": {
+     "boxRight": 587,
+     "vw": 768,
+     "selIn": true,
+     "mask": "none"
+    },
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Census returns"
+    ],
+    "small": 10,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "Overview 91x36",
+     "Settings 84x36",
+     "Tags 59x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Projects>/studio/projects*",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": {
+     "boxRight": 359,
+     "vw": 375,
+     "selIn": true,
+     "mask": "linear-gradient(to right, rgb("
+    },
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "enterprise",
+   "name": "review",
+   "path": "/studio/review",
+   "final": "/studio/review",
+   "c1440": {
+    "h1": [
+     "Review queue"
+    ],
+    "small": 16,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "What the AI claims 136x23",
+     "All (1) 64x36",
+     "Mine (0) 84x36",
+     "Not given to anyone (1) 181x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review*",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Review queue"
+    ],
+    "small": 17,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "What the AI claims 136x23",
+     "All (1) 64x36",
+     "Mine (0) 84x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review*",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Review queue"
+    ],
+    "small": 17,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "What the AI claims 136x23",
+     "All (1) 64x36",
+     "Mine (0) 83x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review*",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "enterprise",
+   "name": "people",
+   "path": "/studio/people",
+   "final": "/studio/people",
+   "c1440": {
+    "h1": [
+     "People and faces"
+    ],
+    "small": 24,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "Add people from records 241x40",
+     "More 81x36",
+     "Switch faces off 127x32",
+     "Grid 75x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people*",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "People and faces"
+    ],
+    "small": 25,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "Add people from records 241x40",
+     "More 81x36",
+     "Switch faces off 127x32"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people*",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "People and faces"
+    ],
+    "small": 25,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "Add people from records 241x40",
+     "More 81x36",
+     "Switch faces off 127x32"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people*",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "enterprise",
+   "name": "recordings",
+   "path": "/studio/audio",
+   "final": "/studio/audio",
+   "c1440": {
+    "h1": [
+     "Recordings"
+    ],
+    "small": 8,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "INPUT 160x35",
+     "Find 53x32",
+     "INPUT 13x13",
+     "INPUT 13x13"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio*",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe": [
+    {
+     "id": "heading-order",
+     "impact": "moderate",
+     "n": 1,
+     "help": "Heading levels should only increase by one",
+     "t": [
+      "form > h3 |   Heading order invalid"
+     ]
+    }
+   ],
+   "c768": {
+    "h1": [
+     "Recordings"
+    ],
+    "small": 9,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "INPUT 160x35",
+     "Find 53x32",
+     "INPUT 13x13"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio*",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Recordings"
+    ],
+    "small": 9,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "INPUT 160x35",
+     "Find 53x32",
+     "INPUT 13x13"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio*",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe375": [
+    {
+     "id": "heading-order",
+     "impact": "moderate",
+     "n": 1,
+     "help": "Heading levels should only increase by one",
+     "t": [
+      "form > h3 |   Heading order invalid"
+     ]
+    }
+   ]
+  },
+  {
+   "aud": "archives",
+   "name": "home",
+   "path": "/app/home",
+   "final": "/app/home",
+   "c1440": {
+    "h1": [
+     "Good morning, Ruth"
+    ],
+    "small": 44,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  411x36",
+     "300 credits 103x22",
+     "Home 211x40",
+     "Collections 211x40",
+     "Reading room 211x40"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10.5px",
+     "11.5px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "16.5px",
+     "16px",
+     "26px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": null,
+    "signin": null,
+    "seeAll": [
+     "42x44"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/64c8f8d9-09ed-4b22-a68a-5c943b90e7f0",
+     "/app/files/5d01a945-c694-4c7f-b932-16cf5f338313"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Good morning, Ruth"
+    ],
+    "small": 25,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  141x36",
+     "See all 42x44",
+     "Sa28, Saturday 28 Novembe 40x108",
+     "Su29, Sunday 29 November: 40x108",
+     "Mo30, Monday 30 November: 40x108"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10.5px",
+     "11.5px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "16.5px",
+     "16px",
+     "26px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": null,
+    "signin": null,
+    "seeAll": [
+     "42x44"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/64c8f8d9-09ed-4b22-a68a-5c943b90e7f0",
+     "/app/files/5d01a945-c694-4c7f-b932-16cf5f338313"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Good morning\nRuth"
+    ],
+    "small": 24,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "ACTIGEN home 70x36",
+     "Sa28, Saturday 28 Novembe 22x88",
+     "Su29, Sunday 29 November: 22x88",
+     "Mo30, Monday 30 November: 22x88",
+     "Tu1, Tuesday 1 December:  22x88"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px",
+     "16px",
+     "20px",
+     "28px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": null,
+    "signin": null,
+    "seeAll": [
+     "0x0"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/64c8f8d9-09ed-4b22-a68a-5c943b90e7f0",
+     "/app/files/5d01a945-c694-4c7f-b932-16cf5f338313"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "archives",
+   "name": "collections",
+   "path": "/studio/collections",
+   "final": "/studio/collections",
+   "c1440": {
+    "h1": [
+     "Collections"
+    ],
+    "small": 6,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "Original order\nCollection 153x36",
+     "Grid 75x34",
+     "Thumbnails 122x34",
+     "Table 82x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections*",
+     "Reading room>/studio/reading-room",
+     "Volunteers and clients>/studio/team",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Collections"
+    ],
+    "small": 7,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "Original order\nCollection 153x36",
+     "Grid 75x34",
+     "Thumbnails 122x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections*",
+     "Reading room>/studio/reading-room",
+     "Volunteers and clients>/studio/team",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Collections"
+    ],
+    "small": 7,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "Original order\nCollection 309x36",
+     "Grid 69x34",
+     "Thumbnails 115x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections*",
+     "Reading room>/studio/reading-room",
+     "Volunteers and clients>/studio/team",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "archives",
+   "name": "reading-room",
+   "path": "/studio/reading-room",
+   "final": "/studio/reading-room",
+   "c1440": {
+    "h1": [
+     "Reading room"
+    ],
+    "small": 8,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "Preview as the public see 264x40",
+     "INPUT 532x22",
+     "Original order\nReference, 150x36",
+     "Grid 75x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections",
+     "Reading room>/studio/reading-room*",
+     "Volunteers and clients>/studio/team",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Reading room"
+    ],
+    "small": 9,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "Preview as the public see 264x40",
+     "INPUT 532x22",
+     "Original order\nReference, 150x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections",
+     "Reading room>/studio/reading-room*",
+     "Volunteers and clients>/studio/team",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Reading room"
+    ],
+    "small": 9,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "Preview as the public see 264x40",
+     "INPUT 283x22",
+     "Original order\nReference, 309x36"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections",
+     "Reading room>/studio/reading-room*",
+     "Volunteers and clients>/studio/team",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "archives",
+   "name": "team",
+   "path": "/studio/team",
+   "final": "/studio/team",
+   "c1440": {
+    "h1": [
+     "Volunteers, clients and checking"
+    ],
+    "small": 17,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "Invite a volunteer 185x40",
+     "Name 55x20",
+     "Checked 74x20",
+     "State 52x20"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections",
+     "Reading room>/studio/reading-room",
+     "Volunteers and clients>/studio/team*",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Volunteers, clients and checking"
+    ],
+    "small": 18,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "Invite a volunteer 185x40",
+     "Name 55x20",
+     "Checked 74x20"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections",
+     "Reading room>/studio/reading-room",
+     "Volunteers and clients>/studio/team*",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Volunteers, clients and checking"
+    ],
+    "small": 13,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "Invite a volunteer 185x40",
+     "Open the queue 139x23",
+     "New client project 167x32"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Home>/app/home",
+     "Collections>/studio/collections",
+     "Reading room>/studio/reading-room",
+     "Volunteers and clients>/studio/team*",
+     "Projects>/studio/projects",
+     "Add files>/studio/intake",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Review queue>/studio/review",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research",
+     "Workflows>/studio/workflows",
+     "Connections>/studio/connections",
+     "Admin>/admin/roles"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H2"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "archives-reader",
+   "name": "reading-room",
+   "path": "/studio/reading-room",
+   "final": "/studio/reading-room",
+   "c1440": {
+    "h1": [
+     "Reading room"
+    ],
+    "small": 7,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "Search files, tags, peopl 316x23",
+     "INPUT 532x22",
+     "Original order\nReference, 150x36",
+     "Grid 75x34",
+     "Thumbnails 122x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [
+     "Home>/app/home",
+     "Reading room>/studio/reading-room*",
+     "Projects>/studio/projects",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Reading room"
+    ],
+    "small": 8,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 525x23",
+     "INPUT 532x22",
+     "Original order\nReference, 150x36",
+     "Grid 75x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [
+     "Home>/app/home",
+     "Reading room>/studio/reading-room*",
+     "Projects>/studio/projects",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Reading room"
+    ],
+    "small": 8,
+    "smallEx": [
+     "Skip to the page 141x39",
+     "ACTIGEN Studio home 51x36",
+     "Search files, tags, peopl 132x23",
+     "INPUT 283x22",
+     "Original order\nReference, 309x36",
+     "Grid 69x34"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "11px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [
+     "Home>/app/home",
+     "Reading room>/studio/reading-room*",
+     "Projects>/studio/projects",
+     "Files and tools>/studio/tools/16",
+     "Recordings>/studio/audio",
+     "Reports>/studio/reports",
+     "People and faces>/studio/people",
+     "Research>/studio/research"
+    ],
+    "bell": "44x44",
+    "avatar": "44x44",
+    "signin": null,
+    "seeAll": [],
+    "tabRow": null,
+    "personLinks": [],
+    "pageTitle": false,
+    "headings": [
+     "H1"
+    ]
+   },
+   "axe375": []
+  },
+  {
+   "aud": "archives-reader",
+   "name": "home",
+   "path": "/app/home",
+   "final": "/app/home",
+   "c1440": {
+    "h1": [
+     "Good morning, Grace"
+    ],
+    "small": 29,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  465x36",
+     "Home 211x40",
+     "Reading room 211x40",
+     "People and faces 211x40",
+     "Documents 211x40"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10.5px",
+     "11.5px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "16.5px",
+     "16px",
+     "26px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m1440": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": null,
+    "signin": null,
+    "seeAll": [
+     "42x44"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/64c8f8d9-09ed-4b22-a68a-5c943b90e7f0",
+     "/app/files/5d01a945-c694-4c7f-b932-16cf5f338313"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe": [],
+   "c768": {
+    "h1": [
+     "Good morning, Grace"
+    ],
+    "small": 25,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "Search or ask about your  141x36",
+     "See all 42x44",
+     "Sa28, Saturday 28 Novembe 40x108",
+     "Su29, Sunday 29 November: 40x108",
+     "Mo30, Monday 30 November: 40x108"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10.5px",
+     "11.5px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14.5px",
+     "14px",
+     "15px",
+     "16.5px",
+     "16px",
+     "26px",
+     "30px"
+    ],
+    "emoji": []
+   },
+   "m768": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": null,
+    "signin": null,
+    "seeAll": [
+     "42x44"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/64c8f8d9-09ed-4b22-a68a-5c943b90e7f0",
+     "/app/files/5d01a945-c694-4c7f-b932-16cf5f338313"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "c375": {
+    "h1": [
+     "Good morning\nGrace"
+    ],
+    "small": 24,
+    "smallEx": [
+     "Skip to the page 137x39",
+     "ACTIGEN home 70x36",
+     "Sa28, Saturday 28 Novembe 22x88",
+     "Su29, Sunday 29 November: 22x88",
+     "Mo30, Monday 30 November: 22x88",
+     "Tu1, Tuesday 1 December:  22x88"
+    ],
+    "overflow": 0,
+    "wide": [],
+    "fonts": [
+     "\"Times New Roman\"",
+     "\"DM Sans\"",
+     "\"DM Mono\""
+    ],
+    "sizes": [
+     "10px",
+     "11px",
+     "12.5px",
+     "12px",
+     "13.5px",
+     "13px",
+     "14px",
+     "15px",
+     "16px",
+     "20px",
+     "28px"
+    ],
+    "emoji": []
+   },
+   "m375": {
+    "rail": [],
+    "bell": "44x44",
+    "avatar": null,
+    "signin": null,
+    "seeAll": [
+     "0x0"
+    ],
+    "tabRow": null,
+    "personLinks": [
+     "/app/files/64c8f8d9-09ed-4b22-a68a-5c943b90e7f0",
+     "/app/files/5d01a945-c694-4c7f-b932-16cf5f338313"
+    ],
+    "pageTitle": true,
+    "headings": [
+     "H1",
+     "H2",
+     "H2",
+     "H3",
+     "H3",
+     "H3",
+     "H3",
+     "H3"
+    ]
+   },
+   "axe375": []
+  }
+ ],
+ "console": {
+  "console": [],
+  "failed": [],
+  "refused": []
+ }
+}

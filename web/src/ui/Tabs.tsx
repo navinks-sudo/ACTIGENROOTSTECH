@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { SlidingPill } from '../motion/SlidingPill.tsx';
 import { Icon, type IconName } from './Icon.tsx';
 import { cx } from './cx.ts';
@@ -22,6 +22,11 @@ export interface TabsProps {
 /** Tabs with a pill that glides under the active one. Arrow keys, Home and End move between them. */
 export function Tabs({ items, value, onChange, label, idBase }: TabsProps): ReactNode {
   const list = useRef<HTMLDivElement>(null);
+  // a row that scrolls sideways on a phone keeps the open tab in sight (also when its tab arrives later, once permissions load)
+  const present = items.some((t) => t.id === value);
+  useEffect(() => {
+    if (present) list.current?.querySelector(`[data-pill-id="${value}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [value, present]);
   const move = (e: KeyboardEvent<HTMLDivElement>): void => {
     const at = items.findIndex((t) => t.id === value);
     const to =

@@ -88,14 +88,12 @@
 .lp .l-btn:active {
   transform: scale(0.97);
 }
-/* 44 px to touch */
-@media (hover: none) {
-  .lp nav .l-btn,
-  .lp nav .l-signin {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-  }
+/* 44 px to touch or click, on every screen */
+.lp nav .l-btn,
+.lp nav .l-signin {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
 .lp .l-btn.l-blue {
   background: var(--blue);
