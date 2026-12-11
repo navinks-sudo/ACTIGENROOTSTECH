@@ -69,9 +69,12 @@ export function BoardPage({ id, patch }: { id: string; patch?: Patch }): ReactNo
   const shown = narrow ? (PHONE[id] ?? id) : id;
   const q = useData(() => call(boards.get, {}, { id: shown }), `board-${shown}`);
   return (
-    <StateView q={q} rows={6}>
-      {(b) => <Inside b={b} patch={patch} />}
-    </StateView>
+    // data-drawn-board: the e2e run e2e/noboards.ts finds every page still drawn from a board by this mark.
+    <div data-drawn-board={shown} style={{ display: 'contents' }}>
+      <StateView q={q} rows={6}>
+        {(b) => <Inside b={b} patch={patch} />}
+      </StateView>
+    </div>
   );
 }
 

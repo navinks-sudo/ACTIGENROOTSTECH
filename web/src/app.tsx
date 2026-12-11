@@ -30,7 +30,7 @@ const PeoplePage = lazy(() => import('./features/people/PeoplePage.tsx').then((m
 const FamilyAddPage = lazy(() => import('./features/family/AddPage.tsx').then((m) => ({ default: m.AddPage })));
 const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx').then((m) => ({ default: m.TimelinesPage })));
 const SearchPage = lazy(() => import('./features/search/SearchPage.tsx').then((m) => ({ default: m.SearchPage })));
-const AskPage = lazy(() => import('./features/search/AskPage.tsx').then((m) => ({ default: m.AskPage })));
+const AskPage = lazy(() => import('./features/ask/AskPage.tsx').then((m) => ({ default: m.AskPage })));
 const SharingPage = lazy(() => import('./features/sharing/SharingPage.tsx').then((m) => ({ default: m.SharingPage })));
 const FeaturesPage = lazy(() => import('./features/plan/FeaturesPage.tsx').then((m) => ({ default: m.FeaturesPage })));
 const PlanPage = lazy(() => import('./features/plan/PlanPage.tsx').then((m) => ({ default: m.PlanPage })));
@@ -98,7 +98,8 @@ function Routes(): ReactNode {
   const person = me.accountType === 'individual' ? personRoute(path) : null;
   if (person) return person;
   // An organisation or an archive sees a person in the Studio, with the evidence for each fact and link.
-  if (me.accountType !== 'individual' && (m = at('/app/people/:id'))) return <Redirect to={`/studio/people/${m.id ?? ''}/evidence`} />;
+  if (me.accountType !== 'individual' && ((m = at('/app/people/:id')) || (m = at('/app/people/:id/:tab'))))
+    return <Redirect to={`/studio/people/${m.id ?? ''}/evidence`} />;
   if (path === '/app/home') return <HomePage />;
   if (path === '/app/add') return <AddPage />;
   if (path === '/app/library') return <FilesPage area="documents" />;
@@ -173,6 +174,27 @@ const Redirect = ({ to }: { to: string }): ReactNode => {
   return <Skeleton rows={2} />;
 };
 
+/** Canvas addresses of Studio pages that live at another address in the app: each opens the working page. */
+const MOVED: [string, (p: Record<string, string>) => string][] = [
+  ['/studio/files/:id/apply', (p) => `/studio/files/${p.id ?? ''}/edit`],
+  ['/studio/files/:id/export', () => '/studio/projects'],
+  ['/studio/cemeteries/:id', (p) => `/studio/projects/${p.id ?? ''}/stones`],
+  ['/studio/headstones/:id', (p) => `/studio/stones/${p.id ?? ''}/edit`],
+  ['/studio/headstones/:id/text', (p) => `/studio/stones/${p.id ?? ''}/transcription`],
+  ['/admin/connections', () => '/studio/connections'],
+  ['/studio/files/:id/tools', (p) => `/studio/files/${p.id ?? ''}/restoration`],
+  ['/studio/audio/:id/repair', (p) => `/studio/audio/${p.id ?? ''}`],
+  ['/studio/review/claims', () => '/studio/claims'],
+  ['/admin/rules', () => '/studio/rules'],
+];
+const movedTo = (path: string): string | undefined => {
+  for (const [pattern, to] of MOVED) {
+    const p = match(pattern, path);
+    if (p) return to(p);
+  }
+  return undefined;
+};
+
 /** The pages that explain the sign-in (first run, who lands where, the motion sheets) have no menus and open to anyone: they are only sample words. */
 const bareBoard = (path: string): string | undefined =>
   BOARD_ROUTES.find(([p, id, sh]) => sh === 'bare' && /^(S3-|S1-03$|S2-06$|S2-08$|S4-3[56]$)/.test(id) && match(p, path))?.[1];
@@ -231,6 +253,8 @@ function Gate(): ReactNode {
     if (path === '/signin/social') return <SocialStep />;
     if (path === '/signup') return <SignUp org={false} />;
     if (path === '/signup/organisation') return <SignUp org />;
+    // The second sign-in step opens by itself in the middle of a sign-in; on its own it starts at the sign-in page.
+    if (path === '/signin/code') return <Redirect to="/signin" />;
     const open = bareBoard(path);
     if (open) return <OpenPage id={open} />;
     return <Redirect to={`/signin${path !== '/app/home' ? `?next=${encodeURIComponent(path)}` : ''}`} />;
@@ -249,7 +273,9 @@ function Gate(): ReactNode {
     ) : (
       <SpacePicker />
     );
-  if (PUBLIC_PAGES.includes(path)) return <Redirect to="/app/home" />;
+  if (PUBLIC_PAGES.includes(path) || path === '/signin/code') return <Redirect to="/app/home" />;
+  const moved = me.accountType === 'individual' ? undefined : movedTo(path);
+  if (moved) return <Redirect to={moved} />;
   if (path === '/welcome')
     return (
       <>

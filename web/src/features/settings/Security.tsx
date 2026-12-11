@@ -458,18 +458,3 @@ export function SsoAdmin(): ReactNode {
     </form>
   );
 }
-
-/** Everything above, for the settings boards of organisations and archives. */
-export function AccountSecurity(): ReactNode {
-  return (
-    <div className={styles.main} style={{ maxWidth: 880, margin: '24px auto', padding: '0 24px' }}>
-      <ChangePassword />
-      <TwoStep />
-      <Passkeys />
-      <MySessions />
-      <ChangeEmail />
-      <SsoAdmin />
-      <DeleteAccount />
-    </div>
-  );
-}

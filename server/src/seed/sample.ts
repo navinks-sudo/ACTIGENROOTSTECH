@@ -13,30 +13,31 @@ import { detect, isUtf8 } from '../sniff.ts';
 import { seedEnterpriseExtras } from './enterpriseSample.ts';
 
 // Everything here is made up and marked "Sample". The photographs are the public-domain pictures that came with the design files.
-const PEOPLE: { key: string; name: string; born: string; died: string; deceased?: boolean; minor?: boolean }[] = [
-  { key: 'patrick', name: 'Patrick Walsh', born: '1868', died: '1941' },
-  { key: 'bridget', name: 'Bridget Doherty', born: '1872', died: '1950' },
-  { key: 'thomas', name: 'Thomas Walsh', born: '1898', died: '1971' },
-  { key: 'mary', name: 'Mary Walsh', born: '1901', died: '1989' },
-  { key: 'eleanor', name: 'Eleanor Hughes', born: '1903', died: '1990' },
-  { key: 'francis', name: 'Francis Walsh', born: '1929', died: '2004' },
-  { key: 'anne', name: 'Anne Walsh', born: '1932', died: '2015' },
-  { key: 'dorothy', name: 'Dorothy Keane', born: '1931', died: '2010' },
-  { key: 'maeve', name: 'Maeve Walsh', born: '1958', died: '' },
-  { key: 'liam', name: 'Liam Walsh', born: '1961', died: '' },
-  { key: 'nora', name: 'Nora Walsh', born: '2004', died: '' },
-  { key: 'ben', name: 'Ben Walsh', born: '2014', died: '', minor: true },
-  { key: 'ann', name: 'Ann Reilly', born: '1957', died: '' },
-  { key: 'peg', name: 'Peg Walsh', born: '1925', died: '2011' },
+// sex: as written in the sample papers; Mil is left unknown, so the tree shows that shape too.
+const PEOPLE: { key: string; name: string; born: string; died: string; deceased?: boolean; minor?: boolean; sex?: 'female' | 'male' }[] = [
+  { key: 'patrick', name: 'Patrick Walsh', born: '1868', died: '1941', sex: 'male' },
+  { key: 'bridget', name: 'Bridget Doherty', born: '1872', died: '1950', sex: 'female' },
+  { key: 'thomas', name: 'Thomas Walsh', born: '1898', died: '1971', sex: 'male' },
+  { key: 'mary', name: 'Mary Walsh', born: '1901', died: '1989', sex: 'female' },
+  { key: 'eleanor', name: 'Eleanor Hughes', born: '1903', died: '1990', sex: 'female' },
+  { key: 'francis', name: 'Francis Walsh', born: '1929', died: '2004', sex: 'male' },
+  { key: 'anne', name: 'Anne Walsh', born: '1932', died: '2015', sex: 'female' },
+  { key: 'dorothy', name: 'Dorothy Keane', born: '1931', died: '2010', sex: 'female' },
+  { key: 'maeve', name: 'Maeve Walsh', born: '1958', died: '', sex: 'female' },
+  { key: 'liam', name: 'Liam Walsh', born: '1961', died: '', sex: 'male' },
+  { key: 'nora', name: 'Nora Walsh', born: '2004', died: '', sex: 'female' },
+  { key: 'ben', name: 'Ben Walsh', born: '2014', died: '', minor: true, sex: 'male' },
+  { key: 'ann', name: 'Ann Reilly', born: '1957', died: '', sex: 'female' },
+  { key: 'peg', name: 'Peg Walsh', born: '1925', died: '2011', sex: 'female' },
   { key: 'mil', name: 'Mil Walsh', born: '1895', died: '1969' },
-  { key: 'joseph', name: 'Joseph Hughes', born: '1874', died: '1948' },
-  { key: 'kathleen', name: 'Kathleen Doherty', born: '1899', died: '1982' },
-  { key: 'michael', name: 'Michael Walsh', born: '1934', died: '1999' },
-  { key: 'rose', name: 'Rose Keane', born: '1906', died: '1988' },
-  { key: 'edward', name: 'Edward Keane', born: '1903', died: '1975' },
-  { key: 'helen', name: 'Helen Hughes', born: '1931', died: '2008' },
-  { key: 'margaret', name: 'Margaret Doherty', born: '1851', died: '1921' },
-  { key: 'bridgetnew', name: 'Bridget', born: '', died: '' },
+  { key: 'joseph', name: 'Joseph Hughes', born: '1874', died: '1948', sex: 'male' },
+  { key: 'kathleen', name: 'Kathleen Doherty', born: '1899', died: '1982', sex: 'female' },
+  { key: 'michael', name: 'Michael Walsh', born: '1934', died: '1999', sex: 'male' },
+  { key: 'rose', name: 'Rose Keane', born: '1906', died: '1988', sex: 'female' },
+  { key: 'edward', name: 'Edward Keane', born: '1903', died: '1975', sex: 'male' },
+  { key: 'helen', name: 'Helen Hughes', born: '1931', died: '2008', sex: 'female' },
+  { key: 'margaret', name: 'Margaret Doherty', born: '1851', died: '1921', sex: 'female' },
+  { key: 'bridgetnew', name: 'Bridget', born: '', died: '', sex: 'female' },
 ];
 const PARENT: [string, string][] = [
   ['patrick', 'thomas'],
@@ -450,7 +451,7 @@ export async function seedSample(app: App, assets: string, password: string, gue
     const id = newId();
     ids.set(p.key, id);
     app.db.run(
-      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,sample,created) VALUES(?,?,?,?,?,?,?,1,?)',
+      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,sex,sample,created) VALUES(?,?,?,?,?,?,?,?,1,?)',
       id,
       fam,
       p.name,
@@ -458,6 +459,7 @@ export async function seedSample(app: App, assets: string, password: string, gue
       p.died,
       p.died ? 1 : 0,
       p.minor ? 1 : 0,
+      p.sex ?? 'unknown',
       now(),
     );
   }

@@ -12,7 +12,8 @@ import { PageHeader } from '../../ui/PageHeader.tsx';
 import { SearchBox } from '../../ui/SearchBox.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
 import styles from '../files/Files.module.css';
-import { FamilyTree } from './FamilyTree.tsx';
+import { TreeView } from '../tree/TreeView.tsx';
+import { NotConnected } from '../../ui/NotConnected.tsx';
 import { Glance } from '../family/Glance.tsx';
 import { Button } from '../../ui/Button.tsx';
 
@@ -49,7 +50,8 @@ const COLUMNS: readonly Column<PersonOut>[] = [
 export function PeoplePage(): ReactNode {
   const q = useData(() => call(people.list, { limit: 200, offset: 0 }), 'people-page');
   const [text, setText] = useState('');
-  const [view, setView] = useState('list');
+  // The tree opens first, as on the big family-history sites; ?view=list opens the list.
+  const [view, setView] = useState(() => (new URLSearchParams(location.search).get('view') === 'list' ? 'list' : 'tree'));
   const shown = useMemo(() => {
     const word = text.trim().toLowerCase();
     return (q.data?.people ?? []).filter((p) => !word || p.name.toLowerCase().includes(word));
@@ -67,8 +69,8 @@ export function PeoplePage(): ReactNode {
       />
       <Tabs
         items={[
-          { id: 'list', label: 'List of people', icon: 'list' },
           { id: 'tree', label: 'Tree diagram', icon: 'tree' },
+          { id: 'list', label: 'List of people', icon: 'list' },
           { id: 'glance', label: 'At a glance', icon: 'bars' },
         ]}
         value={view}
@@ -82,7 +84,11 @@ export function PeoplePage(): ReactNode {
         </div>
       ) : view === 'tree' ? (
         <div role="tabpanel" aria-labelledby="people-view-tab-tree">
-          <FamilyTree />
+          <TreeView onList={() => setView('list')} />
+          <NotConnected title="Voice to tree: not connected">
+            Talking or typing about your family and getting suggested branches needs the reading engine, which is not switched on. Add
+            people from the tree or on their own page for now.
+          </NotConnected>
         </div>
       ) : q.status === 'error' && q.error ? (
         <ErrorState error={q.error} onRetry={q.reload} />
