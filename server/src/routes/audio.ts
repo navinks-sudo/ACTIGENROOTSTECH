@@ -505,7 +505,10 @@ export function audioRoutes(r: Routes): void {
     const j = load(c, c.params.id ?? '');
     const job = out(c, j, 'studio');
     const names = job.speakers;
-    const segs: (ExportSeg & { source: string })[] = job.list.map((s) => ({ ...s, speakerName: s.speaker ? (names[s.speaker] ?? null) : null }));
+    const segs: (ExportSeg & { source: string })[] = job.list.map((s) => ({
+      ...s,
+      speakerName: s.speaker ? (names[s.speaker] ?? null) : null,
+    }));
     const draft = job.status !== 'done';
     const title = `${j.file_name}${draft ? ' (draft: not approved yet)' : ''}`;
     const body =

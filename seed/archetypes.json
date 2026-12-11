@@ -233,6 +233,127 @@
     },
     {
       "nos": [
+        43,
+        44
+      ],
+      "archetype": "ai_task",
+      "component": "task",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "One job per recording moves through checking, measuring, five-minute pieces and chapters on the server's worker (leases, retries, resume at the unfinished piece). Words and speakers are typed and timed by a person, with every change kept; speech to words and speaker finding need engines, which are not connected, so nothing is written by itself.",
+      "endpoints": [
+        "GET /api/audio/jobs",
+        "POST /api/audio/jobs",
+        "GET /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/cancel",
+        "POST /api/audio/jobs/:id/retry",
+        "DELETE /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/measures",
+        "POST /api/audio/jobs/:id/segments",
+        "PUT /api/audio/jobs/:id/segments/:seg",
+        "DELETE /api/audio/jobs/:id/segments/:seg",
+        "GET /api/audio/jobs/:id/segments/:seg/history",
+        "PUT /api/audio/jobs/:id/speakers",
+        "PUT /api/audio/jobs/:id/chapters",
+        "POST /api/audio/jobs/:id/chapters/rules",
+        "POST /api/audio/jobs/:id/marks",
+        "DELETE /api/audio/jobs/:id/marks/:mark",
+        "PUT /api/audio/jobs/:id/catalogue",
+        "POST /api/audio/jobs/:id/approve",
+        "GET /api/audio/jobs/:id/export",
+        "GET /api/audio/search",
+        "GET /api/files/:id/content"
+      ],
+      "tests": [
+        "server/test/audio.test.ts",
+        "shared/test/audioText.test.ts",
+        "web/test/audio.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        46,
+        47,
+        101,
+        148
+      ],
+      "archetype": "ai_task",
+      "component": "task",
+      "ai": false,
+      "status": "built",
+      "note": "Chapters from pauses and speaker changes (simple rules), subtitles and text exported as SRT, VTT, text and JSON, search that returns the time something was said, and the original recording never changed; no voice copy can be made.",
+      "endpoints": [
+        "GET /api/audio/jobs",
+        "POST /api/audio/jobs",
+        "GET /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/cancel",
+        "POST /api/audio/jobs/:id/retry",
+        "DELETE /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/measures",
+        "POST /api/audio/jobs/:id/segments",
+        "PUT /api/audio/jobs/:id/segments/:seg",
+        "DELETE /api/audio/jobs/:id/segments/:seg",
+        "GET /api/audio/jobs/:id/segments/:seg/history",
+        "PUT /api/audio/jobs/:id/speakers",
+        "PUT /api/audio/jobs/:id/chapters",
+        "POST /api/audio/jobs/:id/chapters/rules",
+        "POST /api/audio/jobs/:id/marks",
+        "DELETE /api/audio/jobs/:id/marks/:mark",
+        "PUT /api/audio/jobs/:id/catalogue",
+        "POST /api/audio/jobs/:id/approve",
+        "GET /api/audio/jobs/:id/export",
+        "GET /api/audio/search",
+        "GET /api/files/:id/content"
+      ],
+      "tests": [
+        "server/test/audio.test.ts",
+        "shared/test/audioText.test.ts",
+        "web/test/audio.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
+        65
+      ],
+      "archetype": "ai_task",
+      "component": "task",
+      "ai": true,
+      "status": "built_except_ai",
+      "note": "People, places and dates are marked by a person on a stretch of time, with the words said then kept as evidence. Hearing names by itself needs an engine, which is not connected.",
+      "endpoints": [
+        "GET /api/audio/jobs",
+        "POST /api/audio/jobs",
+        "GET /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/cancel",
+        "POST /api/audio/jobs/:id/retry",
+        "DELETE /api/audio/jobs/:id",
+        "POST /api/audio/jobs/:id/measures",
+        "POST /api/audio/jobs/:id/segments",
+        "PUT /api/audio/jobs/:id/segments/:seg",
+        "DELETE /api/audio/jobs/:id/segments/:seg",
+        "GET /api/audio/jobs/:id/segments/:seg/history",
+        "PUT /api/audio/jobs/:id/speakers",
+        "PUT /api/audio/jobs/:id/chapters",
+        "POST /api/audio/jobs/:id/chapters/rules",
+        "POST /api/audio/jobs/:id/marks",
+        "DELETE /api/audio/jobs/:id/marks/:mark",
+        "PUT /api/audio/jobs/:id/catalogue",
+        "POST /api/audio/jobs/:id/approve",
+        "GET /api/audio/jobs/:id/export",
+        "GET /api/audio/search",
+        "GET /api/files/:id/content"
+      ],
+      "tests": [
+        "server/test/audio.test.ts",
+        "shared/test/audioText.test.ts",
+        "web/test/audio.test.ts",
+        "server/test/roles.test.ts"
+      ]
+    },
+    {
+      "nos": [
         109
       ],
       "archetype": "people",

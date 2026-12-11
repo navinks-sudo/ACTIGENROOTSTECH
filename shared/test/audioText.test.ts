@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { chaptersFrom, filtersFor, findIn, measure, parseClock, piecesOf, readWav, segAt, timeProblem, toSrt, toVtt } from '../audioText.ts';
+import {
+  chaptersFrom,
+  filtersFor,
+  findIn,
+  measure,
+  parseClock,
+  piecesOf,
+  readWav,
+  segAt,
+  timeProblem,
+  toSrt,
+  toVtt,
+} from '../audioText.ts';
 
 const tone = (sec: number, rate: number, freq: number, amp: number): Float32Array =>
   Float32Array.from({ length: Math.round(sec * rate) }, (_x, i) => Math.sin((2 * Math.PI * freq * i) / rate) * amp);
