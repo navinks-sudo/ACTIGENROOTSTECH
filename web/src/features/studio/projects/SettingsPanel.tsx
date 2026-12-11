@@ -9,7 +9,8 @@ import { useResource } from '../hooks.ts';
 import { Panel } from '../kit/Panel.tsx';
 import { Status } from '../kit/Status.tsx';
 import kit from '../kit/kit.module.css';
-import { SettingsForm, settingsProblem } from './SettingsForm.tsx';
+import { settingsProblem } from './SettingsForm.tsx';
+import { SettingsEditor } from './SettingsEditor.tsx';
 import styles from './projects.module.css';
 
 /** The Settings tab: what this project expects. Saved as a new numbered version; a save from an old version is refused, never overwritten. */
@@ -85,7 +86,7 @@ function Editor({
             You can read these settings but not change them. {data.may.reason}
           </p>
         )}
-        <SettingsForm value={draft} onChange={setDraft} readOnly={!data.may.edit} workflows={workflows} idBase={`set-${projectId}`} />
+        <SettingsEditor value={draft} onChange={setDraft} readOnly={!data.may.edit} workflows={workflows} idBase={`set-${projectId}`} />
         {problem ? (
           <div className={styles.problemBox} role="alert">
             <p>{problem}</p>

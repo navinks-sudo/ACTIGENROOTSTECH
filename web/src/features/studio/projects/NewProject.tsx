@@ -6,7 +6,8 @@ import { useMe } from '../../../session.tsx';
 import { SUCCESS_HOLD } from '../../../lib/motion.ts';
 import { Button, useAsyncState } from '../../../ui/Button.tsx';
 import { useResource } from '../hooks.ts';
-import { SettingsForm, settingsProblem } from './SettingsForm.tsx';
+import { settingsProblem } from './SettingsForm.tsx';
+import { SettingsEditor } from './SettingsEditor.tsx';
 import styles from './projects.module.css';
 
 /** The "New project" form: a name, and for an Admin the project's settings if they want to give them now. The server decides whether this person may. */
@@ -65,7 +66,7 @@ export function NewProject({ onDone, onCancel }: { onDone: () => void; onCancel:
       {withSettings ? (
         <div className={styles.newSettings}>
           <h2 className={styles.newSettingsTitle}>Settings for the new project</h2>
-          <SettingsForm value={settings} onChange={setSettings} workflows={flows.data?.workflows ?? []} idBase="new-project" />
+          <SettingsEditor value={settings} onChange={setSettings} workflows={flows.data?.workflows ?? []} idBase="new-project" />
         </div>
       ) : null}
       {problem ? (

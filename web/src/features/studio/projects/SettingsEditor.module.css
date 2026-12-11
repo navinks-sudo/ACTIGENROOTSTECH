@@ -1,0 +1,133 @@
+.editor {
+  display: grid;
+  gap: var(--sp-4);
+}
+.chat {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surf);
+}
+.log {
+  display: grid;
+  gap: var(--sp-3);
+  max-height: 360px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.log > li {
+  display: flex;
+  gap: var(--sp-2);
+  max-width: 85%;
+  animation: lineIn calc(var(--dur-base, 220ms) * var(--m)) var(--ease-out) both;
+}
+@keyframes lineIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.log p {
+  margin: 0;
+  line-height: 1.5;
+}
+.studio {
+  color: var(--ink);
+}
+.studio > svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--teal);
+}
+.you {
+  justify-self: end;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r3);
+  background: var(--tealbg);
+  color: var(--ink);
+}
+.changes {
+  display: grid;
+  gap: 4px;
+  margin: var(--sp-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.changes li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--teal2);
+  font-weight: 600;
+}
+.example {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px dashed var(--line2);
+  border-radius: var(--r2);
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.example:hover {
+  border-color: var(--teal);
+  color: var(--ink);
+}
+.box {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-2);
+  border: 1px solid var(--line2);
+  border-radius: var(--r3);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.box:focus-within {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--tealbg);
+}
+.box textarea {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  resize: vertical;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  color: var(--mut);
+  font-size: var(--fs-14);
+}
+.note {
+  margin: 0;
+  color: var(--mut);
+  font-size: var(--fs-12);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
