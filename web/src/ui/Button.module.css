@@ -53,7 +53,7 @@
 }
 /* in the dark frame the teal is light, so the words on it are dark */
 :global(.dark) .primary {
-  color: #0c1011;
+  color: var(--on-teal);
 }
 .primary:is(:hover, [data-force='hover']) {
   background: var(--teal2);

@@ -328,7 +328,7 @@ button.avatar {
 }
 /* in the dark theme the teal is light, so the words on it are dark (as in the Studio shell) */
 .fr.dark .skip {
-  color: #0c1011;
+  color: var(--on-teal);
 }
 h1:focus {
   outline: none;
