@@ -9,10 +9,10 @@ import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from '../../../ui/index.ts';
+import { cx } from '../../../ui/cx.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Legend, TAG_TONE } from '../catalogue/Legend.tsx';
-import { useCrumb, useDarkShell, useStudio } from '../context.tsx';
-import { CompareSlider } from '../editor/CompareSlider.tsx';
+import { useFileCrumb, useStudio } from '../context.tsx';
 import { useSiblings } from '../editor/useSiblings.ts';
 import { useResource } from '../hooks.ts';
 import { Closed } from '../kit/Closed.tsx';
@@ -23,23 +23,22 @@ import { newStep, newStepId } from '../workflows/steps.ts';
 import { CleanPanel, History, ResultReport, TuneLog } from './RestoreStudio.tsx';
 import { Compare } from '../../record/Compare.tsx';
 import { restoration } from '../../../../../shared/contract/restoration.ts';
-import { AUTOTUNE, RESTORE_TOOLS, SAMPLE_TOOL } from './data.ts';
+import { RESTORE_TOOLS } from './data.ts';
 import kit from '../kit/kit.module.css';
 import styles from './measure.module.css';
 
 const say = (e: unknown): string => (e instanceof ApiError ? e.message : 'Something went wrong. Try again.');
 type Mode = 'slider' | 'side' | 'spots';
 
-/** S5-30: every restoration tool as a step, with the settings it used and a before-and-after score. Scores exist only when a restoring engine has run; here they are samples, and the page says so. */
+/** S5-30: every restoration tool as a step, with the settings it used and a before-and-after score. Scores exist only when a restoring engine has run; until then the page says "not measured yet" and shows no made-up number. */
 export function ScorePage({ params }: { params: StudioParams }): ReactNode {
-  useDarkShell();
   const id = params.id ?? '';
   const { level, ready } = useStudio();
   const q = useResource(() => call(library.file, {}, { id }), `score-${id}`);
   if (ready && level(14) === 'Hidden') return <Closed who="people who may restore files" />;
   return (
     <div className={kit.page}>
-      <Status q={q} rows={6}>
+      <Status q={q} rows={6} missing="This file is not here.">
         {(d) => <Score file={d.file} />}
       </Status>
     </div>
@@ -49,8 +48,7 @@ export function ScorePage({ params }: { params: StudioParams }): ReactNode {
 function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode {
   const me = useMe();
   const { level } = useStudio();
-  const sample = me.sample;
-  useCrumb(file.name);
+  useFileCrumb(file);
   const sibs = useSiblings(file.collectionId, file.id);
   const cat = useResource(() => call(features.list, {}), 'score-catalogue');
   const [mode, setMode] = useState<Mode>('slider');
@@ -134,25 +132,18 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
       id: 'set',
       header: 'Settings used',
       phoneHidden: true,
-      cell: (r) => (sample ? SAMPLE_TOOL[r.no]?.settings : <span className={styles.mut}>default</span>),
+      cell: () => <span className={styles.mut}>default</span>,
     },
     {
       id: 'meas',
       header: 'Measured',
       phoneHidden: true,
-      cell: (r) => (sample ? SAMPLE_TOOL[r.no]?.measured : <span className={styles.mut}>not measured</span>),
+      cell: () => <span className={styles.mut}>not measured yet</span>,
     },
     {
       id: 'ba',
       header: 'Before to after',
-      cell: (r) =>
-        sample && SAMPLE_TOOL[r.no] ? (
-          <span className={styles.num}>
-            {SAMPLE_TOOL[r.no]?.before} to <b className={styles.good}>{SAMPLE_TOOL[r.no]?.after}</b>
-          </span>
-        ) : (
-          <span className={styles.mut}>none yet</span>
-        ),
+      cell: () => <span className={styles.mut}>not measured yet</span>,
     },
     {
       id: 'on',
@@ -175,7 +166,6 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
           <p>Every tool is a step in the workflow. Each one records its settings and a before and after score.</p>
         </div>
         <div className={styles.headEnd}>
-          {sample ? <Chip tone="amber">Tool numbers are samples</Chip> : null}
           <Button
             variant="ghost"
             size="sm"
@@ -197,7 +187,7 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
         <span>{sibs ? `${sibs.name}, file ${sibs.at} of ${sibs.of}` : 'Not in a project'}</span>
       </div>
       <div className={styles.cols}>
-        <section className={styles.pic} aria-label="Picture">
+        <section className={cx(styles.pic, 'dark')} aria-label="Picture">
           {!picture ? (
             <p className={styles.mut}>This kind of file has no picture here.</p>
           ) : !studioView ? (
@@ -230,14 +220,8 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
           ) : mode === 'side' ? (
             <div className={styles.pair}>
               <img src={picture} alt={`${file.name}, original`} />
-              {sample ? (
-                <img className={styles.tuned} src={picture} alt={`${file.name}, after the tools (sample preview)`} />
-              ) : (
-                <p className={styles.mut}>No cleaned copy yet. Run the clean-up to make one.</p>
-              )}
+              <p className={styles.mut}>No cleaned copy yet. Run the clean-up to make one.</p>
             </div>
-          ) : sample ? (
-            <CompareSlider src={picture} alt={file.name} width="100%" />
           ) : (
             <>
               <img className={styles.solo} src={picture} alt={file.name} />
@@ -321,49 +305,17 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
             ) : null}
             {latest ? null : (
               <section className={styles.card} aria-label="Run summary">
-                <h2>{sample ? 'Run summary (sample)' : 'Run summary'}</h2>
-                <div className={styles.big}>
-                  <div>
-                    <b>{sample ? '0.61 to 0.86' : 'not measured'}</b>
-                    <span>quality score</span>
-                  </div>
-                  <div>
-                    <b>{sample ? '4' : '0'}</b>
-                    <span>tools ran</span>
-                  </div>
-                  <div>
-                    <b>{sample ? '3' : String(later)}</b>
-                    <span>tools not built</span>
-                  </div>
-                </div>
-                <dl className={styles.kv}>
-                  <dt>Auto-tune loop</dt>
-                  <dd>{sample ? 'try, score, keep the best' : 'not connected'}</dd>
-                  <dt>Rounds used</dt>
-                  <dd>{sample ? '2 of 5' : 'none'}</dd>
-                  <dt>Best round</dt>
-                  <dd>{sample ? '2' : 'none'}</dd>
-                </dl>
-                <Chip tone="ok" icon="shield">
-                  Original kept as fallback
-                </Chip>
-                <p className={styles.mut}>If no round beats the original by 0.05, the original is kept and the file is flagged.</p>
+                <h2>Run summary</h2>
+                <NotConnected what="Scores" why="The restoring engine reports these numbers once it has run on this file." />
+                <p className={styles.mut}>
+                  {later === 1 ? '1 tool is not built yet.' : `${later} tools are not built yet.`} The original is always kept.
+                </p>
               </section>
             )}
             <section className={styles.card} aria-label="Auto-tune log">
               <h2>Auto-tune log</h2>
               {latest ? (
                 <TuneLog r={latest} />
-              ) : sample ? (
-                <ol className={styles.log}>
-                  {AUTOTUNE.map((r) => (
-                    <li key={r.round}>
-                      <span className={styles.mut}>Round {r.round}</span>
-                      <span>{r.what}</span>
-                      <span className={styles.num}>{r.score}</span>
-                    </li>
-                  ))}
-                </ol>
               ) : (
                 <NotConnected
                   what="Auto-tune"
@@ -393,7 +345,7 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
               icon="wand"
               badge={<Chip tone={TAG_TONE[r.tag]}>{r.tag}</Chip>}
               title={r.name}
-              facts={[`Tool ${r.no}`, sample ? (SAMPLE_TOOL[r.no]?.measured ?? '') : 'not measured']}
+              facts={[`Tool ${r.no}`, 'not measured yet']}
             />
           )}
           renderThumb={(r) => (
@@ -407,11 +359,7 @@ function Score({ file }: { file: Out<typeof library.file>['file'] }): ReactNode 
         />
       </section>
       <Legend />
-      <p className={styles.mut}>
-        {sample
-          ? 'Pictures are public-domain samples; the second picture is made on screen to show the idea.'
-          : 'The original is never changed. Numbers appear here when a restoring engine has run.'}
-      </p>
+      <p className={styles.mut}>The original is never changed. Numbers appear here when a restoring engine has run.</p>
       <Dialog
         open={naming}
         onClose={() => setNaming(false)}

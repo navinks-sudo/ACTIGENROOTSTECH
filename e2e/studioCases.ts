@@ -89,10 +89,10 @@ async function enginesInline(b: Browser, role: StudioRole, report: Report, mayBe
 }
 
 async function enginesFlow(b: Browser, role: StudioRole, report: Report): Promise<void> {
-  const tab = await b.eval<boolean>("[...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Configuration')");
+  const tab = await b.eval<boolean>("[...document.querySelectorAll('[role=tab]')].some((t) => t.textContent.trim() === 'Reading engines')");
   report('Viewer never sees the engine settings', role !== 'Viewer' || !tab);
   if (role !== 'Admin') return;
-  await b.click('Configuration');
+  await b.click('Reading engines');
   await b.until("document.querySelector('input[role=switch]')", 'the Compare engines switch');
   await b.eval("document.querySelector('input[role=switch]').click()");
   await b.until("document.querySelector('fieldset input[type=checkbox]')", 'the extra engines');
@@ -121,7 +121,7 @@ async function enginesFlow(b: Browser, role: StudioRole, report: Report): Promis
   // go back to the settings so the picture shows them
   await b.eval('history.back()');
   await b.until("document.querySelector('[role=tab]')", 'the project page');
-  await b.click('Configuration');
+  await b.click('Reading engines');
   await b.until("document.querySelector('input[role=switch]')", 'the settings again');
 }
 
@@ -336,7 +336,7 @@ export const STUDIO_CASES: StudioCase[] = [
     check: async (b, role, report) => {
       const text = await b.text();
       if (/not open to you/.test(text)) return;
-      report('says plainly what is sample or not connected', /(Tool numbers are samples|Auto-tune: not connected)/.test(text));
+      report('says plainly what is sample or not connected', /(Scores: not connected|Auto-tune: not connected)/.test(text));
       report(
         'lists the restoration tools with their state',
         /Stain and yellowing removal/.test(text) && /(Ready|Preview|Later)/.test(text),

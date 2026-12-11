@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { people, type PersonOut } from '../../../../../shared/contract/people.ts';
 import { ApiError, call } from '../../../api.ts';
-import { Link } from '../../../router.tsx';
+import { Link, navigate } from '../../../router.tsx';
+import { MenuItem, Popover } from '../../../shell/Popover.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
@@ -42,6 +43,12 @@ export function PeoplePage(): ReactNode {
         {p.facePermission ? 'Stop face grouping' : 'Allow face grouping'}
       </Button>
     ) : null;
+  const more = [
+    { to: '/app/tree', text: 'Family tree and at a glance', icon: 'tree' as const, show: level(81) !== 'Hidden' },
+    { to: '/studio/research', text: 'Research projects', icon: 'book' as const, show: level(88) !== 'Hidden' },
+    { to: '/studio/people/merge', text: 'Find duplicate profiles', icon: 'users' as const, show: level(85) !== 'Hidden' },
+    { to: '/studio/tools/136', text: 'Face settings', icon: 'cog' as const, show: level(136) !== 'Hidden' },
+  ].filter((m) => m.show);
   const columns: Column<PersonOut>[] = [
     { id: 'name', header: 'Person', sortValue: (p) => p.name, cell: (p) => <b>{p.name}</b> },
     { id: 'lived', header: 'Lived', sortValue: (p) => p.born, cell: lived },
@@ -70,7 +77,7 @@ export function PeoplePage(): ReactNode {
     },
     {
       id: 'do',
-      header: 'Do',
+      header: 'Actions',
       cell: (p) => (
         <span className={kit.rowActions}>
           {toggle(p)}
@@ -91,30 +98,28 @@ export function PeoplePage(): ReactNode {
                 sub={`${d.total} ${d.total === 1 ? 'person' : 'people'} in this workspace. Face grouping is allowed for ${allowed}.`}
                 actions={
                   <>
-                    {level(81) !== 'Hidden' ? (
-                      <Link className={kit.link} to="/app/tree">
-                        Family tree and at a glance
-                      </Link>
-                    ) : null}
                     {level(83) !== 'Hidden' ? (
-                      <Link className={kit.link} to="/studio/people/add">
+                      <Button icon="plus" onClick={() => navigate('/studio/people/add')}>
                         Add people from records
-                      </Link>
+                      </Button>
                     ) : null}
-                    {level(88) !== 'Hidden' ? (
-                      <Link className={kit.link} to="/studio/research">
-                        Research projects
-                      </Link>
-                    ) : null}
-                    {level(85) !== 'Hidden' ? (
-                      <Link className={kit.link} to="/studio/people/merge">
-                        Find duplicate profiles
-                      </Link>
-                    ) : null}
-                    {level(136) !== 'Hidden' ? (
-                      <Link className={kit.link} to="/studio/tools/136">
-                        Face settings
-                      </Link>
+                    {more.length > 0 ? (
+                      <Popover label="More" icon="dots" text="More">
+                        {(close) =>
+                          more.map((m) => (
+                            <MenuItem
+                              key={m.to}
+                              icon={m.icon}
+                              onSelect={() => {
+                                close();
+                                navigate(m.to);
+                              }}
+                            >
+                              {m.text}
+                            </MenuItem>
+                          ))
+                        }
+                      </Popover>
                     ) : null}
                   </>
                 }

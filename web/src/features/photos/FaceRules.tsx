@@ -18,6 +18,8 @@ export function FaceRules({ onChange }: { onChange?: () => void }): ReactNode {
   const rule = useData(() => call(photos.facesRule, {}), 'faces-rule');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
+  // while it loads, an empty box of the same height keeps the page below from jumping
+  if (rule.status === 'loading') return <div className={s.ruleWait} aria-hidden="true" />;
   if (rule.status !== 'ready' || !rule.data) return null;
   const on = rule.data.allowed;
   const flip = async (): Promise<void> => {
@@ -86,9 +88,11 @@ export function ForgetFace({ person, onDone }: { person: PersonOut; onDone: () =
   };
   if (!asking)
     return (
-      <Button size="sm" variant="quiet" icon="trash" onClick={() => setAsking(true)} aria-label={`Delete the face data of ${person.name}`}>
-        Delete face data
-      </Button>
+      <span className={s.redText}>
+        <Button size="sm" variant="quiet" icon="trash" onClick={() => setAsking(true)} aria-label={`Delete face data of ${person.name}`}>
+          Delete face data
+        </Button>
+      </span>
     );
   return (
     <span className={s.ask} role="group" aria-label={`Delete the face data of ${person.name}?`}>

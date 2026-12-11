@@ -9,7 +9,7 @@ import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { PhotoPanels } from '../../photos/PhotoDetails.tsx';
-import { useCrumb, useStudio } from '../context.tsx';
+import { useFileCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
@@ -27,7 +27,7 @@ export function ReadingPage({ params }: { params: StudioParams }): ReactNode {
   const q = useResource(() => call(library.file, {}, { id }), `read-${id}`);
   return (
     <div className={kit.page}>
-      <Status q={q} rows={6}>
+      <Status q={q} rows={6} missing="This file is not here.">
         {(d) => <Reader file={d.file} pages={d.pages} steps={d.steps} reload={q.reload} />}
       </Status>
     </div>
@@ -45,7 +45,7 @@ function Reader({
   steps: Out<typeof library.file>['steps'];
   reload: () => void;
 }): ReactNode {
-  useCrumb(file.name);
+  useFileCrumb(file);
   const { level } = useStudio();
   const may = level(153) === 'Full' || level(153) === 'Limited';
   const total = Math.max(file.pages, pages.length, 1);
@@ -141,13 +141,7 @@ function Reader({
         </Panel>
         <Panel
           title="Text"
-          aside={
-            row ? (
-              <Chip tone={row.state === 'checked' ? 'ok' : 'amber'}>{row.state === 'checked' ? 'Checked' : 'Draft'}</Chip>
-            ) : (
-              <Chip>Empty</Chip>
-            )
-          }
+          aside={row ? <Chip tone={row.state === 'checked' ? 'ok' : 'amber'}>{row.state === 'checked' ? 'Checked' : 'Draft'}</Chip> : null}
         >
           <label className={styles.label} htmlFor="page-text">
             Text of page {page}
@@ -177,7 +171,11 @@ function Reader({
             >
               Mark checked
             </Button>
-            {!may ? <span className={kit.mutInline}>Only a checker can change the text.</span> : null}
+            {!may ? (
+              <span className={kit.mutInline}>Only a checker can change the text.</span>
+            ) : !row ? (
+              <span className={kit.mutInline}>Type or save text first.</span>
+            ) : null}
           </div>
           {problem ? (
             <p className={kit.problemText} role="alert">

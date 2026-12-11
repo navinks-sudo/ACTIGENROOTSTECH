@@ -469,6 +469,12 @@
 }
 
 /* The space's faces switch. */
+.ruleWait {
+  min-height: 88px;
+  border: 1px solid var(--line);
+  border-radius: var(--r3);
+  background: var(--surf2);
+}
 .rule {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -552,4 +558,11 @@
   background-size: var(--size);
   background-position: var(--pos);
   background-repeat: no-repeat;
+}
+/* a delete stays a quiet button but reads as one in red, apart from the safe teal actions */
+.redText button {
+  color: var(--red);
+}
+.redText button:hover {
+  background: var(--redbg);
 }

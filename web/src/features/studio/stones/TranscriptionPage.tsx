@@ -5,7 +5,7 @@ import { ApiError, call } from '../../../api.ts';
 import { navigate } from '../../../router.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
-import { useCrumb, useStudio } from '../context.tsx';
+import { useFileCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { Closed } from '../kit/Closed.tsx';
 import { NotConnected } from '../kit/NotConnected.tsx';
@@ -42,7 +42,7 @@ export function TranscriptionPage({ params }: { params: StudioParams }): ReactNo
 }
 
 function Transcription({ file, pages, ids, reload }: { file: File; pages: Pages; ids: string[]; reload: () => void }): ReactNode {
-  useCrumb(file.name);
+  useFileCrumb(file);
   const { level } = useStudio();
   const may = level(153) === 'Full' || level(153) === 'Limited' || level(3) === 'Full';
   const row = pages.find((p) => p.page === 1);

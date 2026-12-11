@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { features } from '../../../../shared/contract/features.ts';
+import { library } from '../../../../shared/contract/library.ts';
 import type { Level } from '../../../../shared/schema.ts';
 import { call } from '../../api.ts';
 import { useMe } from '../../session.tsx';
@@ -10,23 +11,26 @@ interface StudioValue {
   level: (n: number) => Level;
   /** True once the list of features has arrived. */
   ready: boolean;
-  crumb: string;
-  setCrumb: (c: string) => void;
-  /** The editing screens (restoring, audio, film) are drawn dark; the shell follows. */
-  dark: boolean;
-  setDark: (d: boolean) => void;
+  /** Where this page sits: the links above it, then its own name last. */
+  crumb: Crumb[];
+  setCrumb: (c: Crumb[]) => void;
 }
+/** One step of the line at the top. The last one is the page itself and has no link. */
+export interface Crumb {
+  label: string;
+  to?: string;
+}
+export const PROJECTS: Crumb = { label: 'Projects', to: '/studio/projects' };
 const Ctx = createContext<StudioValue | null>(null);
 
 export function StudioProvider({ children }: { children: ReactNode }): ReactNode {
   const me = useMe();
   const list = useResource(() => call(features.list, {}), `studio-levels-${me.id}-${me.spaceId ?? ''}`);
-  const [crumb, setCrumb] = useState('');
-  const [dark, setDark] = useState(false);
+  const [crumb, setCrumb] = useState<Crumb[]>([]);
   const value = useMemo<StudioValue>(() => {
     const byNo = new Map(list.data?.features.map((f) => [f.no, f.level]) ?? []);
-    return { level: (n) => byNo.get(n) ?? 'Hidden', ready: list.status === 'ready', crumb, setCrumb, dark, setDark };
-  }, [list.data, list.status, crumb, dark]);
+    return { level: (n) => byNo.get(n) ?? 'Hidden', ready: list.status === 'ready', crumb, setCrumb };
+  }, [list.data, list.status, crumb]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -35,19 +39,21 @@ export function useStudio(): StudioValue {
   if (!v) throw new Error('useStudio needs the Studio around it');
   return v;
 }
-/** A page names where it is, for the line at the top of the Studio ("Example workspace / Projects"). */
-export function useCrumb(text: string): void {
+/** A page names where it is, and the pages above it, for the line at the top of the Studio ("Projects / Family photographs / Postcard"). */
+export function useCrumb(text: string, parents: Crumb[] = []): void {
   const { setCrumb } = useStudio();
+  const key = JSON.stringify([...parents, { label: text }]);
   useEffect(() => {
-    setCrumb(text);
-    return () => setCrumb('');
-  }, [text, setCrumb]);
+    const trail: unknown = JSON.parse(key);
+    setCrumb(Array.isArray(trail) ? trail.filter(isCrumb) : []);
+    return () => setCrumb([]);
+  }, [key, setCrumb]);
 }
-/** An editing screen asks for the dark frame (top bar and rail too) while it is open. */
-export function useDarkShell(): void {
-  const { setDark } = useStudio();
-  useEffect(() => {
-    setDark(true);
-    return () => setDark(false);
-  }, [setDark]);
+const isCrumb = (c: unknown): c is Crumb => typeof c === 'object' && c !== null && 'label' in c && typeof c.label === 'string';
+
+/** A file page: Projects, then the file's project (when it has one), then the file. */
+export function useFileCrumb(file: { name: string; collectionId: string | null }): void {
+  const cols = useResource(() => call(library.collections, {}), 'studio-crumb-projects');
+  const project = cols.data?.collections.find((c) => c.id === file.collectionId);
+  useCrumb(file.name, project ? [PROJECTS, { label: project.name, to: `/studio/projects/${project.id}` }] : [PROJECTS]);
 }

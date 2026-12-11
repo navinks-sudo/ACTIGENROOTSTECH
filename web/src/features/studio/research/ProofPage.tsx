@@ -22,7 +22,15 @@ export function ProofPage({ params }: { params: Record<string, string> }): React
   const { query } = useRoute();
   const field = FIELDS.find((f) => f === query.get('field')) ?? 'Birth year';
   const q = useResource(() => call(research.proof, { field }, { id }), `proof-${id}-${field}`);
-  useCrumb(q.data ? `People / ${q.data.person.name} / Proof report` : 'People');
+  useCrumb(
+    'Proof report',
+    q.data
+      ? [
+          { label: 'People', to: '/studio/people' },
+          { label: q.data.person.name, to: `/studio/people/${q.data.person.id}/evidence` },
+        ]
+      : [{ label: 'People', to: '/studio/people' }],
+  );
   return (
     <div className={kit.page}>
       <Status q={q} rows={6}>

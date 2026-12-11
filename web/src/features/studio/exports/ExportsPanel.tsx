@@ -10,7 +10,6 @@ import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from
 import { useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { Panel } from '../kit/Panel.tsx';
-import { StatusWord } from '../kit/StatusWord.tsx';
 import kit from '../kit/kit.module.css';
 import layout from '../kit/layout.module.css';
 import { ago } from '../projects/derive.ts';
@@ -157,42 +156,25 @@ export function ExportsPanel({ id, name }: { id: string; name: string }): ReactN
           <legend className={layout.legend}>What to make</legend>
           {(
             [
-              [
-                'zip',
-                'This project in one zip',
-                'The original files, the typed pages and a list of everything. Not the family tree file.',
-                'Working',
-              ],
+              ['zip', 'This project in one zip', 'The original files, the typed pages and a list of everything. Not the family tree file.'],
               [
                 'csv',
                 'Tags as a spreadsheet',
                 'One row for each file: its kind, pages, who added it, and the people, places and years linked to it by hand.',
-                'Working',
               ],
-              [
-                'pdf',
-                'A PDF of the typed pages',
-                'The words people typed, page by page. Plain letters only, and no picture of the page.',
-                'Working',
-              ],
-              [
-                'all',
-                'Everything in the workspace',
-                'One zip with every project, the family tree file and a list of everything.',
-                'Working',
-              ],
+              ['pdf', 'A PDF of the typed pages', 'The words people typed, page by page. Plain letters only, and no picture of the page.'],
+              ['all', 'Everything in the workspace', 'One zip with every project, the family tree file and a list of everything.'],
               [
                 'search',
                 'Searchable PDF with the page picture',
                 'Each JPEG picture with typed words, one page for each typed page, with the words hidden on top so the PDF can be searched.',
-                'Working',
               ],
             ] as const
-          ).map(([key, title, line, word]) => (
+          ).map(([key, title, line]) => (
             <label key={key} className={layout.choice}>
               <input type="radio" name="format" checked={format === key} onChange={() => setFormat(key)} />
               <span>
-                <b>{title}</b> <StatusWord word={word} />
+                <b>{title}</b>
                 <small>{line}</small>
               </span>
             </label>

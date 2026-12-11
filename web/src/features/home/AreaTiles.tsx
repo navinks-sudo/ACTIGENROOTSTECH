@@ -75,7 +75,18 @@ function Tile({ to, icon, name, amount, text, short, sub, index, steps = 0, bare
             {name}
           </Link>
         </h3>
-        <span className={styles.meta}>{amount ? <CountUp value={amount.value} format={count(amount.word)} /> : text}</span>
+        <span className={styles.meta}>
+          {amount?.value === 0 ? (
+            // an empty area says what to do next, not "0 files"
+            <span className={styles.first}>
+              Add the first one <span aria-hidden="true">→</span>
+            </span>
+          ) : amount ? (
+            <CountUp value={amount.value} format={count(amount.word)} />
+          ) : (
+            text
+          )}
+        </span>
         <span className={styles.num} aria-hidden="true">
           {short}
         </span>

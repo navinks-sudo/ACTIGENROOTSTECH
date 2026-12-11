@@ -12,7 +12,7 @@ import { say } from '../research/common.tsx';
 
 /** People from records (Module 2, Studio view): the same intake as the family screen, with the source of every suggestion, match scores and reasons, Accept all, and the tree file. */
 export function IntakePage(): ReactNode {
-  useCrumb('Add people from records');
+  useCrumb('Add people from records', [{ label: 'People', to: '/studio/people' }]);
   const { level } = useStudio();
   const [said, setSaid] = useState<string | null>(null);
   const gedcom = async (): Promise<void> => {

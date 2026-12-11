@@ -214,16 +214,15 @@ export function ReviewPage(): ReactNode {
                     <Link to="/studio/claims" className={kit.link}>
                       What the AI claims
                     </Link>
-                    {may2 ? (
+                    {may2 && giveable.length > 0 ? (
                       <Button
                         icon="users"
-                        disabled={giveable.length === 0}
                         onClick={() => {
                           setWho(me && !given.data?.may.anyone ? me.id : '');
                           setOpen(true);
                         }}
                       >
-                        Assign selected{giveable.length > 0 ? ` (${giveable.length})` : ''}
+                        Assign selected ({giveable.length})
                       </Button>
                     ) : null}
                     <Tabs
@@ -247,7 +246,10 @@ export function ReviewPage(): ReactNode {
                       ? 'Nothing has been given to you.'
                       : tab === 'unassigned'
                         ? 'Everything that waits has been given to someone.'
-                        : 'Nothing is waiting. Every page and result has been checked.'}
+                        : 'Nothing is waiting. Every page and result has been checked.'}{' '}
+                    <Link to="/studio/projects" className={kit.link}>
+                      Go to Projects
+                    </Link>
                   </p>
                 ) : (
                   <Collection

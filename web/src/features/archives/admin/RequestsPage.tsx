@@ -12,6 +12,7 @@ import { cx } from '../../../ui/cx.ts';
 import { Loaded, Page } from '../components/Page.tsx';
 import { call, msg, tableView, useData, useMe, useToast, when } from '../data.ts';
 import { LevelPill, toLevel } from './parts.tsx';
+import { useLater } from './useLater.ts';
 import styles from './admin.module.css';
 import mine from './RequestsPage.module.css';
 
@@ -75,22 +76,25 @@ export function RequestsPage(): ReactNode {
   );
 }
 
-function Inbox({ rows, mineTab, reload }: { rows: Row[]; mineTab: boolean; reload: () => void }): ReactNode {
+function Inbox({ rows: all, mineTab, reload }: { rows: Row[]; mineTab: boolean; reload: () => void }): ReactNode {
   const toast = useToast();
+  const { hidden, later } = useLater();
+  const rows = all.filter((r) => !hidden.has(r.id));
   const [pick, setPick] = useState<string | null>(null);
   const [days, setDays] = useState<number | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const row = rows.find((r) => r.id === pick) ?? rows[0];
-  const decide = async (r: Row, decision: 'approve' | 'decline'): Promise<void> => {
+  // the row goes at once; the answer is sent when the Undo has had its time, and the person is told then
+  const decide = (r: Row, decision: 'approve' | 'decline'): void => {
     setProblem(null);
-    try {
-      await call(admin.decideRequest, { decision, days: days ?? r.days }, { id: r.id });
-      toast(decision === 'approve' ? 'Access given. The person is told.' : 'Declined. The person is told.');
-      setPick(null);
-      reload();
-    } catch (e) {
-      setProblem(msg(e));
-    }
+    setPick(null);
+    const d = days ?? r.days;
+    later(
+      r.id,
+      decision === 'approve' ? `Access given to ${r.requester}.` : `Declined for ${r.requester}.`,
+      () => call(admin.decideRequest, { decision, days: d }, { id: r.id }),
+      reload,
+    );
   };
   if (rows.length === 0) return <p className={styles.empty}>There is nothing here.</p>;
   return (
@@ -161,10 +165,10 @@ function Inbox({ rows, mineTab, reload }: { rows: Row[]; mineTab: boolean; reloa
                   </p>
                 ) : null}
                 <div className={styles.actions}>
-                  <Button icon="check" onClick={() => void decide(row, 'approve')}>
+                  <Button icon="check" onClick={() => decide(row, 'approve')}>
                     Give access
                   </Button>
-                  <Button variant="danger" onClick={() => void decide(row, 'decline')}>
+                  <Button variant="danger" onClick={() => decide(row, 'decline')}>
                     Decline
                   </Button>
                 </div>

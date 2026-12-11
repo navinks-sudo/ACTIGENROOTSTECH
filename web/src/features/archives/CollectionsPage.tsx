@@ -3,8 +3,10 @@ import { library } from '../../../../shared/contract/library.ts';
 import { navigate } from '../../router.tsx';
 import { Collection, type Column } from '../../ui/Collection.tsx';
 import { CollectionCard, CollectionThumb } from '../../ui/CollectionParts.tsx';
+import { Icon } from '../../ui/Icon.tsx';
 import { Loaded, Page } from './components/Page.tsx';
 import { call, useData } from './data.ts';
+import styles from './CollectionsPage.module.css';
 
 type Row = { id: string; name: string; files: number };
 const count = (n: number): string => `${n.toLocaleString('en')} ${n === 1 ? 'item' : 'items'}`;
@@ -35,7 +37,18 @@ export function CollectionsPage(): ReactNode {
             getLabel={(c) => c.name}
             columns={COLUMNS}
             onOpen={(c) => navigate(`/studio/collections/${c.id}`)}
-            renderCard={(c) => <CollectionCard icon="layers" title={c.name} facts={[count(c.files)]} />}
+            renderCard={(c) =>
+              // an empty collection has no pictures to show, so it gets a short card, not a big empty picture well
+              c.files === 0 ? (
+                <div className={styles.compact}>
+                  <Icon name="layers" size={20} />
+                  <strong>{c.name}</strong>
+                  <span>No items yet</span>
+                </div>
+              ) : (
+                <CollectionCard icon="layers" title={c.name} facts={[count(c.files)]} />
+              )
+            }
             renderThumb={(c) => <CollectionThumb icon="layers" caption={`${c.name}, ${count(c.files)}`} />}
             empty={<p>There are no collections yet.</p>}
           />

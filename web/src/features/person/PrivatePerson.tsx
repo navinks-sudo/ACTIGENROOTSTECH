@@ -39,7 +39,7 @@ export function PrivatePerson({ data }: { data: PersonData }): ReactNode {
   return (
     <div className={s.page}>
       <nav className={s.crumb} aria-label="Where you are">
-        <Link to="/app/tree">People</Link>
+        <Link to="/app/tree">Family tree</Link>
         <span aria-hidden="true">/</span>
         <span>Private</span>
       </nav>

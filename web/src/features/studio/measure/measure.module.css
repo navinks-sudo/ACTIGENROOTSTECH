@@ -45,11 +45,19 @@
   display: grid;
   gap: 12px;
   min-width: 0;
+  align-content: start;
+  padding: 12px;
+  border-radius: var(--r2);
+  background: var(--paper2);
+  color: var(--ink);
 }
 .solo,
 .pair img {
   display: block;
   width: 100%;
+  /* the box is kept before the picture arrives, so nothing below it jumps; the picture sits inside it on the dark stage */
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
   border-radius: var(--r2);
   border: 1px solid var(--line);
 }
@@ -93,7 +101,7 @@
 .segOn {
   background: var(--teal);
   border-color: var(--teal);
-  color: #0c1011;
+  color: var(--surf);
 }
 .segBtn:focus-visible,
 .segOn:focus-visible {

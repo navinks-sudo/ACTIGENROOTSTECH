@@ -8,7 +8,7 @@ import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
-import { useCrumb, useDarkShell, useStudio } from '../context.tsx';
+import { useFileCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { Closed } from '../kit/Closed.tsx';
 import { NotConnected } from '../kit/NotConnected.tsx';
@@ -35,7 +35,6 @@ export const editorPath = (id: string, view: EditorView, tool: EditorTool): stri
 
 /** S5-04, S5-05, S5-06 (the page editor) and S5-19 (the headstone editor): one dark screen with three views of the same file. */
 export function EditorPage({ params, view, tool = PAGE_TOOL }: { params: StudioParams; view: EditorView; tool?: EditorTool }): ReactNode {
-  useDarkShell();
   const id = params.id ?? '';
   const { level, ready } = useStudio();
   const q = useResource(() => call(library.file, {}, { id }), `edit-${id}`);
@@ -55,7 +54,7 @@ function Editor({ d, view, tool }: { d: FileResp; view: EditorView; tool: Editor
   const { level } = useStudio();
   const can = level(tool.feature);
   const canRun = can === 'Full' || can === 'Limited' || can === 'Request approval';
-  useCrumb(file.name);
+  useFileCrumb(file);
   const [manual, setManual] = useState<Manual>({});
   const [busy, setBusy] = useState<'idle' | 'loading' | 'success'>('idle');
   const [said, setSaid] = useState('');

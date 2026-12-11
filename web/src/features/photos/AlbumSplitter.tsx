@@ -205,9 +205,21 @@ export function AlbumSplitter({ file, studio }: { file: FileOut; studio: boolean
         </h2>
         <p className={s.hint}>
           {canCut
-            ? 'Drag a rectangle around each photo. Drag a rectangle to move it, or its corner to resize it. Nothing changes the page itself.'
+            ? 'Drag a rectangle around each photo, or press Add a rectangle and use the arrow keys. Drag a rectangle to move it, or its corner to resize it. Nothing changes the page itself.'
             : 'Your role can look at the photos cut from this page, not cut new ones.'}
         </p>
+        {canCut ? (
+          <div className={s.row}>
+            <Button variant="quiet" size="sm" icon="plus" onClick={addByKeyboard} disabled={busy || drafts.length >= room}>
+              Add a rectangle
+            </Button>
+            {drafts.length ? (
+              <Button variant="quiet" size="sm" icon="undo" onClick={() => setDrafts([])} disabled={busy}>
+                Clear the new rectangles
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
         <div
           className={s.mat}
           data-draw={canCut && !busy ? '' : undefined}
@@ -251,18 +263,6 @@ export function AlbumSplitter({ file, studio }: { file: FileOut; studio: boolean
             </div>
           ))}
         </div>
-        {canCut ? (
-          <div className={s.row}>
-            <Button variant="quiet" size="sm" icon="plus" onClick={addByKeyboard} disabled={busy || drafts.length >= room}>
-              Add a rectangle with the keyboard
-            </Button>
-            {drafts.length ? (
-              <Button variant="quiet" size="sm" icon="undo" onClick={() => setDrafts([])} disabled={busy}>
-                Clear the new rectangles
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
         <NotConnected title="Finding the photos by itself">
           Spotting where each photo sits on the page needs a picture engine, which is not connected. You draw the rectangles; that always
           works.

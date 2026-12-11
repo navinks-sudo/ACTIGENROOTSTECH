@@ -6,7 +6,7 @@ import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from '../../../ui/index.ts';
 import { Tabs } from '../../../ui/Tabs.tsx';
-import { useCrumb } from '../context.tsx';
+import { PROJECTS, useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
@@ -35,7 +35,10 @@ export function BatchFilesPage({ params }: { params: StudioParams }): ReactNode 
   const [filter, setFilter] = useState<Filter>('all');
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [open, setOpen] = useState(false);
-  useCrumb(q.data ? `${q.data.batch.featureName} / Files` : 'Files');
+  useCrumb(
+    'Files',
+    q.data ? [PROJECTS, { label: `Batch of ${q.data.batch.featureName}`, to: `/studio/batches/${q.data.batch.id}` }] : [PROJECTS],
+  );
   return (
     <div className={kit.page}>
       <Status q={q} rows={5}>

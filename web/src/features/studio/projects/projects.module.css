@@ -34,6 +34,7 @@
   display: grid;
   gap: 2px;
   padding: 18px 20px;
+  overflow: hidden;
 }
 .kpiValue {
   font: 500 30px/1.1 var(--sans, system-ui);
@@ -221,6 +222,19 @@ tr:focus-within .flow span {
   color: var(--ink);
   font: inherit;
 }
+.newForm input[type='checkbox'] {
+  flex: none;
+  min-width: 0;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  accent-color: var(--teal);
+}
+.newForm .pick {
+  flex-basis: 100%;
+  align-items: flex-start;
+  font-weight: 400;
+}
 .newForm input:focus-visible {
   outline: 0;
   box-shadow: var(--focus-ring);
@@ -261,6 +275,8 @@ tr:focus-within .flow span {
   }
   .kpiArt {
     position: static;
+    justify-self: end;
+    max-width: 100%;
     margin-top: 6px;
   }
   .miniBelt {
@@ -519,7 +535,13 @@ tr:focus-within .flow span {
 .fresh {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--paper2);
+  color: var(--mut);
+  font-size: 12px;
+  white-space: nowrap;
 }
 .live {
   width: 7px;
@@ -541,4 +563,52 @@ tr:focus-within .flow span {
 .lastWhen {
   color: var(--ink2);
   font-size: 13px;
+}
+.batchList {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.batchList li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.batchLink {
+  color: var(--teal);
+  font-weight: 600;
+}
+.langGroup {
+  display: grid;
+  gap: 8px;
+}
+.langHead {
+  color: var(--mut);
+  font-size: 13px;
+  font-weight: 600;
+}
+.langGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 16px;
+}
+@media (max-width: 700px) {
+  .langGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.stickySave {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 16px -22px -14px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r2) var(--r2);
+  background: var(--surf);
+  box-shadow: var(--sh1);
 }

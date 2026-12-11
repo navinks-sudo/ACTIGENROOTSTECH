@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CompareView } from '../../engines/CompareView.tsx';
-import { useCrumb } from '../context.tsx';
+import { PROJECTS, useCrumb } from '../context.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
 import kit from '../kit/kit.module.css';
@@ -9,7 +9,7 @@ import type { StudioParams } from '../routes.ts';
 /** The comparison between reading engines for one project. */
 export function ComparePage({ params }: { params: StudioParams }): ReactNode {
   const id = params.id ?? '';
-  useCrumb('Compare engines');
+  useCrumb('Compare engines', [PROJECTS]);
   return (
     <div className={kit.page}>
       <PageHeader

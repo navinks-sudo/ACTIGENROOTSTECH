@@ -204,6 +204,7 @@ export function ChangeEmail(): ReactNode {
 export function ChangePassword(): ReactNode {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
+  const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
   const go = async (): Promise<void> => {
@@ -233,13 +234,31 @@ export function ChangePassword(): ReactNode {
       <div className={styles.form}>
         <label className={styles.field}>
           Your password now
-          <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <input
+            type={show ? 'text' : 'password'}
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
         </label>
         <label className={styles.field}>
           A new password
-          <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+          <input
+            type={show ? 'text' : 'password'}
+            autoComplete="new-password"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            aria-describedby="pw-rule"
+          />
+          <small id="pw-rule" className={styles.rule}>
+            At least 12 characters. Not a common word, your name or a run of keys.
+          </small>
         </label>
       </div>
+      <label className={styles.check}>
+        <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
+        Show the passwords
+      </label>
       <div className={styles.row}>
         <Button type="submit" icon="lock" state={busy ? 'loading' : 'idle'} disabled={!current || !next}>
           Change password
@@ -265,7 +284,7 @@ export function TwoStep(): ReactNode {
       </p>
       {!me.mfa.enabled && !open ? (
         <div className={styles.row}>
-          <Button icon="lock" onClick={() => setOpen(true)}>
+          <Button variant="ghost" icon="lock" onClick={() => setOpen(true)}>
             Turn on two-step sign-in
           </Button>
         </div>

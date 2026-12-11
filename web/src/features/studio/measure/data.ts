@@ -1,20 +1,5 @@
-/** Sample figures for the two measurement boards (S5-30, S5-31). They are shown only in a labelled sample workspace. */
+/** The restoration tools (S5-30) and the sample figures for the tape and film board (S5-31), shown only in a labelled sample workspace. */
 export const RESTORE_TOOLS: readonly number[] = [27, 29, 31, 33, 34, 35, 36];
-export const SAMPLE_TOOL: Readonly<Record<number, { settings: string; measured: string; before: string; after: string }>> = {
-  27: { settings: 'Strength 0.72, keep ink on', measured: 'Colour cast', before: '0.31', after: '0.08' },
-  29: { settings: 'Shadow lift 0.80, glare: flag only', measured: 'Lighting evenness', before: '0.58', after: '0.90' },
-  31: { settings: 'Scale 2 times, sharpen 0.66', measured: 'Words readable (estimate)', before: '212', after: '640' },
-  33: { settings: 'Spot size 55 px, faces protected', measured: 'Spots found', before: '11', after: '0' },
-  34: { settings: 'Colour from records only', measured: 'Items coloured by a record', before: '0 of 7', after: '2 of 7' },
-  35: { settings: 'Flip tintypes auto, negatives auto', measured: 'Type found', before: 'unknown', after: 'tintype 0.94' },
-  36: { settings: '4 times, AI-enlarged tag on', measured: 'Sharpness', before: '0.41', after: '0.58' },
-};
-export const AUTOTUNE: readonly { round: number; what: string; score: string }[] = [
-  { round: 1, what: 'spot size 40, stain 0.60', score: '0.74' },
-  { round: 2, what: 'spot size 55, stain 0.72', score: '0.86' },
-  { round: 3, what: 'spot size 70, stain 0.80 (face touched, rejected)', score: '0.82' },
-];
-
 /** The tape and film board: four tools, each with its sample measurements. */
 export const MEASURE_TOOLS: readonly number[] = [21, 24, 22, 25];
 export const DAMAGE: readonly { scene: string; scratches: number; dust: number; flicker: number; damage: number; fix: string }[] = [

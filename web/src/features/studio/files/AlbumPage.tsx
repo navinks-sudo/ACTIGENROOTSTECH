@@ -3,7 +3,7 @@ import { library } from '../../../../../shared/contract/library.ts';
 import { call } from '../../../api.ts';
 import { Link } from '../../../router.tsx';
 import { AlbumSplitter } from '../../photos/AlbumSplitter.tsx';
-import { useCrumb } from '../context.tsx';
+import { useFileCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Status } from '../kit/Status.tsx';
@@ -23,7 +23,7 @@ export function AlbumPage({ params }: { params: StudioParams }): ReactNode {
   );
 }
 function Body({ file }: { file: Parameters<typeof AlbumSplitter>[0]['file'] }): ReactNode {
-  useCrumb(file.name);
+  useFileCrumb(file);
   return (
     <>
       <PageHeader

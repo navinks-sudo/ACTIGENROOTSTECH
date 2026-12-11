@@ -7,7 +7,7 @@ import { navigate } from '../../../router.tsx';
 import { useMe } from '../../../session.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
-import { useCrumb } from '../context.tsx';
+import { PROJECTS, useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
@@ -28,7 +28,7 @@ export function ChecksPage({ params }: { params: StudioParams }): ReactNode {
   const file = useResource(() => call(library.file, {}, { id }), `checks-file-${id}`);
   const list = useResource(() => call(features.list, {}), 'studio-checks-features');
   const me = useMe();
-  useCrumb(file.data ? `${file.data.file.name} / Checks` : 'Checks');
+  useCrumb('Checks', file.data ? [PROJECTS, { label: file.data.file.name, to: `/studio/files/${file.data.file.id}/read` }] : [PROJECTS]);
   const mayCompare = me.platform['engines.compare.choose'] !== undefined && me.platform['engines.compare.choose'] !== 'Hidden';
   const rows = (list.data?.features ?? []).filter((f) => CHECKS.includes(f.no)).sort((a, b) => CHECKS.indexOf(a.no) - CHECKS.indexOf(b.no));
   const columns: Column<FeatureCard>[] = [

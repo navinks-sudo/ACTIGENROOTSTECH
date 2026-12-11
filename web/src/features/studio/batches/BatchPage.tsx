@@ -9,7 +9,7 @@ import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
 import { Icon } from '../../../ui/Icon.tsx';
-import { useCrumb } from '../context.tsx';
+import { PROJECTS, useCrumb } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
 import { PageHeader } from '../kit/PageHeader.tsx';
@@ -72,7 +72,10 @@ export function BatchPage({ params }: { params: StudioParams }): ReactNode {
   const running = q.data?.pages.some((p) => isWorking(p.state)) === true;
   useEffect(() => setLive(running), [running]);
   const me = useMe();
-  useCrumb(q.data ? `Batch of ${q.data.batch.featureName}` : 'Batch');
+  useCrumb(
+    q.data ? `Batch of ${q.data.batch.featureName}` : 'Batch',
+    q.data?.project ? [PROJECTS, { label: q.data.project.name, to: `/studio/projects/${q.data.project.id}` }] : [PROJECTS],
+  );
   const mayCompare = me.platform['engines.compare.choose'] !== undefined && me.platform['engines.compare.choose'] !== 'Hidden';
   return (
     <div className={kit.page}>

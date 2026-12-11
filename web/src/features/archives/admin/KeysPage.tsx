@@ -3,7 +3,8 @@ import type { z } from 'zod';
 import { admin, SCOPES, type KeyRow } from '../../../../../shared/contract/admin.ts';
 import { label } from '../../../messages.ts';
 import { navigate } from '../../../router.tsx';
-import { Button } from '../../../ui/Button.tsx';
+import { AnimatedButton, Button } from '../../../ui/Button.tsx';
+import { Dialog } from '../../../ui/Dialog.tsx';
 import { Card } from '../../../ui/Card.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, type Column } from '../../../ui/Collection.tsx';
@@ -28,6 +29,41 @@ export function KeysPage({ embedded = false }: { embedded?: boolean } = {}): Rea
   const [scopes, setScopes] = useState<string[]>([]);
   const [secret, setSecret] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [stopping, setStopping] = useState<Key | null>(null);
+  // stopping a key cannot be undone, so it asks first
+  const confirmStop = (
+    <Dialog
+      open={stopping !== null}
+      onClose={() => setStopping(null)}
+      title={stopping ? `Stop the key ${stopping.name}?` : 'Stop the key?'}
+      buttons={
+        <>
+          <Button variant="ghost" onClick={() => setStopping(null)}>
+            Keep the key
+          </Button>
+          <AnimatedButton
+            variant="danger"
+            onAction={async () => {
+              if (!stopping) return;
+              try {
+                await call(admin.revokeKey, {}, { id: stopping.id });
+              } catch (e) {
+                toast(msg(e), { tone: 'bad' });
+                throw e;
+              }
+              setStopping(null);
+              toast(`The key ${stopping.name} is stopped.`);
+              q.reload();
+            }}
+          >
+            Stop this key
+          </AnimatedButton>
+        </>
+      }
+    >
+      <p>Any program using this key stops working at once. This cannot be undone; you would need to make a new key.</p>
+    </Dialog>
+  );
   const make = async (): Promise<void> => {
     setProblem(null);
     try {
@@ -44,13 +80,7 @@ export function KeysPage({ embedded = false }: { embedded?: boolean } = {}): Rea
     k.revoked ? (
       <Chip>Stopped</Chip>
     ) : (
-      <Button
-        size="sm"
-        variant="danger"
-        disabled={!can}
-        aria-label={`Stop the key ${k.name}`}
-        onClick={() => void call(admin.revokeKey, {}, { id: k.id }).then(q.reload, (e: unknown) => toast(msg(e)))}
-      >
+      <Button size="sm" variant="danger" disabled={!can} aria-label={`Stop the key ${k.name}`} onClick={() => setStopping(k)}>
         Stop this key
       </Button>
     );
@@ -81,52 +111,56 @@ export function KeysPage({ embedded = false }: { embedded?: boolean } = {}): Rea
   ];
   if (embedded)
     return (
-      <Loaded q={q}>
-        {(d) => (
-          <Card as="section" className={styles.card}>
-            <div className={styles.between}>
-              <h2 className={styles.h2}>API keys</h2>
-              {can ? (
-                <Button size="sm" variant="ghost" icon="plus" onClick={() => navigate('/admin/api-keys')}>
-                  New key
-                </Button>
-              ) : null}
-            </div>
-            <Collection<Key>
-              id="archive-keys-area"
-              label="API keys"
-              items={d.keys}
-              getKey={(k) => k.id}
-              getLabel={(k) => k.name}
-              columns={columns}
-              defaultView="grid"
-              mirrorUrl={false}
-              renderCard={(k) => (
-                <CollectionCard
-                  icon="key"
-                  title={k.name}
-                  facts={[
-                    scopeWords(k),
-                    `${k.prefix}…`,
-                    k.revoked ? 'Stopped' : k.lastUsed ? `Last used ${when(k.lastUsed)}` : 'Never used',
-                  ]}
-                  badge={k.revoked ? 'Stopped' : undefined}
-                  actions={stop(k)}
-                />
-              )}
-              renderThumb={(k) => <CollectionThumb icon="key" caption={k.name} />}
-              empty={<p>No keys.</p>}
-            />
-            <p className={styles.hint}>
-              A new key is shown once. Keys never carry more rights than their role. Signing in with a key is not built yet, so a key opens
-              nothing for now.
-            </p>
-          </Card>
-        )}
-      </Loaded>
+      <>
+        {confirmStop}
+        <Loaded q={q}>
+          {(d) => (
+            <Card as="section" className={styles.card}>
+              <div className={styles.between}>
+                <h2 className={styles.h2}>API keys</h2>
+                {can ? (
+                  <Button size="sm" variant="ghost" icon="plus" onClick={() => navigate('/admin/api-keys')}>
+                    New key
+                  </Button>
+                ) : null}
+              </div>
+              <Collection<Key>
+                id="archive-keys-area"
+                label="API keys"
+                items={d.keys}
+                getKey={(k) => k.id}
+                getLabel={(k) => k.name}
+                columns={columns}
+                defaultView="grid"
+                mirrorUrl={false}
+                renderCard={(k) => (
+                  <CollectionCard
+                    icon="key"
+                    title={k.name}
+                    facts={[
+                      scopeWords(k),
+                      `${k.prefix}…`,
+                      k.revoked ? 'Stopped' : k.lastUsed ? `Last used ${when(k.lastUsed)}` : 'Never used',
+                    ]}
+                    badge={k.revoked ? 'Stopped' : undefined}
+                    actions={stop(k)}
+                  />
+                )}
+                renderThumb={(k) => <CollectionThumb icon="key" caption={k.name} />}
+                empty={<p>No keys.</p>}
+              />
+              <p className={styles.hint}>
+                A new key is shown once. Keys never carry more rights than their role. Signing in with a key is not built yet, so a key
+                opens nothing for now.
+              </p>
+            </Card>
+          )}
+        </Loaded>
+      </>
     );
   return (
     <Page title="API keys and scopes" sub="Keys for other programs, each limited to what you choose.">
+      {confirmStop}
       <p className={styles.note} role="note">
         <Icon name="alert" size={18} />
         <span>Keys can be made and stopped here. Signing in with a key is not built yet, so a key opens nothing for now.</span>

@@ -47,7 +47,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--teal);
-  color: #0c1011;
+  color: var(--surf);
   cursor: pointer;
   transition: transform calc(var(--d-base) * var(--m, 1)) var(--e-spring);
 }

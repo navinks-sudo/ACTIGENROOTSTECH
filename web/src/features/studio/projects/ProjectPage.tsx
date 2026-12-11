@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Out } from '../../../../../shared/api.ts';
 import { library } from '../../../../../shared/contract/library.ts';
 import { studio } from '../../../../../shared/contract/studio.ts';
@@ -7,7 +7,8 @@ import { ProgressBar } from '../../../motion/ProgressBar.tsx';
 import { Link, navigate } from '../../../router.tsx';
 import { useMe } from '../../../session.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
-import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
+import { Collection, CollectionCard, CollectionThumb, Dialog, type Column } from '../../../ui/index.ts';
+import { Button } from '../../../ui/Button.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
 import { EnginesPanel } from '../../engines/EnginesPanel.tsx';
 import { ExportsPanel } from '../exports/ExportsPanel.tsx';
@@ -15,7 +16,7 @@ import { MembersPanel } from './MembersPanel.tsx';
 import { RunsPanel } from './RunsPanel.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { TagsPanel } from './TagsPanel.tsx';
-import { useCrumb, useStudio } from '../context.tsx';
+import { PROJECTS, useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { PageHeader } from '../kit/PageHeader.tsx';
 import { Panel } from '../kit/Panel.tsx';
@@ -37,9 +38,13 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
   const { level } = useStudio();
   // the address says which tab is open, so Back and Forward and a link to a tab all work
   const tab = TABS.includes(params.tab ?? '') ? (params.tab ?? 'overview') : 'overview';
-  const pick = (next: string): void => navigate(next === 'overview' ? `/studio/projects/${id}` : `/studio/projects/${id}/${next}`, true);
+  const [dirty, setDirty] = useState(false);
+  const [leaveTo, setLeaveTo] = useState('');
+  const go = (next: string): void => navigate(next === 'overview' ? `/studio/projects/${id}` : `/studio/projects/${id}/${next}`, true);
+  // a tab change away from settings with changes not saved asks first
+  const pick = (next: string): void => (dirty && next !== 'settings' ? setLeaveTo(next) : go(next));
   const project = overview.data?.projects.find((p) => p.id === id);
-  useCrumb(project?.name ?? 'Project');
+  useCrumb(project?.name ?? 'Project', [PROJECTS]);
   const mayCompare = me.platform['engines.compare.choose'] !== undefined && me.platform['engines.compare.choose'] !== 'Hidden';
   const shown = tab === 'config' && !mayCompare ? 'overview' : tab;
   return (
@@ -101,7 +106,7 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                         { id: 'overview', label: 'Overview' },
                         { id: 'settings', label: 'Settings' },
                         { id: 'tags', label: 'Tags' },
-                        ...(mayCompare ? [{ id: 'config', label: 'Configuration' }] : []),
+                        ...(mayCompare ? [{ id: 'config', label: 'Reading engines' }] : []),
                         { id: 'members', label: 'Members' },
                         ...(level(151) !== 'Hidden' || level(144) !== 'Hidden' ? [{ id: 'exports', label: 'Exports' }] : []),
                       ]}
@@ -110,7 +115,7 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
                 }
               />
               {shown === 'settings' ? (
-                <SettingsPanel projectId={id} />
+                <SettingsPanel projectId={id} onDirty={setDirty} />
               ) : shown === 'tags' ? (
                 <TagsPanel projectId={id} onSettings={() => pick('settings')} />
               ) : shown === 'members' ? (
@@ -118,7 +123,7 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
               ) : shown === 'exports' ? (
                 <ExportsPanel id={id} name={p.name} />
               ) : shown === 'config' ? (
-                <Panel title="Configuration" aside={<Chip>Settings for this project</Chip>}>
+                <Panel title="Reading engines" aside={<Chip>Which engine reads the pages</Chip>}>
                   <EnginesPanel collectionId={id} pages={p.pages} compareHref={`/studio/projects/${id}/compare`} />
                 </Panel>
               ) : (
@@ -160,6 +165,31 @@ export function ProjectPage({ params }: { params: StudioParams }): ReactNode {
           );
         }}
       </Status>
+      <Dialog
+        open={leaveTo !== ''}
+        onClose={() => setLeaveTo('')}
+        title="Leave without saving?"
+        buttons={
+          <>
+            <Button variant="ghost" onClick={() => setLeaveTo('')}>
+              Keep editing
+            </Button>
+            <Button
+              variant="danger"
+              onClick={() => {
+                const next = leaveTo;
+                setLeaveTo('');
+                setDirty(false);
+                go(next);
+              }}
+            >
+              Discard changes
+            </Button>
+          </>
+        }
+      >
+        <p>Your changes to the settings are not saved yet. If you leave now they are lost.</p>
+      </Dialog>
     </div>
   );
 }

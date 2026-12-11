@@ -765,3 +765,11 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.noStats {
+  margin: 0;
+  color: var(--mut);
+}
+.noStats a {
+  color: var(--teal);
+  font-weight: 600;
+}

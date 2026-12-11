@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { LANGUAGE_NAMES, projects, type ProjectSettings, type SettingsOut } from '../../../../../shared/contract/projects.ts';
 import { ruleWords } from '../../../../../shared/projectRules.ts';
 import { ApiError, call } from '../../../api.ts';
 import { Button } from '../../../ui/Button.tsx';
+import { cx } from '../../../ui/cx.ts';
 import { Chip } from '../../../ui/Chip.tsx';
 import { useResource } from '../hooks.ts';
 import { Panel } from '../kit/Panel.tsx';
@@ -12,22 +13,41 @@ import { SettingsForm, settingsProblem } from './SettingsForm.tsx';
 import styles from './projects.module.css';
 
 /** The Settings tab: what this project expects. Saved as a new numbered version; a save from an old version is refused, never overwritten. */
-export function SettingsPanel({ projectId }: { projectId: string }): ReactNode {
+export function SettingsPanel({ projectId, onDirty }: { projectId: string; onDirty?: (changed: boolean) => void }): ReactNode {
   const q = useResource(() => call(projects.settings, {}, { id: projectId }), `project-settings-${projectId}`);
   return (
     <Status q={q} rows={6}>
-      {(d) => <Editor key={`${d.version}-${String(d.may.edit)}`} data={d} projectId={projectId} reload={q.reload} />}
+      {(d) => <Editor key={`${d.version}-${String(d.may.edit)}`} data={d} projectId={projectId} reload={q.reload} onDirty={onDirty} />}
     </Status>
   );
 }
 
-function Editor({ data, projectId, reload }: { data: SettingsOut; projectId: string; reload: () => void }): ReactNode {
+function Editor({
+  data,
+  projectId,
+  reload,
+  onDirty,
+}: {
+  data: SettingsOut;
+  projectId: string;
+  reload: () => void;
+  onDirty?: ((changed: boolean) => void) | undefined;
+}): ReactNode {
   const [draft, setDraft] = useState<ProjectSettings>(data.settings);
   const [busy, setBusy] = useState<'idle' | 'loading' | 'success'>('idle');
   const [problem, setProblem] = useState('');
   const [conflict, setConflict] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const changed = JSON.stringify(draft) !== JSON.stringify(data.settings);
+  // leaving the page or closing the tab with changes not saved asks first
+  useEffect(() => {
+    onDirty?.(changed);
+    if (!changed) return;
+    const warn = (e: BeforeUnloadEvent): void => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [changed, onDirty]);
+  useEffect(() => () => onDirty?.(false), [onDirty]);
   const workflows =
     data.workflows.length || !data.settings.workflow_id
       ? data.workflows
@@ -77,16 +97,18 @@ function Editor({ data, projectId, reload }: { data: SettingsOut; projectId: str
           </div>
         ) : null}
         {data.may.edit ? (
-          <div className={styles.saveRow}>
+          <div className={cx(styles.saveRow, styles.stickySave)}>
+            <span className={kit.mutInline} role="status">
+              {changed ? 'Unsaved changes' : 'No changes'}
+            </span>
             <Button state={busy} disabled={!changed} onClick={() => void save()}>
               Save settings
             </Button>
             {changed ? (
               <Button variant="quiet" onClick={() => setDraft(data.settings)}>
-                Undo my changes
+                Discard
               </Button>
             ) : null}
-            {changed ? <Chip tone="amber">Not saved</Chip> : null}
           </div>
         ) : null}
       </Panel>
