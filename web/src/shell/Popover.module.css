@@ -19,6 +19,11 @@
 .btn:hover {
   background: var(--paper2);
 }
+@media (hover: none) {
+  .btn {
+    min-height: 44px;
+  }
+}
 .btn:focus-visible,
 .item:focus-visible {
   outline: 2px solid var(--teal);
@@ -37,6 +42,24 @@
   border: 1px solid var(--line);
   border-radius: var(--r2);
   box-shadow: var(--sh2);
+  /* arrives: fades in and drops 4 px from the button (200 ms); leaves in 140 ms */
+  animation: menu-in var(--dur-base) var(--ease-out);
+}
+.menu.leaving {
+  pointer-events: none;
+  animation: menu-out var(--dur-base-exit) var(--ease-in) forwards;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--m)));
+  }
+}
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--m)));
+  }
 }
 .item {
   display: flex;
@@ -57,7 +80,7 @@
 .item svg {
   color: var(--teal);
 }
-@media (max-width: 700px) {
+@media (max-width: 1024px) {
   .iconOnlyM span {
     display: none;
   }

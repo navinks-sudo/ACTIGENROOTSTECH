@@ -13,6 +13,7 @@ import { Icon } from '../Icon.tsx';
 import { livePatch, type Extra } from '../live.tsx';
 import { navigate, useRoute } from '../router.tsx';
 import { useMe, useSession } from '../session.tsx';
+import { Button } from '../ui/Button.tsx';
 import { Skeleton, msg, useData, useToast } from '../ui.tsx';
 import { BoardPage } from './board.tsx';
 import { OpenBoard, OpenPage, Problem, Split, deep, styleOf, useRun } from './authBoards.tsx';
@@ -248,9 +249,7 @@ export function FirstRun(): ReactNode {
         <span>
           {me.accountType ? `This guide is for an ${TYPE_LABEL[me.accountType]} account.` : 'This is the guide to your first steps.'}
         </span>
-        <button type="button" className="btn p" onClick={() => navigate('/app/home')}>
-          Continue to Home
-        </button>
+        <Button onClick={() => navigate('/app/home')}>Continue to Home</Button>
       </div>
     </>
   );
@@ -290,9 +289,9 @@ export function Methods(): ReactNode {
           <span className="b">{PROVIDER_LABEL[m.provider]}</span>
           <span className="sub">{m.email}</span>
           <span className="sp" />
-          <button type="button" className="btn sm" disabled={left <= 1} onClick={() => unlink(m.provider)}>
+          <Button variant="ghost" size="sm" disabled={left <= 1} onClick={() => unlink(m.provider)}>
             Unlink
-          </button>
+          </Button>
         </div>
       ))}
       {left <= 1 ? <span className="sub">This is your only way to sign in, so it cannot be removed. Add another one first.</span> : null}

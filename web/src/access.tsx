@@ -69,7 +69,7 @@ export function RequestAccessCard({ error, feature, what }: { error: ApiError; f
               <Button kind="primary" loading={busy} disabled={reason.trim().length < 3} onClick={() => void send()}>
                 {t('request.ask')}
               </Button>
-              <Link to="/app/home" className="btn btn--quiet">
+              <Link to="/app/home" className="btn g">
                 {t('denied.back')}
               </Link>
             </div>

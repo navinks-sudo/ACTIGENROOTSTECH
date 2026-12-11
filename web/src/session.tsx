@@ -3,7 +3,8 @@ import { auth, type Me } from '../../shared/contract/auth.ts';
 import type { Level } from '../../shared/schema.ts';
 import { features } from '../../shared/contract/features.ts';
 import { ApiError, SESSION_ENDED, call, setCsrf, setSpace } from './api.ts';
-import { Skeleton, useData } from './ui.tsx';
+import { t } from './messages.ts';
+import { useData } from './ui.tsx';
 
 type State = { status: 'loading' } | { status: 'out' } | { status: 'in'; me: Me } | { status: 'broken'; error: ApiError };
 interface Session {
@@ -92,8 +93,27 @@ export function useMay(): (n: number) => boolean {
   const level = useLevel();
   return (n) => (level(n) ?? 'Hidden') !== 'Hidden';
 }
+/** While the session loads: the frame of the app in grey (top bar, side menu, a title and a few lines), so the real screen arrives without a jump. */
 export const SessionLoading = (): ReactNode => (
-  <div className="auth">
-    <Skeleton rows={3} />
+  <div className="fr app shell boot" role="status" aria-label={t('state.loading')}>
+    <div className="topbar" aria-hidden="true">
+      <span className="skeleton" style={{ width: 120, height: 32 }} />
+      <span className="skeleton boot-search" />
+      <span className="sp" />
+      <span className="skeleton" style={{ width: 32, height: 32, borderRadius: '50%' }} />
+    </div>
+    <div className="app-body" aria-hidden="true">
+      <div className="side">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <span key={i} className="skeleton" style={{ height: 32, margin: '4px 0' }} />
+        ))}
+      </div>
+      <div className="main">
+        <span className="skeleton" style={{ width: '40%', height: 34 }} />
+        {[92, 79, 66, 92].map((w, i) => (
+          <span key={i} className="skeleton" style={{ width: `${w}%` }} />
+        ))}
+      </div>
+    </div>
   </div>
 );

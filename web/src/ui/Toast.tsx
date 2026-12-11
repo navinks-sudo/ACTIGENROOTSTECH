@@ -77,8 +77,8 @@ export function ToastHost({ children }: { children: ReactNode }): ReactNode {
   return (
     <ToastCtx value={push}>
       {children}
-      <ol
-        className={styles.wrap}
+      {/* a list may not take the status role, so the live region wraps it */}
+      <div
         role="status"
         aria-live="polite"
         onPointerEnter={() => setHover(true)}
@@ -88,10 +88,12 @@ export function ToastHost({ children }: { children: ReactNode }): ReactNode {
           if (!e.currentTarget.contains(e.relatedTarget)) setFocus(false);
         }}
       >
-        {items.map((i) => (
-          <Toast key={i.id} item={i} paused={hover || focus} onLeave={leave} onGone={gone} />
-        ))}
-      </ol>
+        <ol className={styles.wrap}>
+          {items.map((i) => (
+            <Toast key={i.id} item={i} paused={hover || focus} onLeave={leave} onGone={gone} />
+          ))}
+        </ol>
+      </div>
     </ToastCtx>
   );
 }

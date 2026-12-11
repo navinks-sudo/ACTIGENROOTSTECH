@@ -90,8 +90,14 @@ export function parseWith<S extends z.ZodType>(schema: S, raw: unknown): z.infer
   const r = schema.safeParse(raw);
   if (r.success) return r.data;
   const first = r.error.issues[0];
-  const where = first && first.path.length ? ` (${first.path.join('.')})` : '';
-  throw new HttpError(400, `Please check what you entered${where}.`, 'invalid', {
+  const field = first?.path.join('.') ?? '';
+  // the key in plain words for the sentence (newPassword, new_password: "new password"); the key itself goes in `field` so a form can mark that box
+  const words = field
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_.]/g, ' ')
+    .toLowerCase();
+  throw new HttpError(400, `Please check what you entered${words ? ` (${words})` : ''}.`, 'invalid', {
+    ...(field ? { field } : {}),
     fields: r.error.issues.slice(0, 8).map((i) => i.path.join('.')),
   });
 }

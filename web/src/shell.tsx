@@ -7,6 +7,8 @@ import { call } from './api.ts';
 import { BreakGlassBanner } from './access.tsx';
 import { FrameCtx, NO_FRAME, parseStyle, type Frame } from './canvasView.tsx';
 import { Icon } from './Icon.tsx';
+import { duration, exitMs } from './lib/motion.ts';
+import { usePresence } from './motion/hooks.ts';
 import { hasMenu, inRootsShell } from './shell/access.ts';
 import './shell/dark.css';
 import island from './shell/Island.module.css';
@@ -50,6 +52,8 @@ const ICON_FOR: Record<string, string> = {
   'nav.check': 'check',
   'nav.people': 'face',
   'nav.history': 'history',
+  'nav.collections': 'archive',
+  'nav.readingroom': 'book',
   'admin.overview': 'users',
   'admin.roles': 'shield',
   'admin.invite': 'users',
@@ -66,7 +70,23 @@ const ICON_FOR: Record<string, string> = {
   'admin.credits': 'bars',
 };
 /** The bottom bar on a phone uses the short names the canvas uses. */
-const SHORT: Record<string, string> = { 'nav.photos': 'Photos' };
+const SHORT: Record<string, string> = { 'nav.photos': 'Photos', 'nav.searchShort': 'Search' };
+/** The five phone tabs, chosen on purpose: the most used places first, then the rest of the menu in its own order. */
+const TAB_FIRST = [
+  'nav.home',
+  'nav.photos',
+  'nav.collections',
+  'nav.tree',
+  'nav.readingroom',
+  'nav.search',
+  'nav.searchShort',
+  'nav.documents',
+];
+export function pickTabs(nav: readonly NavItem[]): NavItem[] {
+  const main = nav.filter((n) => n.group !== 'admin');
+  const first = TAB_FIRST.flatMap((k) => main.filter((n) => n.key === k));
+  return [...first, ...main.filter((n) => !first.includes(n))].slice(0, 5);
+}
 
 function NavLinks({ items, account }: { items: NavItem[]; account: string | null }): ReactNode {
   const { path } = useRoute();
@@ -90,9 +110,15 @@ function NavLinks({ items, account }: { items: NavItem[]; account: string | null
             {list.map((i) => {
               const on = frame.navOn ? label(i.key) === frame.navOn : hit(i.to) && i.to.length === longest;
               return (
-                <Link key={i.key} to={i.to} className={`nav${on ? ' on' : ''}`} aria-current={on ? 'page' : undefined}>
+                <Link
+                  key={i.key}
+                  to={i.to}
+                  className={`nav${on ? ' on' : ''}`}
+                  aria-current={on ? 'page' : undefined}
+                  title={label(i.key, account)}
+                >
                   <Icon name={ICON_FOR[i.key] ?? 'sparkle'} size={18} />
-                  {label(i.key, account)}
+                  <span className="nav-t">{label(i.key, account)}</span>
                 </Link>
               );
             })}
@@ -142,46 +168,59 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
     .join('')
     .slice(0, 2)
     .toUpperCase();
-  const tabs = me.nav.filter((n) => n.group !== 'admin').slice(0, 5);
+  const tabs = pickTabs(me.nav);
+  // A cue that the page has scrolled under the top bar.
+  const scrolled = useScrolled();
+  const account = usePresence(menu, exitMs(duration.base));
   return (
     <FrameCtx.Provider value={{ frame, set: setFrame }}>
       <div className={`fr app shell${dark ? ' dark' : ''}`} style={accent}>
         <a className="skip" href="#main">
           {t('shell.skip')}
         </a>
-        <header className="topbar">
-          <span className="m-only">
+        <header className={`topbar${scrolled ? ' scrolled' : ''}`}>
+          <span className="narrow-only">
             <Link to="/app/home" className="logo glow" aria-label={t('shell.home')}>
               <img src="/brand/actigen-symbol.png" alt="ACTIGEN" className="lg-l" style={{ height: 48 }} />
               <img src="/brand/actigen-symbol-reversed.png" alt="ACTIGEN" className="lg-d" style={{ height: 48 }} />
             </Link>
           </span>
-          <span className="sp hide-m" style={{ flex: 0.2 }} />
+          <span className="sp hide-t" style={{ flex: 0.2 }} />
           {canSearch ? (
-            <form className="search" onSubmit={submit} role="search">
+            <form className="search" onSubmit={submit} role="search" aria-label="Site search">
               <Icon name="search" size={17} />
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
+                placeholder={t('shell.searchShort')}
                 aria-label={t(me.accountType === 'archives' ? 'shell.searchArchive' : 'shell.search')}
                 maxLength={100}
               />
             </form>
           ) : null}
+          {canSearch && !roots ? (
+            <span className="m-only">
+              <Link to="/app/search" className="icon-btn" aria-label={t('nav.search')}>
+                <Icon name="search" size={21} />
+              </Link>
+            </span>
+          ) : null}
+          {me.sample ? <span className={`sample${roots ? ' narrow-only' : ''}`}>{t('shell.sampleContent')}</span> : null}
           <span className="sp" />
           {roots ? <RootsBar theme={th} /> : null}
           {canCredits && me.balance ? (
-            <Link to="/app/credits" className="badge ai hide-m" aria-label={t('shell.credits', { n: me.balance.available })}>
+            <Link to="/app/credits" className="badge ai hide-t">
               <Icon name="sparkle" size={12} />
               {t('shell.creditsChip', { n: me.balance.available })}
             </Link>
           ) : null}
-          {canAdd ? (
+          {/* On Home the page's own Add anything is the main action, so the top bar does not repeat it. */}
+          {canAdd && path !== '/app/home' ? (
             <Link to="/app/add" className="btn p sm hide-m">
               <Icon name="plus" size={15} />
-              {t('shell.add')}
+              <span className="hide-t">{t('shell.add')}</span>
+              <span className="narrow-only">{t('shell.addShort')}</span>
             </Link>
           ) : null}
           <Link to="/app/notifications" className="icon-btn" aria-label={t('shell.bell')}>
@@ -192,15 +231,14 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
             <button
               type="button"
               className="avatar"
-              aria-haspopup="menu"
               aria-expanded={menu}
-              aria-label={t('shell.account', { name: me.name })}
+              aria-label={t('shell.account', { initials, name: me.name })}
               onClick={() => setMenu((v) => !v)}
             >
               {initials}
             </button>
-            {menu ? (
-              <div className="menu" role="menu">
+            {account.mounted ? (
+              <div className={`menu${account.leaving ? ' leaving' : ''}`}>
                 <div style={{ padding: '4px 8px' }}>
                   <b>{me.name}</b>
                   <p className="mut sm">
@@ -255,7 +293,11 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
               ) : null}
             </div>
             <NavLinks items={me.nav} account={me.accountType} />
-            {inRootsShell(me) && hasMenu(me, '/app/features') ? <TrialMeter /> : null}
+            {inRootsShell(me) && hasMenu(me, '/app/features') ? (
+              <div className="hide-t">
+                <TrialMeter />
+              </div>
+            ) : null}
           </nav>
           <main
             id="main"
@@ -266,7 +308,6 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
             {children}
           </main>
         </div>
-        {me.sample ? <span className="sample sampletag">{t('shell.sampleContent')}</span> : null}
         <nav className="tabbar" aria-label={t('shell.tabs')}>
           {tabs.map((i) => (
             <Link key={i.key} to={i.to} className={path === i.to ? 'on' : ''} aria-current={path === i.to ? 'page' : undefined}>
@@ -278,6 +319,18 @@ export function Shell({ children }: { children: ReactNode }): ReactNode {
       </div>
     </FrameCtx.Provider>
   );
+}
+
+/** True once the page has scrolled more than 8 px. */
+function useScrolled(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const check = (): void => setOn(window.scrollY > 8);
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, []);
+  return on;
 }
 
 function SupportBanner(): ReactNode {

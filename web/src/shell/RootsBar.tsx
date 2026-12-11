@@ -28,7 +28,7 @@ export function RootsBar({ theme }: { theme: ReturnType<typeof useTheme> }): Rea
       <button
         type="button"
         className={`${pop.btn} ${pop.iconOnlyM}`}
-        aria-label="Search and commands, Ctrl K"
+        aria-label="Ctrl K, search and commands"
         data-icon-scope=""
         onClick={() => setDlg('palette')}
       >

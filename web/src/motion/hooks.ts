@@ -122,3 +122,17 @@ export function useFlip<T extends HTMLElement>(): { ref: RefObject<T | null>; re
   );
   return { ref, record, play };
 }
+
+/** Keeps a part on screen while it leaves: `mounted` stays true for `ms` after `open` turns false, and `leaving` is true meanwhile,
+ * so a class can play the exit. With reduced motion it goes at once. */
+export function usePresence(open: boolean, ms: number): { mounted: boolean; leaving: boolean } {
+  const reduced = usePrefersReducedMotion();
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  useEffect(() => {
+    if (open || !mounted) return;
+    const t = window.setTimeout(() => setMounted(false), reduced ? 0 : ms);
+    return () => window.clearTimeout(t);
+  }, [open, mounted, ms, reduced]);
+  return { mounted, leaving: mounted && !open };
+}

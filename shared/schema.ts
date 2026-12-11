@@ -39,6 +39,8 @@ export const Refusal = z.object({
   approver: z.string().optional(),
   can_request: z.boolean().optional(),
   retry_after: z.number().optional(),
+  /** The field a form should mark when the input was not accepted (its key, such as "email"). */
+  field: z.string().optional(),
 });
 export type Refusal = z.infer<typeof Refusal>;
 
