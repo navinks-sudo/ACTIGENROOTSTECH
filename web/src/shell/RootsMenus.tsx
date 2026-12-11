@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useLevel, useMe } from '../session.tsx';
 import { navigate } from '../router.tsx';
 import { Chip } from '../ui/Chip.tsx';
+import { VisuallyHidden } from '../ui/VisuallyHidden.tsx';
 import { hasMenu } from './access.ts';
 import { MenuItem, Popover } from './Popover.tsx';
 import styles from './RootsMenus.module.css';
@@ -14,12 +15,13 @@ export function WorkspaceSwitcher({ open }: { open: (d: Dialog) => void }): Reac
   return (
     <Popover
       wide
-      label={`Space: ${me.spaceName}`}
+      label="Switch space"
       icon="home"
       text={
         <span className={styles.space}>
           <span className={styles.name}>{me.spaceName}</span>
           <Chip tone={me.sample ? 'amber' : 'neutral'}>{me.sample ? 'Family \u00b7 sample' : 'No plan'}</Chip>
+          <VisuallyHidden>, switch space</VisuallyHidden>
         </span>
       }
     >

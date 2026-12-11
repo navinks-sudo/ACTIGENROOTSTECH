@@ -28,6 +28,11 @@ export function Dialog({ open, onClose, title, children, note, buttons }: Dialog
     if (open && !d.open) {
       opener.current = document.activeElement;
       d.showModal();
+      // The browser puts focus on the first control, which is Close; the first field to fill in is a better start. A dialog with no field keeps Close.
+      const field = [...d.querySelectorAll<HTMLElement>('[autofocus], input:not([type=hidden]), select, textarea')].find(
+        (el) => !el.matches(':disabled') && el.offsetParent !== null,
+      );
+      field?.focus();
     }
     if (!open && d.open) d.close();
     if (!open && opener.current instanceof HTMLElement && opener.current.isConnected) {

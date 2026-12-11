@@ -122,7 +122,7 @@ export function Reset({ token }: { token: string }): ReactNode {
           <Banner tone="ok" live="polite">
             {t('reset.done')}
           </Banner>
-          <Link to="/signin" className="btn btn--primary">
+          <Link to="/signin" className="btn p">
             {t('signin.button')}
           </Link>
         </>
@@ -161,7 +161,7 @@ export function Invite({ token }: { token: string }): ReactNode {
               <Banner tone="ok" live="polite">
                 {t('invite.done')}
               </Banner>
-              <Link to="/signin" className="btn btn--primary">
+              <Link to="/signin" className="btn p">
                 {t('signin.button')}
               </Link>
             </>
@@ -324,7 +324,7 @@ export function SpacePicker(): ReactNode {
             </ul>
           )}
         </StateView>
-        <Link to="/operator" className="btn btn--quiet">
+        <Link to="/operator" className="btn g">
           {t('support.platform')}
         </Link>
         <Button kind="quiet" onClick={() => void signOut()}>
@@ -340,7 +340,7 @@ export const NotFound = (): ReactNode => (
     <Empty
       text={t('notfound.text')}
       action={
-        <Link to="/app/home" className="btn btn--primary">
+        <Link to="/app/home" className="btn p">
           {t('nav.home')}
         </Link>
       }

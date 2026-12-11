@@ -7,6 +7,8 @@ import { call } from '../api.ts';
 import { RequestAccessCard } from '../access.tsx';
 import { t } from '../messages.ts';
 import { Link } from '../router.tsx';
+import { Dialog } from '../ui/Dialog.tsx';
+import { Button as KitButton } from '../ui/Button.tsx';
 import { Banner, Button, Card, Field, Empty, PageHead, Pill, StateView, Switch, TextInput, msg, useData, useToast } from '../ui.tsx';
 
 type P = PersonOut;
@@ -437,8 +439,10 @@ export function TreeBody(): ReactNode {
 export function DuplicatesBody(): ReactNode {
   const q = useData(() => call(people.duplicates), 'dups');
   const toast = useToast();
+  // merging cannot be taken back, so it is asked in a window that names both people
+  const [ask, setAsk] = useState<{ keep: P; remove: P } | null>(null);
   const merge = async (keep: P, remove: P): Promise<void> => {
-    if (!window.confirm(t('dup.confirm', { keep: keep.name, remove: remove.name }))) return;
+    setAsk(null);
     try {
       await call(people.merge, { keep: keep.id, remove: remove.id });
       toast(t('dup.merged'));
@@ -465,10 +469,10 @@ export function DuplicatesBody(): ReactNode {
                 </div>
                 <p className="mut sm">{x.why}</p>
                 <div className="row" style={{ marginTop: 8 }}>
-                  <Button size="sm" onClick={() => void merge(x.a, x.b)}>
+                  <Button size="sm" onClick={() => setAsk({ keep: x.a, remove: x.b })}>
                     {t('dup.keep', { name: x.a.name })}
                   </Button>
-                  <Button size="sm" onClick={() => void merge(x.b, x.a)}>
+                  <Button size="sm" onClick={() => setAsk({ keep: x.b, remove: x.a })}>
                     {t('dup.keep', { name: x.b.name })}
                   </Button>
                 </div>
@@ -477,6 +481,23 @@ export function DuplicatesBody(): ReactNode {
           </ul>
         )}
       </StateView>
+      <Dialog
+        open={ask !== null}
+        onClose={() => setAsk(null)}
+        title={ask ? `Merge ${ask.remove.name} into ${ask.keep.name}?` : 'Merge'}
+        buttons={
+          <>
+            <KitButton variant="ghost" onClick={() => setAsk(null)}>
+              Keep both
+            </KitButton>
+            <KitButton variant="danger" onClick={() => ask && void merge(ask.keep, ask.remove)}>
+              Merge
+            </KitButton>
+          </>
+        }
+      >
+        <p>{ask ? t('dup.confirm', { keep: ask.keep.name, remove: ask.remove.name }) : null}</p>
+      </Dialog>
     </Card>
   );
 }

@@ -80,12 +80,12 @@ async function sendVerify(app: App, userId: string, email: string, s: Signup): P
     app,
     letter(
       email,
-      'Confirm your e-mail for ACTIGEN',
+      'Confirm your email for ACTIGEN',
       [
-        'Welcome to ACTIGEN. Please confirm this is your e-mail address to finish making your account.',
+        'Welcome to ACTIGEN. Please confirm this is your email address to finish making your account.',
         'The link works once, for 24 hours. If you did not sign up, do nothing.',
       ],
-      { label: 'Confirm my e-mail', url: `${app.cfg.origin}/verify/${t}` },
+      { label: 'Confirm my email', url: `${app.cfg.origin}/verify/${t}` },
     ),
   );
 }
@@ -103,7 +103,7 @@ export function keepAccount(
     letter(u.email, 'Your ACTIGEN account will be kept', ['You signed in, so your account is no longer going to be deleted.']),
   );
 }
-const WRONG = 'The e-mail or password is not right.';
+const WRONG = 'The email or password is not right.';
 
 export function authRoutes(r: Routes): void {
   r.pub(auth.login, async (c, i) => {
@@ -131,7 +131,7 @@ export function authRoutes(r: Routes): void {
     for (const k of [pair, byMail, byIp]) app.limiter.undo(k);
     // Only after the right password, so this says nothing about an address to a stranger.
     if (!u.email_verified)
-      throw new HttpError(403, 'Please confirm your e-mail address first. Open the link we sent you, or ask for a new one.', 'unverified');
+      throw new HttpError(403, 'Please confirm your email address first. Open the link we sent you, or ask for a new one.', 'unverified');
     keepAccount(c, u);
     const stage: 'mfa' | 'full' = needsSecondStep(app, u) ? 'mfa' : 'full';
     const s = startSession(app, u.id, stage, c.req);
@@ -380,7 +380,7 @@ export function authRoutes(r: Routes): void {
           i.email,
           'Someone tried to make an ACTIGEN account with your address',
           [
-            'Someone just tried to make a new ACTIGEN account with this e-mail address. You already have one, so nothing was made.',
+            'Someone just tried to make a new ACTIGEN account with this email address. You already have one, so nothing was made.',
             'If it was you, sign in instead. If you forgot your password, use "Forgot your password?" on the sign-in page. If it was not you, you can ignore this.',
           ],
           { label: 'Sign in', url: `${app.cfg.origin}/signin` },
@@ -480,7 +480,7 @@ export function authRoutes(r: Routes): void {
   // Local mode only: there is no e-mail here to confirm an address, so a new person gets their account and workspace at once. Refused elsewhere.
   r.pub(auth.signupLocal, async (c, i) => {
     const { app } = c;
-    if (app.cfg.env !== 'local') throw new HttpError(404, 'Creating an account needs e-mail, which is not connected.', 'not_connected');
+    if (app.cfg.env !== 'local') throw new HttpError(404, 'Creating an account needs email, which is not connected.', 'not_connected');
     if (!app.limiter.hit(`signup:${c.ip}`, 10, app.cfg.loginWindowMs))
       throw new HttpError(429, 'Too many tries. Wait a while and try again.', 'locked');
     const org = i.orgName?.trim() ?? '';
@@ -489,7 +489,7 @@ export function authRoutes(r: Routes): void {
     if (bad) throw new HttpError(400, bad, 'weak_password');
     const email = i.email.trim().toLowerCase();
     if (app.db.one('SELECT 1 AS x FROM users WHERE email=?', email))
-      throw new HttpError(409, 'There is already an account for this e-mail address. Sign in instead.', 'exists');
+      throw new HttpError(409, 'There is already an account for this email address. Sign in instead.', 'exists');
     const space = createSpace(app, { name: i.accountType === 'individual' ? i.name.trim() : org, accountType: i.accountType });
     const id = await createUser(app, { email, name: i.name, spaceId: space, role: 'Admin', password: i.password });
     audit(app.db, { space, actor: id, role: 'Admin', action: 'signup.local', detail: { accountType: i.accountType }, rid: c.rid });

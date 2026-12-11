@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { account } from '../../../shared/contract/account.ts';
 import { call } from '../api.ts';
 import { agoText } from '../format.ts';
+import { Button } from '../ui/Button.tsx';
 import { ErrorState, Skeleton, useData } from '../ui.tsx';
 import { linkify } from './mailLinks.ts';
 
@@ -15,18 +16,21 @@ export function DevMail(): ReactNode {
     <main id="main" className="col" style={{ gap: 16, maxWidth: 760, margin: '32px auto', padding: '0 20px' }}>
       <div className="row" style={{ gap: 12, alignItems: 'baseline' }}>
         <h1 className="d2">Local mailbox</h1>
-        <button type="button" className="btn sm" onClick={q.reload}>
+        <Button variant="ghost" size="sm" icon="refresh" onClick={q.reload}>
           Refresh
-        </button>
+        </Button>
       </div>
       <p className="sub">
-        E-mail is not sent from this computer. Every message the app would send is kept here instead. This page does not exist on a real
+        Email is not sent from this computer. Every message the app would send is kept here instead. This page does not exist on a real
         server.
       </p>
       {!d ? (
         <Skeleton rows={4} />
       ) : d.messages.length === 0 ? (
-        <p>No messages yet.</p>
+        <div className="state">
+          <p>No messages yet.</p>
+          <p className="sub">Sign up, or press Forgot your password? on the sign-in page, to see a message here.</p>
+        </div>
       ) : (
         d.messages.map((m) => (
           <article key={m.id} className="card col" style={{ gap: 6, padding: 16 }}>

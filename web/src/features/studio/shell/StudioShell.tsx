@@ -160,7 +160,7 @@ export function StudioShell({ children }: { children: ReactNode }): ReactNode {
             className={styles.avatar}
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label={`Account menu for ${me.name}`}
+            aria-label={`${initials}, account menu for ${me.name}`}
             onClick={() => setMenu((v) => !v)}
           >
             {initials}

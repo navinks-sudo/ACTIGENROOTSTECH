@@ -70,8 +70,9 @@ function LiveInput({ label, f, el, form, patch }: { label: string; f: LiveField;
         const rest = (k.a?.class ?? '').split(/\s+/).filter((c) => c && c !== 'f' && c !== 'err');
         const cls = [...rest, focused ? 'f' : '', f.error ? 'err' : '', shaking ? 'shk' : ''].filter(Boolean).join(' ');
         const lead = icons[0];
-        // the board draws an example value in the box; it stays there, in the same ink, until the person types
-        const sample = textOf(kids(k).find((x) => x.t === 'span' && !hasCls(x, 'sp'))).trim();
+        // the board draws an example value in the box; a drawn name, address or row of dots reads as already filled in, so the box stays empty (an email box shows the shape of an address)
+        const drawn = textOf(kids(k).find((x) => x.t === 'span' && !hasCls(x, 'sp'))).trim();
+        const sample = f.readOnly ? drawn : f.type === 'email' ? 'you@example.com' : '';
         return (
           <div key={i}>
             <div className={cls} style={k.a?.style ? parseStyle(k.a.style) : undefined}>
@@ -90,11 +91,12 @@ function LiveInput({ label, f, el, form, patch }: { label: string; f: LiveField;
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 aria-invalid={f.error ? true : undefined}
+                aria-describedby={f.error ? `${id}-err` : undefined}
               />
               {eye ? (
                 <button
                   type="button"
-                  className="bare"
+                  className="bare eye"
                   aria-label={show ? 'Hide password' : 'Show password'}
                   onClick={() => setShow((v) => !v)}
                 >
@@ -103,7 +105,7 @@ function LiveInput({ label, f, el, form, patch }: { label: string; f: LiveField;
               ) : null}
             </div>
             {f.error ? (
-              <div className="hint err" role="alert" style={{ marginTop: 6 }}>
+              <div id={`${id}-err`} className="hint err" role="alert" style={{ marginTop: 6 }}>
                 {f.error}
               </div>
             ) : null}

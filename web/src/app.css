@@ -1,14 +1,11 @@
 /* App-only additions on top of canvas.css. Same tokens, same naming style; nothing here changes a canvas rule. */
 
-/* The canvas's motion names follow the app's motion tokens (motion/motion.css, lib/motion.ts), so they share one set of times and stop for reduced motion. */
-.actigen,
-.fr {
-  --d-fast: var(--dur-fast);
-  --d-base: var(--dur-base);
-  --d-slow: var(--dur-slow);
-  --d-hero: var(--dur-hero);
-  --e-out: var(--ease-out);
-  --e-io: var(--ease-in-out);
+/* Form controls use the page font, not the browser default. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
 /* Root: the canvas frame, but the page itself scrolls and fixed parts are tied to the window, not to a frame. */
@@ -59,7 +56,7 @@
   margin-top: 8px;
   color: var(--ink2);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 .app .side .space-brand img {
   max-width: 120px;
@@ -90,7 +87,7 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font: 600 11px var(--sans);
+  font: 600 var(--fs-11) var(--sans);
   color: var(--mut);
   background: none;
   border: 0;
@@ -98,12 +95,6 @@
 }
 .app .tabbar a.on {
   color: var(--teal);
-}
-/* The tag in the shell keeps to the window; the look is the canvas's own .sample. A board's own tag is not changed. */
-.app > .sampletag {
-  position: fixed;
-  z-index: 25;
-  pointer-events: none;
 }
 
 /* Home tiles on a phone (S4-16). */
@@ -115,7 +106,7 @@
     gap: 8px;
   }
   .mt .tile .h5 {
-    font-size: 14.5px;
+    font-size: var(--fs-15);
     white-space: nowrap;
   }
 }
@@ -140,18 +131,24 @@
   border-color: var(--teal);
   box-shadow: 0 0 0 3px var(--tealbg);
 }
+/* 44 px to touch, the icon centred in it */
 .icon-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
-  width: 21px;
-  height: 21px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-pill);
   color: var(--ink);
+}
+.icon-btn:hover {
+  background: var(--paper2);
 }
 .icon-btn i {
   position: absolute;
-  top: 7px;
-  right: 8px;
+  top: 9px;
+  right: 9px;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -162,6 +159,106 @@ button.avatar {
   border: 0;
   cursor: pointer;
   font-family: var(--sans);
+}
+@media (hover: none) {
+  .topbar button.avatar {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* The top bar gains a soft shadow once the page scrolls under it. */
+.app .topbar {
+  transition: box-shadow var(--dur-base) var(--ease-out);
+}
+.app .topbar.scrolled {
+  box-shadow: var(--sh1);
+}
+.app .topbar .sample {
+  flex: none;
+}
+/* a phone keeps the logo, the sample tag, search, the bell and the account button in one row */
+@media (max-width: 700px) {
+  .app .topbar {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-3);
+  }
+  .app .topbar .logo img {
+    height: 36px !important;
+  }
+  .app .topbar .sample {
+    padding: 0 6px;
+    font-size: var(--fs-10);
+  }
+  .app .topbar .sp {
+    min-width: 0;
+  }
+}
+/* room for the whole "Search or ask" */
+.app .search {
+  min-width: 220px;
+}
+
+/* Tablet (up to 1024 px): the side menu folds to a 64 px rail of icons, the top bar keeps only search, Add, the bell and the account menu. */
+.narrow-only {
+  display: none !important;
+}
+.icon-btn,
+.topbar .avatar {
+  flex: none;
+}
+@media (max-width: 1024px) {
+  .hide-t {
+    display: none !important;
+  }
+  .app .topbar {
+    gap: var(--sp-3);
+  }
+  .app .search {
+    min-width: 180px;
+  }
+  .narrow-only {
+    display: inline-flex !important;
+  }
+  .app .side {
+    width: 64px;
+    padding: var(--sp-3) var(--sp-2);
+    align-items: center;
+  }
+  .app .side .logo-block,
+  .app .side .lbl {
+    display: none;
+  }
+  .app .side [role='group'] {
+    gap: var(--sp-1);
+  }
+  .app .side [role='group'] + [role='group'] {
+    margin-top: var(--sp-2);
+    padding-top: var(--sp-2);
+    border-top: 1px solid var(--line);
+  }
+  .app .side .nav {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .app .side .nav .badge {
+    display: none;
+  }
+  .app .side .nav-t {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+@media (min-width: 701px) and (max-width: 1024px) {
+  .app .main {
+    padding: var(--sp-6);
+  }
 }
 .menu {
   position: absolute;
@@ -182,6 +279,26 @@ button.avatar {
   justify-content: flex-start;
   width: 100%;
 }
+/* the account menu fades in and drops 4 px from the avatar (200 ms) and leaves in 140 ms */
+.app .topbar .menu {
+  animation: menu-in var(--dur-base) var(--ease-out);
+}
+.app .topbar .menu.leaving {
+  pointer-events: none;
+  animation: menu-out var(--dur-base-exit) var(--ease-in) forwards;
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--m)));
+  }
+}
+@keyframes menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(calc(-4px * var(--m)));
+  }
+}
 
 /* Accessibility */
 :focus-visible {
@@ -201,7 +318,7 @@ button.avatar {
   left: -999px;
   top: 8px;
   background: var(--teal);
-  color: #fff;
+  color: var(--on-teal);
   padding: 8px 12px;
   border-radius: var(--r1);
   z-index: 100;
@@ -237,7 +354,7 @@ h1:focus {
   overflow-x: auto;
 }
 .crumbs {
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   color: var(--mut);
   display: flex;
   gap: 6px;
@@ -248,7 +365,7 @@ h1:focus {
 }
 .err {
   color: var(--red);
-  font-size: 12.5px;
+  font-size: var(--fs-13);
   display: flex;
   gap: 6px;
   align-items: center;
@@ -277,6 +394,29 @@ textarea.inp:focus {
   border-color: var(--red);
   box-shadow: 0 0 0 3px var(--redbg);
 }
+/* Older pages name the same looks btn--primary, btn--quiet, btn--ghost and btn--sm (the deleted styles.css); they are the .btn looks above. */
+.btn.btn--primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--on-teal);
+}
+.btn.btn--primary:hover {
+  background: var(--teal2);
+}
+.btn.btn--quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--teal);
+}
+.btn.btn--quiet:hover {
+  background: var(--tealbg);
+}
+.btn.btn--sm {
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-13);
+  border-radius: var(--r1);
+}
 .btn:disabled,
 .btn[aria-disabled='true'] {
   opacity: 0.5;
@@ -298,16 +438,24 @@ textarea.inp:focus {
 /* Segmented, chips and switches made of real buttons / inputs */
 .seg button {
   padding: 6px 12px;
-  border-radius: 8px;
-  font: 600 13px var(--sans);
+  border-radius: var(--r1);
+  font: 600 var(--fs-13) var(--sans);
   color: var(--mut);
   border: 0;
   background: none;
   cursor: pointer;
 }
+.seg-g {
+  display: flex;
+  gap: 2px;
+}
 .seg button[aria-pressed='true'] {
-  background: var(--surf);
   color: var(--ink);
+}
+/* the light background behind the chosen option is the sliding pill (motion/SlidingPill) */
+.seg > span[aria-hidden='true'] {
+  background: var(--surf);
+  border-radius: var(--r1);
   box-shadow: var(--sh1);
 }
 button.chipf {
@@ -317,14 +465,14 @@ button.chipf {
 button.chipf[aria-pressed='true'] {
   background: var(--teal);
   border-color: var(--teal);
-  color: #fff;
+  color: var(--on-teal);
 }
 label.sw {
   display: inline-flex;
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 label.sw input {
   position: absolute;
@@ -431,18 +579,90 @@ label.sw input:focus-visible + .tg {
 }
 @keyframes slide {
   from {
-    transform: translateX(24px);
+    transform: translateX(calc(24px * var(--m)));
     opacity: 0;
   }
+}
+/* leaving: it slides back out and the dark area fades, in 70 percent of the arriving time */
+.blade-bg {
+  animation: fade-in var(--dur-dialog) var(--ease-out);
+}
+.blade-bg.leaving {
+  animation: fade-out var(--dur-dialog-exit) var(--ease-in) forwards;
+}
+.blade-bg.leaving .blade {
+  animation: slide-out var(--dur-dialog-exit) var(--ease-in) forwards;
+}
+@keyframes slide-out {
+  to {
+    transform: translateX(calc(24px * var(--m)));
+    opacity: 0;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* on a phone the panel is a sheet that rises from the bottom */
+@media (max-width: 700px) {
+  .blade-bg {
+    align-items: flex-end;
+  }
+  .blade {
+    width: 100%;
+    height: auto;
+    max-height: 88dvh;
+    border-radius: var(--r3) var(--r3) 0 0;
+    animation-name: sheet-in;
+  }
+  .blade-bg.leaving .blade {
+    animation-name: sheet-out;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(calc(32px * var(--m)));
+    opacity: 0;
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(calc(32px * var(--m)));
+    opacity: 0;
+  }
+}
+/* the app frame in grey while the session loads (session.tsx) */
+.boot .skeleton {
+  display: block;
+  flex: none;
+}
+.boot .topbar .boot-search {
+  flex: 1;
+  max-width: 560px;
+  height: 38px;
+  border-radius: var(--r-pill);
+}
+.boot .main {
+  gap: var(--sp-3);
+}
+/* data that replaces grey loading bars fades in; the wrapper itself takes no room */
+.arrive-fade {
+  display: contents;
+}
+.arrive-fade > * {
+  animation: fade-in var(--dur-base) var(--ease-out);
 }
 
 /* Phone: the bottom bar replaces the side menu; leave room for it. */
 @media (max-width: 700px) {
   .app .main {
     padding-bottom: 92px;
-  }
-  .app > .sampletag {
-    bottom: 76px;
   }
   .grid3 {
     grid-template-columns: minmax(0, 1fr);
@@ -462,9 +682,6 @@ label.sw input:focus-visible + .tg {
   }
   .fr .mbi {
     display: inline;
-  }
-  .app > .sampletag {
-    display: none;
   }
 }
 
@@ -544,8 +761,8 @@ button.btn {
   position: sticky;
   top: 0;
   height: 100dvh;
-  background: #041a19;
-  color: #fff;
+  background: var(--ink-deep);
+  color: var(--white);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -558,8 +775,8 @@ button.btn {
   max-width: 760px;
   aspect-ratio: 16 / 9;
   margin: 0 auto;
-  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+  -webkit-mask-image: radial-gradient(closest-side, var(--black) 58%, transparent 100%);
+  mask-image: radial-gradient(closest-side, var(--black) 58%, transparent 100%);
 }
 .as-stage video {
   display: block;
@@ -574,7 +791,7 @@ button.btn {
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
-  font-size: 15px;
+  font-size: var(--fs-15);
   color: rgba(255, 255, 255, 0.8);
 }
 .as-trust li {
@@ -588,7 +805,7 @@ button.btn {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #00aeef;
+  background: var(--brand-cyan);
 }
 .as-form {
   display: flex;
@@ -598,13 +815,14 @@ button.btn {
   background: var(--paper);
 }
 .as-strip {
-  background: #041a19;
+  background: var(--ink-deep);
   padding: 16px 24px 4px;
 }
 .as-strip .as-stage {
   max-width: 340px;
 }
-@media (max-width: 700px) {
+/* below 1024 px (phone and tablet) the film becomes a strip above a one-column form */
+@media (max-width: 1023px) {
   .fr.as {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -629,6 +847,17 @@ button.btn {
     max-width: 100%;
     min-width: 0;
   }
+}
+/* The show-password eye: an 18 px icon in a 44 px target. */
+.fr .inp .eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -12px;
+  cursor: pointer;
 }
 /* The social sign-in marks sit where the board draws a 24 px circle. */
 .brand {

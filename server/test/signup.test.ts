@@ -42,7 +42,7 @@ describe('sign-up with e-mail confirmation', () => {
       'ada@example.test',
     );
     assert.deepEqual({ ...u }, { email_verified: 0, space_id: null });
-    assert.match(mails(h, 'ada@example.test')[0]?.subject ?? '', /Confirm your e-mail/);
+    assert.match(mails(h, 'ada@example.test')[0]?.subject ?? '', /Confirm your email/);
     const l = await login(h, 'ada@example.test', STRONG);
     assert.equal(l.status, 403);
     assert.equal((l.body as { code: string }).code, 'unverified');

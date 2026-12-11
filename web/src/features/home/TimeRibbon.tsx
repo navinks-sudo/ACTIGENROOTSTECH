@@ -87,7 +87,7 @@ export function TimeRibbon({ events, onThisDay }: { events: readonly HomeEvent[]
           {days.map((d, i) => {
             const isToday = i === DAYS - 1;
             const count = d.events.length;
-            const label = `${isToday ? 'Today, ' : ''}${longDay(d.start)}: ${count === 0 ? 'nothing' : `${count} ${count === 1 ? 'thing' : 'things'}`}`;
+            const label = `${isToday ? 'Today' : new Date(d.start).toLocaleDateString('en-GB', { weekday: 'short' }).slice(0, 2)}${new Date(d.start).getDate()}, ${longDay(d.start)}: ${count === 0 ? 'nothing' : `${count} ${count === 1 ? 'thing' : 'things'}`}`; // starts with the bar's own text (its two spans read as one word), for voice control
             return (
               <button
                 key={d.start}

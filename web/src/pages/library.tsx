@@ -6,11 +6,10 @@ import { library, type FileOut } from '../../../shared/contract/library.ts';
 import { misc } from '../../../shared/contract/misc.ts';
 import { people } from '../../../shared/contract/people.ts';
 import { call, contentUrl } from '../api.ts';
-import { ApprovalPending, RequestAccessCard } from '../access.tsx';
+import { ApprovalPending } from '../access.tsx';
 import { t } from '../messages.ts';
 import { Link } from '../router.tsx';
-import { useMe } from '../session.tsx';
-import { Button, Card, Field, PageHead, Pill, Segmented, StateView, Switch, TextInput, msg, useData, useToast, when } from '../ui.tsx';
+import { Button, Card, Field, Pill, Segmented, StateView, Switch, TextInput, msg, useData, useToast, when } from '../ui.tsx';
 
 const KIND_ICON = { paper: FileText, photo: ImageIcon, tape: AudioLines, film: Video, text: FileText };
 const KINDS = ['', 'paper', 'photo', 'tape', 'film'] as const;
@@ -70,7 +69,7 @@ export function BrowseBody(): ReactNode {
         empty={(d) => d.total === 0}
         emptyText={t('browse.none')}
         emptyAction={
-          <Link to="/app/tools/1" className="btn btn--primary">
+          <Link to="/app/tools/1" className="btn p">
             {t('shell.add')}
           </Link>
         }
@@ -113,254 +112,6 @@ export function BrowseBody(): ReactNode {
   );
 }
 
-export function FilePage({ id }: { id: string }): ReactNode {
-  const me = useMe();
-  const toast = useToast();
-  const q = useData(() => call(library.file, {}, { id }), id);
-  const cols = useData(() => call(library.collections).catch(() => ({ collections: [] })), 'cols');
-  const [page, setPage] = useState(1);
-  const [draft, setDraft] = useState<{ page: number; text: string } | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const hist = useData(
-    () => call(library.history, {}, { id, page }),
-    `${id}|${page}|${q.data?.pages.find((p) => p.page === page)?.at ?? ''}`,
-  );
-  const act = async (f: () => Promise<unknown>, ok: string): Promise<void> => {
-    try {
-      await f();
-      toast(ok);
-      q.reload();
-    } catch (e) {
-      toast(msg(e));
-    }
-  };
-  return (
-    <StateView
-      q={q}
-      rows={6}
-      denied={(e) => (
-        <>
-          <PageHead title={t('file.denied')} />
-          <RequestAccessCard error={e} feature={37} />
-        </>
-      )}
-    >
-      {(d) => {
-        const f = d.file;
-        const cur = d.pages.find((p) => p.page === page);
-        const text = draft && draft.page === page ? draft.text : (cur?.text ?? '');
-        return (
-          <div className="stack-lg">
-            <PageHead
-              title={f.name}
-              sub={`${t(`kind.${f.kind}`)} · ${size(f.size)} · ${when(f.created)}`}
-              crumbs={<Link to="/app/tools/156">{t('file.all')}</Link>}
-              actions={
-                <>
-                  <a className="btn" href={contentUrl(f.id, false)}>
-                    <Download size={16} aria-hidden />
-                    {t('file.download')}
-                  </a>
-                  <Button
-                    kind="danger"
-                    icon={Trash2}
-                    onClick={() => {
-                      if (window.confirm(t('file.confirmRemove')))
-                        void act(async () => {
-                          await call(library.remove, undefined, { id });
-                          window.location.assign('/app/tools/156');
-                        }, t('file.removed'));
-                    }}
-                  >
-                    {t('file.remove')}
-                  </Button>
-                </>
-              }
-            />
-            <div className="row">
-              {f.sample ? <Pill>{t('common.sample')}</Pill> : null}
-              <Pill tone={f.scan === 'clean' ? 'ok' : 'warn'}>{f.scan === 'clean' ? t('upload.scanned') : t('upload.notScanned')}</Pill>
-              <Pill tone={f.living === 'no' || f.living === 'opened' ? 'ok' : 'warn'}>{t(`living.${f.living}`)}</Pill>
-            </div>
-            <div className="cols">
-              <Card>
-                <div className="thumb" style={{ aspectRatio: 'auto', minHeight: 240 }}>
-                  {f.kind === 'tape' ? (
-                    <audio controls src={contentUrl(f.id)} aria-label={f.name} />
-                  ) : f.kind === 'film' ? (
-                    <video controls src={contentUrl(f.id)} style={{ width: '100%' }} aria-label={f.name} />
-                  ) : f.kind === 'text' ? (
-                    <FileText size={40} aria-hidden />
-                  ) : (
-                    <img src={contentUrl(f.id)} alt={f.name} style={{ maxWidth: '100%', maxHeight: 640, objectFit: 'contain' }} />
-                  )}
-                </div>
-                <p className="hint" style={{ marginTop: 8 }}>
-                  {t('file.originalKept')}
-                </p>
-              </Card>
-              <div className="stack-lg">
-                <Card>
-                  <h2>{t('file.text')}</h2>
-                  <div className="stack">
-                    {d.pages.length > 1 ? (
-                      <Segmented
-                        label={t('file.page')}
-                        options={d.pages.map((p) => String(p.page))}
-                        value={Math.max(
-                          0,
-                          d.pages.findIndex((p) => p.page === page),
-                        )}
-                        onChange={(i) => {
-                          setPage(d.pages[i]?.page ?? 1);
-                          setDraft(null);
-                        }}
-                      />
-                    ) : null}
-                    {cur ? (
-                      <p className="row sm">
-                        <Pill tone={cur.state === 'checked' ? 'ok' : 'warn'}>
-                          {cur.state === 'checked' ? t('file.checked') : t('file.draft')}
-                        </Pill>
-                        <span className="mut">{when(cur.at)}</span>
-                      </p>
-                    ) : (
-                      <p className="mut">{t('file.noText')}</p>
-                    )}
-                    <Field label={t('file.typed')} hint={t('file.typedHint')}>
-                      {(p) => (
-                        <textarea
-                          {...p}
-                          className="inp"
-                          value={text}
-                          maxLength={100000}
-                          onChange={(e) => setDraft({ page, text: e.target.value })}
-                        />
-                      )}
-                    </Field>
-                    <div className="row">
-                      <Button
-                        kind="primary"
-                        disabled={!draft || draft.page !== page}
-                        onClick={() =>
-                          void act(async () => {
-                            await call(library.savePage, { text }, { id, page });
-                            setDraft(null);
-                          }, t('file.saved'))
-                        }
-                      >
-                        {t('common.save')}
-                      </Button>
-                      {cur?.state === 'draft' ? (
-                        <Button onClick={() => void act(() => call(library.checkPage, {}, { id, page }), t('file.checkedDone'))}>
-                          {t('file.check')}
-                        </Button>
-                      ) : null}
-                    </div>
-                    {cur?.state === 'draft' ? <p className="hint">{t('file.second')}</p> : null}
-                  </div>
-                </Card>
-                <Card>
-                  <h2>{t('file.versions')}</h2>
-                  <StateView q={hist} empty={(h) => h.versions.length === 0} emptyText={t('file.noVersions')}>
-                    {(h) => (
-                      <ol style={{ margin: 0, paddingLeft: 18 }} className="stack">
-                        {h.versions.map((v) => (
-                          <li key={v.at + v.text}>
-                            <span className="mut sm">{when(v.at)}</span>
-                            <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{v.text}</p>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </StateView>
-                </Card>
-                <Card>
-                  <h2>{t('file.details')}</h2>
-                  <div className="stack">
-                    <TextInput label={t('file.note')} value={note ?? f.note} onChange={setNote} maxLength={500} />
-                    {cols.data && cols.data.collections.length > 0 ? (
-                      <Field label={t('file.collection')}>
-                        {(p) => (
-                          <select
-                            {...p}
-                            className="inp"
-                            value={f.collectionId ?? ''}
-                            onChange={(e) =>
-                              void act(() => call(library.edit, { collectionId: e.target.value || null }, { id }), t('file.saved'))
-                            }
-                          >
-                            <option value="">{t('upload.noCollection')}</option>
-                            {cols.data?.collections.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </Field>
-                    ) : null}
-                    {me.baseRole === 'Admin' ? (
-                      <Field label={t('file.living')} hint={t('file.livingHint')}>
-                        {(p) => (
-                          <select
-                            {...p}
-                            className="inp"
-                            value={f.living}
-                            onChange={(e) =>
-                              void act(
-                                () =>
-                                  call(
-                                    library.living,
-                                    {
-                                      living:
-                                        e.target.value === 'yes'
-                                          ? 'yes'
-                                          : e.target.value === 'no'
-                                            ? 'no'
-                                            : e.target.value === 'opened'
-                                              ? 'opened'
-                                              : 'unsure',
-                                    },
-                                    { id },
-                                  ),
-                                t('file.saved'),
-                              )
-                            }
-                          >
-                            {(['yes', 'no', 'unsure', 'opened'] as const).map((v) => (
-                              <option key={v} value={v}>
-                                {t(`living.${v}`)}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </Field>
-                    ) : null}
-                    <div>
-                      <Button
-                        disabled={note === null || note === f.note}
-                        onClick={() =>
-                          void act(async () => {
-                            await call(library.edit, { note: note ?? '' }, { id });
-                            setNote(null);
-                          }, t('file.saved'))
-                        }
-                      >
-                        {t('common.save')}
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
-              </div>
-            </div>
-          </div>
-        );
-      }}
-    </StateView>
-  );
-}
-
 export function OriginalBody(): ReactNode {
   const list = useData(() => call(library.files, { limit: 100, offset: 0 }), 'orig');
   return (
@@ -387,7 +138,7 @@ export function OriginalBody(): ReactNode {
                     <td data-l={t('col.size')}>{size(f.size)}</td>
                     <td data-l={t('col.added')}>{when(f.created)}</td>
                     <td>
-                      <a className="btn btn--sm" href={contentUrl(f.id, false)}>
+                      <a className="btn sm" href={contentUrl(f.id, false)}>
                         {t('file.download')}
                       </a>
                     </td>
@@ -678,7 +429,7 @@ export function QueueBody(): ReactNode {
                   {i.mine ? <span className="mut sm"> · {t('queue.mine')}</span> : null}
                 </span>
                 <Link
-                  className="btn btn--sm"
+                  className="btn sm"
                   to={
                     i.kind === 'page' && i.fileId
                       ? `/app/files/${i.fileId}`

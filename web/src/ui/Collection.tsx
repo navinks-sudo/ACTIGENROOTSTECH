@@ -67,6 +67,8 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
   const sortable = p.columns.filter((c) => c.sortValue);
   const keys = shown.map(p.getKey);
   const sel = p.selection;
+  // Sorting or showing one item three ways gives the person nothing to choose, so those controls wait for a list.
+  const several = p.loading || p.items.length > 1;
 
   const pick = (e: ChangeEvent<HTMLSelectElement>): void => {
     const [id, dir] = e.target.value.split(':');
@@ -99,7 +101,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
     <div className={styles.root}>
       <div className={styles.bar}>
         <div className={styles.tools}>{p.toolbar}</div>
-        {view !== 'table' && sortable.length > 0 ? (
+        {several && view !== 'table' && sortable.length > 0 ? (
           <label className={styles.sort}>
             <span>Sort</span>
             <select value={sort ? `${sort.column}:${sort.dir}` : ''} onChange={pick}>
@@ -115,7 +117,7 @@ export function Collection<T>(p: CollectionProps<T>): ReactNode {
           </label>
         ) : null}
         {sel && sel.selected.size > 0 ? <span className={styles.count}>{sel.selected.size} selected</span> : null}
-        <ViewSwitch value={view} onChange={setView} />
+        {several ? <ViewSwitch value={view} onChange={setView} /> : null}
       </div>
       <VisuallyHidden>
         <span role="status">

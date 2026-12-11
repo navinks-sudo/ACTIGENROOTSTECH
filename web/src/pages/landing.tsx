@@ -475,395 +475,397 @@ export function Landing(): ReactNode {
             Sign in
           </Link>
           <Link className="l-btn l-blue" to="/signup">
-            Get started
+            Start free
           </Link>
         </div>
       </nav>
 
-      <header className="l-hero l-dark" id="top">
-        <div className="l-stage" aria-hidden="true">
-          <video ref={video} muted playsInline preload="none" poster={`${P}hero-poster.jpg`}>
-            <source src={`${P}ACTIGEN_logo_animation.mp4`} type="video/mp4" />
-          </video>
-        </div>
-        <div className="l-wrap l-grid">
-          <div className="l-txt">
-            <h1 className="l-t" style={sv({ '--i': 1 })}>
-              Everything you kept, <em>read, restored</em> and connected.
-            </h1>
-            <p className="l-sub l-t" style={sv({ '--i': 2 })}>
-              Add old letters, photos, tapes and films. ACTIGEN reads them, repairs them and links the people in them. You check the result.
-              Nothing is a fact until you say so.
-            </p>
-            <div className="l-cta l-t" style={sv({ '--i': 3 })}>
-              <Link className="l-btn l-blue" to="/signup">
-                Start free <Arrow />
-              </Link>
-              <Jump id="how" className="l-btn l-ghost">
-                See how it works
-              </Jump>
-            </div>
-            <div className="l-chips l-t" style={sv({ '--i': 4 })}>
-              <span>
-                <svg {...svgProps}>
-                  <rect x="5" y="11" width="14" height="9" rx="2" />
-                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                </svg>
-                Your originals are never changed
-              </span>
-              <span>
-                <svg {...svgProps}>
-                  <path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z" />
-                </svg>
-                AI work is always labelled
-              </span>
-            </div>
+      <main id="main">
+        <header className="l-hero l-dark" id="top">
+          <div className="l-stage" aria-hidden="true">
+            <video ref={video} muted playsInline preload="none" poster={`${P}hero-poster.jpg`}>
+              <source src={`${P}ACTIGEN_logo_animation.mp4`} type="video/mp4" />
+            </video>
           </div>
-        </div>
-      </header>
-
-      <section id="how">
-        <div className="l-wrap">
-          <div className="l-eyebrow" data-reveal>
-            How it works
-          </div>
-          <h2 data-reveal style={sv({ '--d': '.05s' })}>
-            Three steps. You stay in charge.
-          </h2>
-          <div className="l-steps">
-            <div className="l-step" data-reveal>
-              <div className="l-n">1</div>
-              <h3>Upload anything</h3>
-              <p>Drop in scans, phone photos, voice notes, old film. Single files or a whole box.</p>
-              <div className="l-vis">
-                {[
-                  ['letter_1918.pdf', '1.2 MB'],
-                  ['wedding_scan.tif', '8.4 MB'],
-                  ['grandad_tape.mp3', '21 MB'],
-                  ['picnic_reel.mp4', '94 MB'],
-                ].map(([n, s]) => (
-                  <div className="l-file" key={n}>
-                    <span>{n}</span>
-                    <b>{s}</b>
-                  </div>
-                ))}
+          <div className="l-wrap l-grid">
+            <div className="l-txt">
+              <h1 className="l-t" style={sv({ '--i': 1 })}>
+                Everything you kept, <em>read, restored</em> and connected.
+              </h1>
+              <p className="l-sub l-t" style={sv({ '--i': 2 })}>
+                Add old letters, photos, tapes and films. ACTIGEN reads them, repairs them and links the people in them. You check the
+                result. Nothing is a fact until you say so.
+              </p>
+              <div className="l-cta l-t" style={sv({ '--i': 3 })}>
+                <Link className="l-btn l-blue" to="/signup">
+                  Start free <Arrow />
+                </Link>
+                <Jump id="how" className="l-btn l-ghost">
+                  See how it works
+                </Jump>
               </div>
-            </div>
-            <div className="l-step" data-reveal style={sv({ '--d': '.12s' })}>
-              <div className="l-n">2</div>
-              <h3>ACTIGEN reads, restores, organises</h3>
-              <p>It reads the writing, repairs the picture, picks out people, places and dates. You watch it work.</p>
-              <div className="l-vis">
-                <div className="l-prog">
-                  <span>Reading</span>
-                  <div className="l-bar">
-                    <i style={sv({ '--w': '100%' })} />
-                  </div>
-                  <span>Restoring</span>
-                  <div className="l-bar">
-                    <i className="l-run" style={sv({ '--w': '64%' })} />
-                  </div>
-                  <span>Organising</span>
-                  <div className="l-bar">
-                    <i style={sv({ '--w': '18%' })} />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="l-step" data-reveal style={sv({ '--d': '.24s' })}>
-              <div className="l-n">3</div>
-              <h3>Explore and share</h3>
-              <p>Search in plain words, open the family tree, follow the timeline, share with someone you choose.</p>
-              <div className="l-vis">
-                <div className="l-ask">Where did Mary live in 1900?</div>
-                <div className="l-ans">
-                  <mark>Adams County</mark>, in the 1900 census, line 14.
-                  <br />
-                  <span className="l-chip">Source: page 3</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="l-restore l-dark" id="restore">
-        <div className="l-wrap l-cols">
-          <div data-reveal>
-            <div className="l-eyebrow">Restoration</div>
-            <h2>See what was brought back, and what was not touched.</h2>
-            <p className="l-lead">
-              Drag across the print. The red spots are gone, the face is as it was. The original stays in the file, one tap away.
-            </p>
-            <ul className="l-checks">
-              {['Spots and dust removed', 'Colour cast evened out', 'Writing is never changed or guessed', 'Original kept, always'].map(
-                (t) => (
-                  <li key={t}>
-                    <Tick />
-                    {t}
-                  </li>
-                ),
-              )}
-            </ul>
-            <p className="l-note">Sample result. Public-domain portrait.</p>
-          </div>
-          <div data-reveal style={sv({ '--d': '.12s' })}>
-            <Slider />
-          </div>
-        </div>
-      </section>
-
-      <section id="what">
-        <div className="l-wrap">
-          <div className="l-eyebrow" data-reveal>
-            What it does
-          </div>
-          <h2 data-reveal style={sv({ '--d': '.05s' })}>
-            Five ways to bring a box of papers to life.
-          </h2>
-          <div className="l-bento">
-            <article className="l-cell l-c-doc" data-reveal>
-              <h3>
-                <svg {...svgProps}>
-                  <path d="M6 3h8l4 4v14H6z" />
-                  <path d="M14 3v4h4" />
-                </svg>
-                Documents
-              </h3>
-              <p>Printed and handwritten pages become text you can search. Every word links back to where it sits on the page.</p>
-              <img src={`${P}census.webp`} alt="A scanned census page, with its text read out" loading="lazy" />
-            </article>
-            <article className="l-cell l-c-photo" data-reveal style={sv({ '--d': '.1s' })}>
-              <img src={`${P}sisters.webp`} alt="Two sisters in a photograph, repaired" loading="lazy" />
-              <div className="l-in-t">
-                <h3>
+              <div className="l-chips l-t" style={sv({ '--i': 4 })}>
+                <span>
                   <svg {...svgProps}>
-                    <rect x="3" y="5" width="18" height="14" rx="2" />
-                    <circle cx="9" cy="11" r="2" />
-                    <path d="M21 16l-5-5-8 8" />
+                    <rect x="5" y="11" width="14" height="9" rx="2" />
+                    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
                   </svg>
-                  Photos and albums
-                </h3>
-                <p>Repair, group by person and place, and keep every original.</p>
+                  Your originals are never changed
+                </span>
+                <span>
+                  <svg {...svgProps}>
+                    <path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z" />
+                  </svg>
+                  AI work is always labelled
+                </span>
               </div>
-            </article>
-            <article className="l-cell l-c-vid" data-reveal>
-              <h3>
-                <svg {...svgProps}>
-                  <rect x="3" y="6" width="13" height="12" rx="2" />
-                  <path d="M16 10l5-3v10l-5-3z" />
-                </svg>
-                Video
-              </h3>
-              <p>Home movies you can scrub, search and name.</p>
-              <div className="l-thumbs">
-                <img src={`${P}home1946.webp`} alt="" loading="lazy" />
-                <img src={`${P}picnic1946.webp`} alt="" loading="lazy" />
-                <img src={`${P}mother.webp`} alt="" loading="lazy" />
-              </div>
-            </article>
-            <article className="l-cell l-c-aud" data-reveal style={sv({ '--d': '.08s' })}>
-              <h3>
-                <svg {...svgProps}>
-                  <rect x="9" y="3" width="6" height="11" rx="3" />
-                  <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                </svg>
-                Audio
-              </h3>
-              <p>Tapes written out, with who said what.</p>
-              <Wave />
-            </article>
-            <article className="l-cell l-c-tree" data-reveal style={sv({ '--d': '.16s' })}>
-              <h3>
-                <svg {...svgProps}>
-                  <circle cx="12" cy="5" r="2.5" />
-                  <circle cx="5" cy="19" r="2.5" />
-                  <circle cx="19" cy="19" r="2.5" />
-                  <path d="M12 7.5V13M12 13l-6 4M12 13l6 4" />
-                </svg>
-                Tree and timeline
-              </h3>
-              <p>Who is who, and when it all happened.</p>
-              <svg viewBox="0 0 260 78" aria-hidden="true">
-                <g stroke="#c9d8d4" strokeWidth="2" fill="none">
-                  <path d="M40 14h60M70 14v14M70 28h-30M70 28h60" />
-                </g>
-                <g fill="var(--teal)">
-                  <circle cx="40" cy="14" r="7" />
-                  <circle cx="100" cy="14" r="7" />
-                </g>
-                <g stroke="#c9d8d4" strokeWidth="2">
-                  <path d="M10 62h240" />
-                </g>
-                <g fill="var(--teal)">
-                  <circle cx="30" cy="62" r="6" />
-                  <circle cx="100" cy="62" r="6" />
-                  <circle cx="170" cy="62" r="6" fill="#a8630d" />
-                  <circle cx="232" cy="62" r="6" />
-                </g>
-              </svg>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="l-intro" id="detail">
-        <div className="l-wrap">
-          <div className="l-eyebrow" data-reveal>
-            In detail
-          </div>
-          <h2 data-reveal style={sv({ '--d': '.05s' })}>
-            What each kind of paper gets.
-          </h2>
-          <p className="l-lead" data-reveal style={sv({ '--d': '.1s' })}>
-            AI is not connected yet in this version. Each tool below shows what it will do, the way it is drawn in the app.
-          </p>
-        </div>
-      </section>
-
-      {DIVES.map((d, i) => (
-        <section className={`l-dive${i % 2 ? ' flip' : ''}`} id={d.id} key={d.id}>
-          <div className="l-wrap l-dive-grid">
-            <div className="l-dive-txt" data-reveal>
-              <div className="l-eyebrow">{d.eyebrow}</div>
-              <h2>{d.title}</h2>
-              <p className="l-lead">{d.lead}</p>
-              <dl className="l-dl">
-                {(
-                  [
-                    ['What you do', d.does],
-                    ['What you get', d.gets],
-                    ['What is never changed', d.never],
-                  ] as const
-                ).map(([k, list]) => (
-                  <div key={k}>
-                    <dt>{k}</dt>
-                    <dd>
-                      <ul>
-                        {list.map((x) => (
-                          <li key={x}>{x}</li>
-                        ))}
-                      </ul>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
             </div>
-            <div className="l-dive-vis" data-reveal style={sv({ '--d': '.12s' })}>
-              {d.visual}
-              <p className="l-cap">Sample content</p>
+          </div>
+        </header>
+
+        <section id="how">
+          <div className="l-wrap">
+            <div className="l-eyebrow" data-reveal>
+              How it works
+            </div>
+            <h2 data-reveal style={sv({ '--d': '.05s' })}>
+              Three steps. You stay in charge.
+            </h2>
+            <div className="l-steps">
+              <div className="l-step" data-reveal>
+                <div className="l-n">1</div>
+                <h3>Upload anything</h3>
+                <p>Drop in scans, phone photos, voice notes, old film. Single files or a whole box.</p>
+                <div className="l-vis">
+                  {[
+                    ['letter_1918.pdf', '1.2 MB'],
+                    ['wedding_scan.tif', '8.4 MB'],
+                    ['grandad_tape.mp3', '21 MB'],
+                    ['picnic_reel.mp4', '94 MB'],
+                  ].map(([n, s]) => (
+                    <div className="l-file" key={n}>
+                      <span>{n}</span>
+                      <b>{s}</b>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="l-step" data-reveal style={sv({ '--d': '.12s' })}>
+                <div className="l-n">2</div>
+                <h3>ACTIGEN reads, restores, organises</h3>
+                <p>It reads the writing, repairs the picture, picks out people, places and dates. You watch it work.</p>
+                <div className="l-vis">
+                  <div className="l-prog">
+                    <span>Reading</span>
+                    <div className="l-bar">
+                      <i style={sv({ '--w': '1' })} />
+                    </div>
+                    <span>Restoring</span>
+                    <div className="l-bar">
+                      <i className="l-run" style={sv({ '--w': '0.64' })} />
+                    </div>
+                    <span>Organising</span>
+                    <div className="l-bar">
+                      <i style={sv({ '--w': '0.18' })} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="l-step" data-reveal style={sv({ '--d': '.24s' })}>
+                <div className="l-n">3</div>
+                <h3>Explore and share</h3>
+                <p>Search in plain words, open the family tree, follow the timeline, share with someone you choose.</p>
+                <div className="l-vis">
+                  <div className="l-ask">Where did Mary live in 1900?</div>
+                  <div className="l-ans">
+                    <mark>Adams County</mark>, in the 1900 census, line 14.
+                    <br />
+                    <span className="l-chip">Source: page 3</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
-      ))}
 
-      <section id="who">
-        <div className="l-wrap">
-          <div className="l-eyebrow" data-reveal>
-            Who it is for
+        <section className="l-restore l-dark" id="restore">
+          <div className="l-wrap l-cols">
+            <div data-reveal>
+              <div className="l-eyebrow">Restoration</div>
+              <h2>See what was brought back, and what was not touched.</h2>
+              <p className="l-lead">
+                Drag across the print. The red spots are gone, the face is as it was. The original stays in the file, one tap away.
+              </p>
+              <ul className="l-checks">
+                {['Spots and dust removed', 'Colour cast evened out', 'Writing is never changed or guessed', 'Original kept, always'].map(
+                  (t) => (
+                    <li key={t}>
+                      <Tick />
+                      {t}
+                    </li>
+                  ),
+                )}
+              </ul>
+              <p className="l-note">Sample result. Public-domain portrait.</p>
+            </div>
+            <div data-reveal style={sv({ '--d': '.12s' })}>
+              <Slider />
+            </div>
           </div>
-          <h2 data-reveal style={sv({ '--d': '.05s' })}>
-            One platform, three ways in.
-          </h2>
-          <div className="l-ways">
-            {WAYS.map((w, i) => (
-              <div className="l-way" key={w.name} data-reveal style={sv({ '--d': `${i * 0.1}s` })}>
-                <div className="l-ph">
-                  <img src={`${P}${w.img}`} alt={w.alt} loading="lazy" />
+        </section>
+
+        <section id="what">
+          <div className="l-wrap">
+            <div className="l-eyebrow" data-reveal>
+              What it does
+            </div>
+            <h2 data-reveal style={sv({ '--d': '.05s' })}>
+              Five ways to bring a box of papers to life.
+            </h2>
+            <div className="l-bento">
+              <article className="l-cell l-c-doc" data-reveal>
+                <h3>
+                  <svg {...svgProps}>
+                    <path d="M6 3h8l4 4v14H6z" />
+                    <path d="M14 3v4h4" />
+                  </svg>
+                  Documents
+                </h3>
+                <p>Printed and handwritten pages become text you can search. Every word links back to where it sits on the page.</p>
+                <img src={`${P}census.webp`} alt="A scanned census page, with its text read out" loading="lazy" />
+              </article>
+              <article className="l-cell l-c-photo" data-reveal style={sv({ '--d': '.1s' })}>
+                <img src={`${P}sisters.webp`} alt="Two sisters in a photograph, repaired" loading="lazy" />
+                <div className="l-in-t">
+                  <h3>
+                    <svg {...svgProps}>
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <circle cx="9" cy="11" r="2" />
+                      <path d="M21 16l-5-5-8 8" />
+                    </svg>
+                    Photos and albums
+                  </h3>
+                  <p>Repair, group by person and place, and keep every original.</p>
                 </div>
-                <div className="l-bd">
-                  <h3>{w.name}</h3>
-                  <p>{w.text}</p>
-                  <div className="l-has">
-                    <b>Includes</b>
-                    <ul>
-                      {w.has.map((h) => (
-                        <li key={h}>{h}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="l-land">
-                    <span>
-                      After sign-in you land on <b>{w.land}</b>
-                    </span>
-                    {w.cta === 'Start free' ? (
-                      <Link className="l-btn l-teal" to="/signup" style={{ padding: '11px 18px', fontSize: 14 }}>
-                        Start free
-                      </Link>
-                    ) : (
-                      <button
-                        type="button"
-                        className="l-btn l-line"
-                        style={{ padding: '11px 18px', fontSize: 14 }}
-                        onClick={off('the contact form, which needs e-mail')}
-                      >
-                        Talk to us
-                      </button>
-                    )}
-                  </div>
+              </article>
+              <article className="l-cell l-c-vid" data-reveal>
+                <h3>
+                  <svg {...svgProps}>
+                    <rect x="3" y="6" width="13" height="12" rx="2" />
+                    <path d="M16 10l5-3v10l-5-3z" />
+                  </svg>
+                  Video
+                </h3>
+                <p>Home movies you can scrub, search and name.</p>
+                <div className="l-thumbs">
+                  <img src={`${P}home1946.webp`} alt="" loading="lazy" />
+                  <img src={`${P}picnic1946.webp`} alt="" loading="lazy" />
+                  <img src={`${P}mother.webp`} alt="" loading="lazy" />
                 </div>
+              </article>
+              <article className="l-cell l-c-aud" data-reveal style={sv({ '--d': '.08s' })}>
+                <h3>
+                  <svg {...svgProps}>
+                    <rect x="9" y="3" width="6" height="11" rx="3" />
+                    <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+                  </svg>
+                  Audio
+                </h3>
+                <p>Tapes written out, with who said what.</p>
+                <Wave />
+              </article>
+              <article className="l-cell l-c-tree" data-reveal style={sv({ '--d': '.16s' })}>
+                <h3>
+                  <svg {...svgProps}>
+                    <circle cx="12" cy="5" r="2.5" />
+                    <circle cx="5" cy="19" r="2.5" />
+                    <circle cx="19" cy="19" r="2.5" />
+                    <path d="M12 7.5V13M12 13l-6 4M12 13l6 4" />
+                  </svg>
+                  Tree and timeline
+                </h3>
+                <p>Who is who, and when it all happened.</p>
+                <svg viewBox="0 0 260 78" aria-hidden="true">
+                  <g stroke="#c9d8d4" strokeWidth="2" fill="none">
+                    <path d="M40 14h60M70 14v14M70 28h-30M70 28h60" />
+                  </g>
+                  <g fill="var(--teal)">
+                    <circle cx="40" cy="14" r="7" />
+                    <circle cx="100" cy="14" r="7" />
+                  </g>
+                  <g stroke="#c9d8d4" strokeWidth="2">
+                    <path d="M10 62h240" />
+                  </g>
+                  <g fill="var(--teal)">
+                    <circle cx="30" cy="62" r="6" />
+                    <circle cx="100" cy="62" r="6" />
+                    <circle cx="170" cy="62" r="6" fill="#a8630d" />
+                    <circle cx="232" cy="62" r="6" />
+                  </g>
+                </svg>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="l-intro" id="detail">
+          <div className="l-wrap">
+            <div className="l-eyebrow" data-reveal>
+              In detail
+            </div>
+            <h2 data-reveal style={sv({ '--d': '.05s' })}>
+              What each kind of paper gets.
+            </h2>
+            <p className="l-lead" data-reveal style={sv({ '--d': '.1s' })}>
+              AI is not connected yet in this version. Each tool below shows what it will do, the way it is drawn in the app.
+            </p>
+          </div>
+        </section>
+
+        {DIVES.map((d, i) => (
+          <section className={`l-dive${i % 2 ? ' flip' : ''}`} id={d.id} key={d.id}>
+            <div className="l-wrap l-dive-grid">
+              <div className="l-dive-txt" data-reveal>
+                <div className="l-eyebrow">{d.eyebrow}</div>
+                <h2>{d.title}</h2>
+                <p className="l-lead">{d.lead}</p>
+                <dl className="l-dl">
+                  {(
+                    [
+                      ['What you do', d.does],
+                      ['What you get', d.gets],
+                      ['What is never changed', d.never],
+                    ] as const
+                  ).map(([k, list]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>
+                        <ul>
+                          {list.map((x) => (
+                            <li key={x}>{x}</li>
+                          ))}
+                        </ul>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              <div className="l-dive-vis" data-reveal style={sv({ '--d': '.12s' })}>
+                {d.visual}
+                <p className="l-cap">Sample content</p>
+              </div>
+            </div>
+          </section>
+        ))}
 
-      <section id="trust" className="l-trust">
-        <div className="l-wrap">
-          <div className="l-eyebrow" data-reveal>
-            Trust and privacy
+        <section id="who">
+          <div className="l-wrap">
+            <div className="l-eyebrow" data-reveal>
+              Who it is for
+            </div>
+            <h2 data-reveal style={sv({ '--d': '.05s' })}>
+              One platform, three ways in.
+            </h2>
+            <div className="l-ways">
+              {WAYS.map((w, i) => (
+                <div className="l-way" key={w.name} data-reveal style={sv({ '--d': `${i * 0.1}s` })}>
+                  <div className="l-ph">
+                    <img src={`${P}${w.img}`} alt={w.alt} loading="lazy" />
+                  </div>
+                  <div className="l-bd">
+                    <h3>{w.name}</h3>
+                    <p>{w.text}</p>
+                    <div className="l-has">
+                      <b>Includes</b>
+                      <ul>
+                        {w.has.map((h) => (
+                          <li key={h}>{h}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="l-land">
+                      <span>
+                        After sign-in you land on <b>{w.land}</b>
+                      </span>
+                      {w.cta === 'Start free' ? (
+                        <Link className="l-btn l-teal" to="/signup" style={{ padding: '11px 18px', fontSize: 14 }}>
+                          Start free
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          className="l-btn l-line"
+                          style={{ padding: '11px 18px', fontSize: 14 }}
+                          onClick={off('the contact form, which needs e-mail')}
+                        >
+                          Talk to us
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-          <h2 data-reveal style={sv({ '--d': '.05s' })}>
-            Careful with what is yours.
-          </h2>
-          <ul className="l-rules6">
-            {TRUST.map(([k, b, d], i) => (
-              <li key={k} data-reveal style={sv({ '--d': `${i * 0.06}s` })}>
-                <span className="l-k">{k}</span>
-                <b>{b}</b>
-                <span className="l-d">{d}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+        </section>
 
-      <section id="faq" className="l-faq">
-        <div className="l-wrap l-faq-grid">
-          <div data-reveal>
-            <div className="l-eyebrow">Questions</div>
-            <h2>Plain answers.</h2>
+        <section id="trust" className="l-trust">
+          <div className="l-wrap">
+            <div className="l-eyebrow" data-reveal>
+              Trust and privacy
+            </div>
+            <h2 data-reveal style={sv({ '--d': '.05s' })}>
+              Careful with what is yours.
+            </h2>
+            <ul className="l-rules6">
+              {TRUST.map(([k, b, d], i) => (
+                <li key={k} data-reveal style={sv({ '--d': `${i * 0.06}s` })}>
+                  <span className="l-k">{k}</span>
+                  <b>{b}</b>
+                  <span className="l-d">{d}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div data-reveal style={sv({ '--d': '.1s' })}>
-            {FAQ.map(([q, a]) => (
-              <details key={q}>
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="l-final l-dark">
-        <div className="l-wrap">
-          <img className="l-sym" src="/brand/actigen-symbol-reversed.png" alt="" data-reveal />
-          <h2 data-reveal style={sv({ '--d': '.05s' })}>
-            Start with one box of papers.
-          </h2>
-          <p className="l-lead" style={{ margin: '18px auto 0' }} data-reveal>
-            Add a few pages and see what ACTIGEN reads, repairs and connects. You decide what stays.
-          </p>
-          <div className="l-cta" data-reveal style={sv({ '--d': '.15s' })}>
-            <Link className="l-btn l-blue" to="/signup">
-              Start free <Arrow />
-            </Link>
-            <Link className="l-btn l-ghost" to="/signin">
-              Sign in
-            </Link>
+        <section id="faq" className="l-faq">
+          <div className="l-wrap l-faq-grid">
+            <div data-reveal>
+              <div className="l-eyebrow">Questions</div>
+              <h2>Plain answers.</h2>
+            </div>
+            <div data-reveal style={sv({ '--d': '.1s' })}>
+              {FAQ.map(([q, a]) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+
+        <section className="l-final l-dark">
+          <div className="l-wrap">
+            <img className="l-sym" src="/brand/actigen-symbol-reversed.png" alt="" data-reveal />
+            <h2 data-reveal style={sv({ '--d': '.05s' })}>
+              Start with one box of papers.
+            </h2>
+            <p className="l-lead" style={{ margin: '18px auto 0' }} data-reveal>
+              Add a few pages and see what ACTIGEN reads, repairs and connects. You decide what stays.
+            </p>
+            <div className="l-cta" data-reveal style={sv({ '--d': '.15s' })}>
+              <Link className="l-btn l-blue" to="/signup">
+                Start free <Arrow />
+              </Link>
+              <Link className="l-btn l-ghost" to="/signin">
+                Sign in
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
 
       <footer>
         <div className="l-wrap">
@@ -877,19 +879,19 @@ export function Landing(): ReactNode {
               </p>
             </div>
             <div>
-              <h4>Product</h4>
+              <h3>Product</h3>
               <Jump id="what">What it does</Jump>
               <Jump id="how">How it works</Jump>
               <Link to="/signin">Sign in</Link>
             </div>
             <div>
-              <h4>Who it is for</h4>
+              <h3>Who it is for</h3>
               <Jump id="who">Individuals</Jump>
               <Jump id="who">Enterprises</Jump>
               <Jump id="who">Archives</Jump>
             </div>
             <div>
-              <h4>Help</h4>
+              <h3>Help</h3>
               <button type="button" onClick={off('the guide')}>
                 Guide
               </button>

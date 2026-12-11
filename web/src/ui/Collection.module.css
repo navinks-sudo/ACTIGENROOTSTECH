@@ -435,6 +435,14 @@
 }
 
 @media (max-width: 700px) {
+  /* on a phone the bar stacks: search on its own line, then Sort and the view switch, so nothing covers the search box */
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .tools > * {
+    flex: 1 1 100%;
+  }
   .vThumbs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

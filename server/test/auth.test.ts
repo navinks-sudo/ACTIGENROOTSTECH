@@ -28,6 +28,11 @@ describe('sign-in', () => {
     assert.equal(a.status, 401);
     assert.deepEqual(a.body, b.body);
   });
+  it('names the field that was not accepted, so the form marks that box', async () => {
+    const r = await call(h, null, 'POST', '/api/auth/login', { email: '', password: 'something-long' });
+    assert.equal(r.status, 400);
+    assert.deepEqual([JSON.stringify(r.body).includes('"field":"email"'), JSON.stringify(r.body).includes('(email)')], [true, true]);
+  });
   it('finding 1: 100 parallel tries check at most the limit, and a late right password is not let in', async () => {
     const who = 'burst@example.test';
     const sp = createSpace(h.app, { name: 'B', accountType: 'enterprise' });

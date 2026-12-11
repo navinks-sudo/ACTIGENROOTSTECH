@@ -84,11 +84,11 @@ try {
   await page.fill('Email', newcomer);
   await page.fill('Password', 'Violet-Harbour-4417-lantern');
   await page.click('Create account');
-  await page.until("document.body.innerText.includes('Check your e-mail')", 'the Check your e-mail step', 8000).catch(() => undefined);
+  await page.until("document.body.innerText.includes('Check your email')", 'the Check your email step', 8000).catch(() => undefined);
   const sent = await page.text();
   check(
     '"Create account" asks to check the e-mail and offers the local mailbox',
-    sent.includes('Check your e-mail') && sent.includes(newcomer) && sent.includes('Open the local mailbox'),
+    sent.includes('Check your email') && sent.includes(newcomer) && sent.includes('Open the local mailbox'),
   );
   await page.goto(base + '/dev/mail'); // the mailbox is a plain page, outside the board frame
   await page

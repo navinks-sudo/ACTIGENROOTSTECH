@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { duration, exitMs } from '../lib/motion.ts';
+import { usePresence } from '../motion/hooks.ts';
 import { Icon, type IconName } from '../ui/Icon.tsx';
 import { cx } from '../ui/cx.ts';
 import styles from './Popover.module.css';
 
 export interface PopoverProps {
-  /** Names the button for screen readers (and is its text unless `short` is set). */
+  /** Names the menu, and the button when it has no text (a button with text is named by its text, so voice control can say what it sees). */
   label: string;
   icon: IconName;
   /** Text next to the icon. Left out, the button shows only the icon. */
   text?: ReactNode;
-  /** Hidden on a phone, where the bottom bar and the account menu take over. */
+  /** Hidden below 1024 px, where the side rail, the bottom bar and the account menu take over. */
   wide?: boolean;
   /** The menu's content; call `close` when something is chosen. */
   children: (close: () => void) => ReactNode;
@@ -20,6 +22,7 @@ export function Popover({ label, icon, text, wide, children }: PopoverProps): Re
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const { mounted, leaving } = usePresence(open, exitMs(duration.base));
   useEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent): void => {
@@ -47,22 +50,22 @@ export function Popover({ label, icon, text, wide, children }: PopoverProps): Re
     items[(at + to + items.length) % items.length]?.focus();
   };
   return (
-    <span ref={root} className={cx(styles.root, wide && 'hide-m')}>
+    <span ref={root} className={cx(styles.root, wide && 'hide-t')}>
       <button
         ref={button}
         type="button"
         className={styles.btn}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={label}
+        aria-label={text ? undefined : label}
         data-icon-scope=""
         onClick={() => setOpen((v) => !v)}
       >
         <Icon name={icon} size={16} motion="pop" />
         {text ? <span>{text}</span> : null}
       </button>
-      {open ? (
-        <div role="menu" aria-label={label} className={styles.menu} onKeyDown={move}>
+      {mounted ? (
+        <div role="menu" aria-label={label} className={cx(styles.menu, leaving && styles.leaving)} onKeyDown={move}>
           {children(close)}
         </div>
       ) : null}

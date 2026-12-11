@@ -3,6 +3,10 @@ import { useCallback, useEffect, useId, useRef, useState, type ButtonHTMLAttribu
 import type { Level } from '../../shared/schema.ts';
 import { ApiError } from './api.ts';
 import { t } from './messages.ts';
+import { DIALOG_MS, exitMs } from './lib/motion.ts';
+import { SlidingPill } from './motion/SlidingPill.tsx';
+import { usePrefersReducedMotion } from './motion/preference.tsx';
+import { PageHeader } from './ui/PageHeader.tsx';
 
 // ---------- data loading ----------
 export interface Data<T> {
@@ -171,14 +175,17 @@ export function Segmented({
   label: string;
   disabled?: boolean;
 }): ReactNode {
+  // the chosen option's light background glides to the next one, like the view switch and tabs
   return (
-    <div className="seg" role="group" aria-label={label}>
-      {options.map((o, i) => (
-        <button key={o} type="button" aria-pressed={i === value} disabled={disabled} onClick={() => onChange(i)}>
-          {o}
-        </button>
-      ))}
-    </div>
+    <SlidingPill activeId={String(value)} className="seg">
+      <div className="seg-g" role="group" aria-label={label}>
+        {options.map((o, i) => (
+          <button key={o} type="button" data-pill-id={String(i)} aria-pressed={i === value} disabled={disabled} onClick={() => onChange(i)}>
+            {o}
+          </button>
+        ))}
+      </div>
+    </SlidingPill>
   );
 }
 export function Chips({
@@ -266,31 +273,8 @@ export function Banner({
 }
 
 // ---------- page frame ----------
-export function PageHead({
-  title,
-  sub,
-  crumbs,
-  actions,
-}: {
-  title: string;
-  sub?: string;
-  crumbs?: ReactNode;
-  actions?: ReactNode;
-}): ReactNode {
-  return (
-    <header className="pagehead">
-      <div className="col" style={{ gap: 3 }}>
-        {crumbs ? <div className="crumbs">{crumbs}</div> : null}
-        <h1 className="d3" tabIndex={-1} id="page-title">
-          {title}
-        </h1>
-        {sub ? <span className="sub">{sub}</span> : null}
-      </div>
-      <span className="sp" />
-      {actions ? <div className="row rs-actions">{actions}</div> : null}
-    </header>
-  );
-}
+/** The older name of ui/PageHeader, kept for the pages that use it: there is one page header. */
+export const PageHead = PageHeader;
 
 // ---------- the five states ----------
 export function Skeleton({ rows = 4 }: { rows?: number }): ReactNode {
@@ -345,13 +329,24 @@ export function StateView<T>({
   }
   if (q.data === null) return <Skeleton rows={rows} />;
   if (empty?.(q.data)) return <Empty text={emptyText ?? t('state.empty')} action={emptyAction} />;
-  return <>{children(q.data)}</>;
+  // the content fades in where the grey bars were, instead of a hard cut (the wrapper takes no room of its own)
+  return <div className="arrive-fade">{children(q.data)}</div>;
 }
 
 // ---------- dialog ----------
-export function Blade({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }): ReactNode {
+/** A side panel (a sheet from the bottom on a phone). It slides out before it goes; `onClose` is called when it has left. */
+export function Blade({ title, onClose: done, children }: { title: string; onClose: () => void; children: ReactNode }): ReactNode {
   const ref = useRef<HTMLDivElement>(null);
   const back = useRef<Element | null>(document.activeElement);
+  const reduced = usePrefersReducedMotion();
+  const [leaving, setLeaving] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const onClose = (): void => {
+    if (leaving) return;
+    setLeaving(true);
+    timer.current = window.setTimeout(done, reduced ? 0 : exitMs(DIALOG_MS));
+  };
   useEffect(() => {
     const prev = back.current;
     ref.current?.focus();
@@ -374,7 +369,7 @@ export function Blade({ title, onClose, children }: { title: string; onClose: ()
     (e.shiftKey ? last : first).focus();
   };
   return (
-    <div className="blade-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={`blade-bg${leaving ? ' leaving' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="blade" role="dialog" aria-modal="true" aria-label={title} ref={ref} tabIndex={-1} onKeyDown={key}>
         <header>
           <h2>{title}</h2>

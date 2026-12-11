@@ -17,12 +17,14 @@ import { t } from '../messages.ts';
 import { navigate, useRoute } from '../router.tsx';
 import { useSession } from '../session.tsx';
 import { ErrorState, Skeleton, msg, useData, useToast } from '../ui.tsx';
+import { Button } from '../ui/Button.tsx';
+import { signInProblem } from './formCheck.ts';
 import { FilmPanel, LogoFilm } from './logoFilm.tsx';
 import { socialNotice, ssoNotice } from './socialNotice.ts';
 
-/** True on a phone-sized window; the boards have a separate phone version of sign-in and of the landing page. */
+/** True below 1024 px; the boards have a one-column version of sign-in and of the landing page, which also fits a tablet. */
 function useNarrow(): boolean {
-  const q = '(max-width: 700px)';
+  const q = '(max-width: 1023px)';
   const [n, setN] = useState(() => window.matchMedia(q).matches);
   useEffect(() => {
     const m = window.matchMedia(q);
@@ -81,37 +83,53 @@ export function OpenBoard({ id, patch }: { id: string; patch: Patch }): ReactNod
   // sign-in on a phone: a short strip with the film, then the form
   if (id === 'S2-07')
     return (
-      <>
+      <main id="main">
         <div className="as-strip">
           <LogoFilm />
         </div>
         <Bare b={b} patch={(el, p) => (hasCls(el, 'row') && hasCls(kids(el)[0], 'logo') ? null : patch(el, p))} />
-      </>
+      </main>
     );
   return <Bare b={b} patch={patch} />;
 }
 
-/** Runs one request for a form: busy while it works, the plain words of the failure when it does not. */
-export function useRun(): { busy: boolean; error: string; fails: number; run: (f: () => Promise<void>) => (e?: SyntheticEvent) => void } {
+/** Runs one request for a form: busy while it works, the plain words of the failure when it does not, and the field the server named. */
+export function useRun(): {
+  busy: boolean;
+  error: string;
+  /** the key of the field to mark ("email"), or '' when the failure is not about one field */
+  field: string;
+  fails: number;
+  run: (f: () => Promise<void>) => (e?: SyntheticEvent) => void;
+} {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [field, setField] = useState('');
   const [fails, setFails] = useState(0);
   return {
     busy,
     error,
+    field,
     fails,
     run: (f) => (e) => {
       e?.preventDefault();
       setBusy(true);
       setError('');
+      setField('');
       f()
         .catch((x: unknown) => {
           setError(msg(x));
+          setField(x instanceof ApiError ? (x.refusal?.field ?? '') : '');
           setFails((n) => n + 1);
         })
         .finally(() => setBusy(false));
     },
   };
+}
+/** The error and shake for one field: shown when the failure names this field, or (for the main field) when it names no field this form has. */
+export function onField(r: { error: string; field: string; fails: number }, key: string, main = false): { error?: string; shake?: number } {
+  const mine = r.field === key || (main && !['email', 'name', 'orgName', 'password'].includes(r.field));
+  return mine && r.error ? { error: r.error, shake: r.fails } : {};
 }
 export const Problem = ({ text }: { text: string }): ReactNode =>
   text ? (
@@ -176,6 +194,8 @@ export function SignIn(): ReactNode {
   };
   const go = r.run(async () => {
     setUnverified(false);
+    const bad = signInProblem(email, password);
+    if (bad) throw new ApiError(400, bad.text, 'invalid', { error: bad.text, code: 'invalid', field: bad.field });
     try {
       await call(auth.login, { email, password });
     } catch (e) {
@@ -200,8 +220,9 @@ export function SignIn(): ReactNode {
   const base = livePatch({
     form: 'signin',
     fields: {
-      Email: { value: email, set: setEmail, type: 'email', auto: 'username', focus: true },
-      Password: { value: password, set: setPassword, type: 'password', auto: 'current-password', error: r.error, shake: r.fails },
+      // the error goes on the field it is about; a wrong pair (or anything else) stays under Password
+      Email: { value: email, set: setEmail, type: 'email', auto: 'username', focus: true, ...onField(r, 'email') },
+      Password: { value: password, set: setPassword, type: 'password', auto: 'current-password', ...onField(r, 'password', true) },
     },
     act: {
       'Sign in': { submit: true, disabled: r.busy },
@@ -219,9 +240,9 @@ export function SignIn(): ReactNode {
       <OpenBoard id={narrow ? 'S2-07' : 'S2-01'} patch={above('Sign in', socialNotice(query) || ssoNotice(query), base)} />
       {unverified ? (
         <div className="as-fixed-note" role="status" style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 20 }}>
-          <button type="button" className="btn" onClick={resend}>
+          <Button variant="ghost" onClick={resend}>
             Send the confirmation link again
-          </button>
+          </Button>
         </div>
       ) : null}
     </>
@@ -314,8 +335,8 @@ export function SignUp({ org }: { org: boolean }): ReactNode {
         </div>
       );
     }
-    // until something is typed, the bars stay as the board draws them
-    if (el.t === 'div' && hasCls(el, 'row') && kids(el).filter((k) => k.t === 'i').length === 4 && pw) {
+    // the bars show the real strength; empty until something is typed (the board draws a sample "Good")
+    if (el.t === 'div' && hasCls(el, 'row') && kids(el).filter((k) => k.t === 'i').length === 4) {
       const s = strength(pw);
       const colour = s <= 1 ? 'var(--red)' : s === 2 ? 'var(--amber)' : 'var(--teal)';
       return (
@@ -365,10 +386,10 @@ export function SignUp({ org }: { org: boolean }): ReactNode {
     {
       form: 'signup',
       fields: {
-        'Your name': { value: name, set: setName, auto: 'name', focus: true },
-        Email: { value: email, set: setEmail, type: 'email', auto: 'email' },
-        'Organisation name': { value: company, set: setCompany, auto: 'organization' },
-        Password: { value: pw, set: setPw, type: 'password', auto: 'new-password', error: r.error, shake: r.fails },
+        'Your name': { value: name, set: setName, auto: 'name', focus: true, ...onField(r, 'name') },
+        Email: { value: email, set: setEmail, type: 'email', auto: 'email', ...onField(r, 'email') },
+        'Organisation name': { value: company, set: setCompany, auto: 'organization', ...onField(r, 'orgName') },
+        Password: { value: pw, set: setPw, type: 'password', auto: 'new-password', ...onField(r, 'password', true) },
       },
       act: { 'Sign in': { to: '/signin' }, 'Create account': { submit: true, disabled: r.busy || !terms }, ...acts },
     },
@@ -432,7 +453,7 @@ function CheckEmail({ email, onChange }: { email: string; onChange: () => void }
     <Split>
       <div className="col" style={{ gap: 16, width: 'min(400px, 100%)' }}>
         <h1 className="d2" tabIndex={-1}>
-          Check your e-mail
+          Check your email
         </h1>
         <p>
           We sent a link to <b>{email}</b>. Open it to confirm your address and finish making your account. The link works once, for 24
@@ -440,12 +461,12 @@ function CheckEmail({ email, onChange }: { email: string; onChange: () => void }
         </p>
         <p className="sub">Nothing there? Look in your spam folder, or send it again.</p>
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn" disabled={wait > 0} onClick={resend}>
+          <Button variant="ghost" disabled={wait > 0} onClick={resend}>
             {wait > 0 ? `Send again in ${wait}s` : 'Send again'}
-          </button>
-          <button type="button" className="btn ghost" onClick={onChange}>
+          </Button>
+          <Button variant="quiet" onClick={onChange}>
             Change address
-          </button>
+          </Button>
         </div>
         <LocalMailbox />
       </div>
@@ -471,7 +492,7 @@ export function Verify({ token }: { token: string }): ReactNode {
   return (
     <Split>
       <div className="col" style={{ gap: 16, width: 'min(400px, 100%)' }}>
-        <h1 className="d2">{error ? 'This link did not work' : 'Confirming your e-mail…'}</h1>
+        <h1 className="d2">{error ? 'This link did not work' : 'Confirming your email…'}</h1>
         <Problem text={error} />
         {error ? (
           <a className="btn" href="/signin">
@@ -499,7 +520,7 @@ export function ConfirmEmail({ token }: { token: string }): ReactNode {
     <Split>
       <div className="col" style={{ gap: 16, width: 'min(400px, 100%)' }}>
         <h1 className="d2">
-          {state.done ? 'Your e-mail address is changed' : state.error ? 'This link did not work' : 'Changing your address…'}
+          {state.done ? 'Your email address is changed' : state.error ? 'This link did not work' : 'Changing your address…'}
         </h1>
         {state.done ? <p>Sign in again with your new address. Your old address was told about the change.</p> : null}
         <Problem text={state.error} />
@@ -559,7 +580,7 @@ export function MfaCode(): ReactNode {
       'Verify and continue': { submit: true, disabled: r.busy || code.trim().length < 6 },
       'Use a passkey instead': { onClick: nc('passkey') },
       'Use an authenticator app': { onClick: () => undefined },
-      'Send again in 0:28': { onClick: nc('e-mail') },
+      'Send again in 0:28': { onClick: nc('email') },
     },
   });
   const withProblem = above('Verify and continue', r.error, base);
@@ -637,11 +658,11 @@ export function PricingPage(): ReactNode {
     'Sign in': { to: '/signin' },
     'Get started': { to: '/signup' },
     'Start free': { to: '/signup' },
-    'Talk to us': { onClick: nc('the contact form, which needs e-mail') },
+    'Talk to us': { onClick: nc('the contact form, which needs email') },
     Guide: { onClick: nc('the guide') },
     Privacy: { onClick: nc('the privacy notice') },
     Terms: { onClick: nc('the terms') },
-    Contact: { onClick: nc('the contact form, which needs e-mail') },
+    Contact: { onClick: nc('the contact form, which needs email') },
   };
   for (const [label, id] of Object.entries(SCROLL)) act[label] = { onClick: () => toId(id), href: `#${id}` };
   const extra: Extra = (el, _path, patch) => {
