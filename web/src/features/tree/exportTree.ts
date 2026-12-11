@@ -1,8 +1,9 @@
 // The tree as a picture: an SVG drawn from the same layout the screen uses, turned into a PNG in the browser, or sent as a JPEG to the
-// server's PDF writer. Photos are not drawn in it (each card shows initials), so no picture of a person leaves without being asked for.
+// server's PDF writer. Each card shows the same portrait the screen shows (or initials when there is none); a hidden living person never gets one.
 import type { PersonOut } from '../../../../shared/contract/people.ts';
-import { tree } from '../../../../shared/contract/tree.ts';
-import { ApiError, csrfHeaders } from '../../api.ts';
+import { tree, type TreeCard } from '../../../../shared/contract/tree.ts';
+import { ApiError, contentUrl, csrfHeaders } from '../../api.ts';
+import { toPixels } from '../photos/geometry.ts';
 import { CARD, FAN, segmentCentre, segmentPath, type Layout, type Segment } from './layout.ts';
 
 const esc = (t: string): string => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -33,9 +34,12 @@ export function treeSvg(o: {
   places: ReadonlyMap<string, string>;
   layout: Layout | null;
   fan: { segments: readonly Segment[]; colour: 'generation' | 'branch' } | null;
+  /** Portrait pictures (data: addresses) by person id, from loadPortraits. */
+  portraits?: ReadonlyMap<string, string>;
 }): { svg: string; width: number; height: number } {
   const top = 56;
   const parts: string[] = [];
+  let clipN = 0;
   let w = 400;
   let h = 200;
   if (o.layout) {
@@ -54,10 +58,14 @@ export function treeSvg(o: {
       const x = b.x;
       const y = b.y + top;
       const place = o.places.get(b.id) ?? '';
+      const photo = p.masked ? undefined : o.portraits?.get(b.id);
+      const cy = y + CARD.h / 2;
       parts.push(
         `<g><rect x="${x}" y="${y}" width="${CARD.w}" height="${CARD.h}" rx="12" fill="${b.gen === 0 ? '#e1f0ec' : '#fffdf8'}" stroke="#d2c8b4"${b.repeat ? ' stroke-dasharray="5 4"' : ''}/>`,
-        `<circle cx="${x + 32}" cy="${y + CARD.h / 2}" r="22" fill="#e1f0ec"/>`,
-        `<text x="${x + 32}" y="${y + CARD.h / 2 + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#0b554f">${esc(p.masked ? '?' : initials(p.name))}</text>`,
+        `<circle cx="${x + 32}" cy="${cy}" r="22" fill="#e1f0ec"/>`,
+        photo
+          ? `<clipPath id="pc${clipN}"><circle cx="${x + 32}" cy="${cy}" r="22"/></clipPath><image href="${esc(photo)}" x="${x + 10}" y="${cy - 22}" width="44" height="44" clip-path="url(#pc${clipN++})"/>`
+          : `<text x="${x + 32}" y="${cy + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#0b554f">${esc(p.masked ? '?' : initials(p.name))}</text>`,
         `<g fill="#fffdf8" stroke="#3b4440" stroke-width="1.5">${sexShape(p.sex, x + 50, y + CARD.h / 2 + 16, 5)}</g>`,
         `<text x="${x + 64}" y="${y + 30}" font-size="14" font-weight="650" fill="#1d2321">${esc(clip(p.name, 22))}</text>`,
         `<text x="${x + 64}" y="${y + 49}" font-size="12" fill="#5c655f">${esc(years(p))}</text>`,
@@ -84,6 +92,54 @@ export function treeSvg(o: {
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="Inter, Arial, sans-serif"><rect width="${w}" height="${h}" fill="#ffffff"/><text x="24" y="34" font-size="18" font-weight="700" fill="#1d2321">${esc(o.title)}</text>${parts.join('')}</svg>`;
   return { svg, width: w, height: h };
+}
+
+/** Small round-ready portraits for the people drawn in a tree picture: the box of the photo chosen for them, cut out at 96 pixels, the
+ * same box the card on screen shows. Hidden living people and people with no chosen picture are left out, so their card keeps initials.
+ * A photo that will not load is skipped too. */
+export async function loadPortraits(
+  ids: Iterable<string>,
+  people: ReadonlyMap<string, PersonOut>,
+  cards: ReadonlyMap<string, TreeCard>,
+): Promise<Map<string, string>> {
+  const want = new Map<string, NonNullable<TreeCard['picture']>>();
+  for (const id of ids) {
+    const pic = cards.get(id)?.picture;
+    if (pic && people.get(id)?.masked === false) want.set(id, pic);
+  }
+  const images = new Map<string, Promise<HTMLImageElement | null>>(); // one download per photo, however many faces it holds
+  const image = (fileId: string): Promise<HTMLImageElement | null> => {
+    const known = images.get(fileId);
+    if (known) return known;
+    const img = new Image();
+    img.src = contentUrl(fileId);
+    const p = img.decode().then(
+      () => img,
+      () => null,
+    );
+    images.set(fileId, p);
+    return p;
+  };
+  const out = new Map<string, string>();
+  const queue = [...want];
+  // A few at a time, so a tree of hundreds does not open hundreds of downloads at once.
+  const worker = async (): Promise<void> => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [id, pic] = next;
+      const img = await image(pic.fileId);
+      if (!img) continue;
+      const px = toPixels(pic, img.naturalWidth, img.naturalHeight);
+      const cv = document.createElement('canvas');
+      cv.width = 96;
+      cv.height = 96;
+      const cx = cv.getContext('2d');
+      if (!cx) continue;
+      cx.drawImage(img, px.sx, px.sy, px.sw, px.sh, 0, 0, 96, 96);
+      out.set(id, cv.toDataURL('image/jpeg', 0.85));
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  return out;
 }
 
 /** Turns a fan label so it reads along the ring near the middle and outwards further out, never upside down. */

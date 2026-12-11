@@ -44,6 +44,7 @@ const PUBLIC = [
   'POST /api/auth/social/cancel',
   'GET /api/s/:token',
   'GET /api/s/:token/file',
+  'GET /api/s/:token/sources/:n',
   // the sign-in boards and the sample pictures are drawn before anyone is signed in
   'GET /api/open/boards/:id',
   'GET /api/sample-assets/:name',

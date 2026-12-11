@@ -24,7 +24,8 @@
     "scan": "node scripts/scan.ts",
     "sbom": "node scripts/sbom.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && npm run scan",
-    "seed:sample": "node --env-file=.local/env server/src/seed/cli.ts --sample"
+    "seed:sample": "node --env-file=.local/env server/src/seed/cli.ts --sample",
+    "seed:backfill": "node --env-file=.local/env server/src/seed/cli.ts --backfill-samples"
   },
   "dependencies": {
     "canvas-confetti": "1.9.4",

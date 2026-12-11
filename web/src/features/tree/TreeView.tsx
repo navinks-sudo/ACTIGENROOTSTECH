@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
-import { people } from '../../../../shared/contract/people.ts';
+import { people, type PersonOut } from '../../../../shared/contract/people.ts';
 import { tree, type Relation, type TreeCard } from '../../../../shared/contract/tree.ts';
 import { call } from '../../api.ts';
 import { Link } from '../../router.tsx';
@@ -12,7 +12,7 @@ import { VisuallyHidden } from '../../ui/VisuallyHidden.tsx';
 import { cssVars } from '../../ui/cssVars.ts';
 import { useNarrow } from '../person/useNarrow.ts';
 import { Canvas, type CanvasApi, type Rect } from './Canvas.tsx';
-import { labelTurn, printTree, savePdf, savePng, treeSvg, years } from './exportTree.ts';
+import { labelTurn, loadPortraits, printTree, savePdf, savePng, treeSvg, years } from './exportTree.ts';
 import {
   buildGraph,
   CARD,
@@ -207,18 +207,21 @@ export function TreeView({ onList }: { onList: () => void }): ReactNode {
 
   const title =
     current && g ? `${g.people.get(current)?.name ?? 'Family'}: ${VIEWS.find((v) => v.id === view)?.label ?? ''}` : 'Family tree';
-  const picture = (): ReturnType<typeof treeSvg> =>
-    treeSvg({
+  const picture = async (): Promise<ReturnType<typeof treeSvg>> => {
+    const who = g?.people ?? new Map<string, PersonOut>();
+    return treeSvg({
       title: `Family tree · ${title}`,
-      people: g?.people ?? new Map(),
+      people: who,
       places: new Map([...cards.values()].map((c) => [c.id, c.place])),
       layout,
       fan: view === 'fan' ? { segments, colour } : null,
+      portraits: layout ? await loadPortraits(new Set(layout.boxes.map((b) => b.id)), who, cards) : undefined,
     });
+  };
   const run = async (what: 'png' | 'pdf' | 'print'): Promise<void> => {
     setBusy(what);
     try {
-      const pic = picture();
+      const pic = await picture();
       if (what === 'png') await savePng(pic, title);
       else if (what === 'pdf') await savePdf(pic, title);
       else await printTree(pic, title);

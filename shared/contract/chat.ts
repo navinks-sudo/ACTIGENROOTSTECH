@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ep } from '../api.ts';
 import { Id, Iso, Ok, Text } from '../schema.ts';
+import { ShareOut } from './people.ts';
 
 // Ask about your family, as a chat: conversations kept per person and space, messages that branch when a question is edited or an answer
 // is asked again, and every answer built only from the person's own files, each line citing where it came from.
@@ -78,6 +79,13 @@ export const chat = {
   ),
   /** The conversation (the branch ending at `leaf`) as a Markdown, PDF or Word file. */
   export: ep('GET', '/api/chats/:id/export', z.object({ format: z.enum(['md', 'pdf', 'docx']), leaf: Id.optional() }), z.void()),
+  /** A read-only link to one answer and its question (the sharing rules of feature 142). It ends, and can be stopped in Sharing. */
+  share: ep(
+    'POST',
+    '/api/chats/:id/messages/:mid/share',
+    z.object({ kind: z.enum(['family_link', 'public_page']).default('family_link'), days: z.number().int().min(1).max(90).default(14) }),
+    z.object({ share: ShareOut, link: z.string() }),
+  ),
   /** Questions to start with, made from the names and years really in this space. */
   suggestions: ep('GET', '/api/chat-suggestions', z.object({}), z.object({ suggestions: z.array(z.string()) })),
 };

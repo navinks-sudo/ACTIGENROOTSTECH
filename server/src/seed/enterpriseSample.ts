@@ -4,6 +4,15 @@ import type { App } from '../context.ts';
 import { newId, now } from '../db.ts';
 import { addSampleFile, tapeBytes } from './sample.ts';
 
+/** The sex of the made-up Marlow family, as their sample papers give it. "A. Marlow" is a duplicate entry nobody has sorted out, so unknown. */
+export const MARLOW_SEX: ReadonlyMap<string, 'female' | 'male'> = new Map([
+  ['Edith Marlow', 'female'],
+  ['Arthur Marlow', 'male'],
+  ['Ruth Marlow', 'female'],
+  ['Thomas Marlow', 'male'],
+  ['Mary Marlow', 'female'],
+]);
+
 // More sample content for the Enterprise workspace (Harbour Lane Archive), so the Studio screens have something to show from the first sign-in.
 // Only the public-domain pictures that already ship in web/public/roots are used. Everything is marked Sample, and nothing here claims an engine read anything.
 const ROOTS = resolve(import.meta.dirname, '..', '..', '..', 'web', 'public', 'roots');
@@ -157,13 +166,14 @@ export function seedEnterpriseExtras(app: App, s: Seeds): void {
   const person = (name: string, born: string, died: string): string => {
     const id = newId();
     db.run(
-      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,sample,created) VALUES(?,?,?,?,?,?,0,1,?)',
+      'INSERT INTO people(id,space_id,name,born,died,deceased,minor,sex,sample,created) VALUES(?,?,?,?,?,?,0,?,1,?)',
       id,
       org,
       name,
       born,
       died,
       died ? 1 : 0,
+      MARLOW_SEX.get(name) ?? 'unknown',
       now(),
     );
     return id;

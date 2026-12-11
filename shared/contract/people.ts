@@ -191,11 +191,22 @@ export const people = {
       person: PersonOut.nullable(),
       file: z.object({ id: Id, name: z.string(), kind: z.string() }).nullable(),
       people: z.array(PersonOut),
+      /** A shared Ask answer: the question, the answer and its sources by name. `open` is true only for a file that is itself shared. */
+      answer: z
+        .object({
+          question: z.string(),
+          text: z.string(),
+          engine: z.string(),
+          sources: z.array(z.object({ n: z.number().int(), title: z.string(), open: z.boolean() })),
+        })
+        .nullable(),
       spaceName: z.string(),
       expires: Iso,
     }),
   ),
   shareFile: ep('GET', '/api/s/:token/file', Empty, z.void()),
+  /** A source file of a shared answer, only while that file has a share of its own. */
+  shareSource: ep('GET', '/api/s/:token/sources/:n', Empty, z.void()),
 
   items: ep('GET', '/api/features/:n/items', Empty, z.object({ items: z.array(Item) })),
   addItem: ep(

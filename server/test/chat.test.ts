@@ -176,6 +176,96 @@ describe('Ask chat (not connected)', () => {
   });
 });
 
+describe('Ask answer share links', () => {
+  let h: Harness;
+  let space: string;
+  let admin: Person;
+  let viewer: Person;
+  let operator: Person;
+  before(async () => {
+    h = await start();
+    space = newSpace(h, 'individual');
+    admin = await person(h, space, 'Admin', 'Maeve');
+    viewer = await person(h, space, 'Viewer', 'Nora');
+    operator = await person(h, space, 'Operator', 'Olive');
+    await family(h, admin);
+    assert.equal((await call(h, admin, 'POST', '/api/people', { name: 'Alive Cousin', born: '1990' })).status, 200);
+  });
+  after(() => h.close());
+
+  const answer = async (p: Person, text: string): Promise<{ chat: string; mid: string }> => {
+    const id = await newChat(h, p);
+    return { chat: id, mid: answerOf((await ask(h, p, id, { parentId: null, text })).events).id };
+  };
+  const Made = z.object({ share: z.object({ id: z.string(), targetType: z.string() }), link: z.string() });
+  const shareOf = (p: Person, a: { chat: string; mid: string }, body: Record<string, unknown> = {}): ReturnType<typeof call> =>
+    call(h, p, 'POST', `/api/chats/${a.chat}/messages/${a.mid}/share`, body);
+  const tokenOf = (link: string): string => link.slice(link.lastIndexOf('/') + 1);
+  const Seen = z.object({
+    people: z.array(z.unknown()),
+    answer: z.object({
+      question: z.string(),
+      text: z.string(),
+      sources: z.array(z.object({ n: z.number(), title: z.string(), open: z.boolean() })),
+    }),
+  });
+
+  it('shows only that question and answer, sources by name, until stopped in the Share centre', async () => {
+    const a = await answer(admin, 'When did Thomas Walsh sail to Boston?');
+    const r = await shareOf(admin, a);
+    assert.equal(r.status, 200);
+    const made = Made.parse(r.body);
+    assert.equal(made.share.targetType, 'answer');
+    const token = tokenOf(made.link);
+    const seen = Seen.parse(await (await fetch(`${h.base}/api/s/${token}`)).json());
+    assert.equal(seen.answer.question, 'When did Thomas Walsh sail to Boston?');
+    assert.match(seen.answer.text, /Thomas Walsh/);
+    assert.equal(seen.people.length, 0, 'nothing else from the space');
+    assert.ok(seen.answer.sources.length > 0, 'sources are named');
+    assert.ok(
+      seen.answer.sources.every((s) => !s.open),
+      'no source opens: none is shared itself',
+    );
+    assert.equal((await fetch(`${h.base}/api/s/${token}/sources/1`)).status, 404, 'a source that is not shared does not open');
+    const list = z
+      .object({ shares: z.array(z.object({ id: z.string(), targetType: z.string() })) })
+      .parse((await call(h, admin, 'GET', '/api/shares')).body);
+    assert.ok(
+      list.shares.some((s) => s.id === made.share.id && s.targetType === 'answer'),
+      'listed in the Share centre',
+    );
+    assert.ok(h.app.db.one("SELECT 1 AS x FROM audit WHERE action='share.created' AND target=?", `answer ${a.mid}`), 'audited');
+    assert.equal((await call(h, admin, 'DELETE', `/api/shares/${made.share.id}`)).status, 200);
+    assert.equal((await fetch(`${h.base}/api/s/${token}`)).status, 404, 'stopped');
+  });
+
+  it('ends when it expires', async () => {
+    const made = Made.parse((await shareOf(admin, await answer(admin, 'Thomas Walsh'), { days: 1 })).body);
+    h.app.db.run('UPDATE shares SET expires=? WHERE id=?', Date.now() - 1000, made.share.id);
+    assert.equal((await fetch(`${h.base}/api/s/${tokenOf(made.link)}`)).status, 404);
+  });
+
+  it('refuses an answer about someone who might be alive', async () => {
+    assert.equal((await shareOf(admin, await answer(admin, 'Alive Cousin'))).status, 403);
+  });
+
+  it('a Viewer, whose role cannot share, cannot make one; nobody can share another person’s chat', async () => {
+    assert.equal((await shareOf(viewer, await answer(viewer, 'Thomas Walsh'))).status, 403);
+    assert.equal((await shareOf(operator, await answer(admin, 'Thomas Walsh'))).status, 404);
+  });
+
+  it('when the export gate is shut only the Admin can make one', async () => {
+    const a = await answer(operator, 'Thomas Walsh');
+    assert.equal((await shareOf(operator, a)).status, 200, 'the gate is open: an Operator may share');
+    h.app.db.run(
+      "INSERT INTO space_settings(space_id,key,value) VALUES(?,'export.gate','admin_only') ON CONFLICT(space_id,key) DO UPDATE SET value=excluded.value",
+      space,
+    );
+    assert.equal((await shareOf(operator, a)).status, 403);
+    assert.equal((await shareOf(admin, await answer(admin, 'Thomas Walsh'))).status, 200, 'the Admin still can');
+  });
+});
+
 describe('Ask chat (engine connected)', () => {
   let h: Harness;
   let admin: Person;

@@ -2,14 +2,16 @@ import { z } from 'zod';
 import { AskIn, chat, type AskEvent, type ChatOut, type MessageOut, type SourceOut } from '../../../shared/contract/chat.ts';
 import { keywords } from '../../../shared/keywords.ts';
 import { audit } from '../audit.ts';
+import { decideFeature, refuse, type Actor } from '../authz.ts';
 import type { App } from '../context.ts';
+import { sha256, token } from '../crypto.ts';
 import { newId, now } from '../db.ts';
 import type { AnswerSource } from '../engine.ts';
 import type { FileRow } from '../files.ts';
 import { HttpError, readJson, securityHeaders } from '../http.ts';
 import type { Ctx, Routes } from '../router.ts';
 import { fileVisible } from './features.ts';
-import { find, outPerson, searchSpace } from './people.ts';
+import { find, isLiving, outPerson, searchSpace } from './people.ts';
 import { sendReport } from './research.ts';
 
 // Ask about your family, as a chat. Every answer is built from the person's own files only. With no AI engine connected the answer is a
@@ -281,6 +283,68 @@ function suggestionsFor(c: Ctx): string[] {
   return out.slice(0, 4);
 }
 
+// ---- One answer behind a read-only link (feature 142's shares, target_type 'answer') ----
+
+const fileOf = (to: string): string | null => /^\/app\/files\/([^/?#]+)/.exec(to)?.[1] ?? null;
+const personOf = (to: string): string | null => /^\/app\/people\/([^/?#]+)/.exec(to)?.[1] ?? null;
+/** Whether this file has a working link of its own, so a shared answer may open it too. */
+const fileShared = (app: App, spaceId: string, fileId: string): boolean =>
+  !!app.db.one(
+    "SELECT 1 AS x FROM shares WHERE space_id=? AND target_type='file' AND target_id=? AND revoked IS NULL AND expires>?",
+    spaceId,
+    fileId,
+    app.clock(),
+  );
+/** Why this answer may not leave the space (someone who might be alive among its sources), or null. Checked when the link is made and on every visit. */
+function answerBlock(app: App, spaceId: string, sources: readonly SourceOut[]): string | null {
+  for (const s of sources) {
+    const pid = personOf(s.to);
+    const p = pid ? find(app, spaceId, pid) : null;
+    if (p && isLiving(app, spaceId, p)) return 'This answer names someone who might be alive, so a link cannot show it.';
+    const fid = fileOf(s.to);
+    const f = fid ? app.db.one<{ living: string }>('SELECT living FROM files WHERE id=? AND space_id=?', fid, spaceId) : null;
+    if (f && f.living !== 'no' && f.living !== 'opened')
+      return 'This answer comes from a file that might show someone alive, so a link cannot show it.';
+  }
+  return null;
+}
+const answerPair = (app: App, chatId: string, mid: string): { q: MsgRow; a: MsgRow } | null => {
+  const a = app.db.one<MsgRow>(`${MSG} WHERE id=? AND chat_id=? AND role='assistant'`, mid, chatId);
+  const q = a?.parent_id ? app.db.one<MsgRow>(`${MSG} WHERE id=? AND chat_id=? AND role='user'`, a.parent_id, chatId) : undefined;
+  return a && q && a.status === 'done' ? { q, a } : null;
+};
+/** What a visitor with the link sees: the one question, its answer, and the sources by name. Null when it is gone or may no longer be shown. */
+export function sharedAnswer(
+  app: App,
+  spaceId: string,
+  mid: string,
+): {
+  question: string;
+  text: string;
+  engine: string;
+  sources: { n: number; title: string; open: boolean; fileId: string | null }[];
+} | null {
+  const chatId = app.db.one<{ chat_id: string }>('SELECT chat_id FROM chat_messages WHERE id=? AND space_id=?', mid, spaceId)?.chat_id;
+  const pair = chatId ? answerPair(app, chatId, mid) : null;
+  if (!pair) return null;
+  const m = msgOut(pair.a);
+  if (answerBlock(app, spaceId, m.sources)) return null;
+  return {
+    question: pair.q.text,
+    text: m.text,
+    engine: m.engine,
+    sources: m.sources.map((s) => {
+      const fid = fileOf(s.to);
+      const open = !!fid && fileShared(app, spaceId, fid);
+      return { n: s.n, title: s.title, open, fileId: open ? fid : null };
+    }),
+  };
+}
+/** The export gate (S10-11): when the Admin has closed it, only a role that may export makes a link that takes words out of the space. */
+const gateShut = (app: App, a: Actor, spaceId: string): boolean =>
+  app.db.one<{ value: string }>("SELECT value FROM space_settings WHERE space_id=? AND key='export.gate'", spaceId)?.value ===
+    'admin_only' && !app.db.one('SELECT 1 AS x FROM role_verbs WHERE role=? AND verb=?', a.baseRole, 'export');
+
 const plain = (md: string): string => md.replace(/^#{1,6}\s*/gm, '').replace(/\*\*|__|`/g, '');
 
 export function chatRoutes(r: Routes): void {
@@ -379,6 +443,60 @@ export function chatRoutes(r: Routes): void {
     const m = c.app.db.one<MsgRow>(`${MSG} WHERE id=?`, mid);
     if (!m) throw new HttpError(404, 'That answer is not here.', 'not_found');
     return msgOut(m);
+  });
+
+  r.add(chat.share, { guard: { feature: 142, action: 'run' } }, async (c, i) => {
+    const { app } = c;
+    const v = decideFeature(app, c.actor, ASK_FEATURE, 'view');
+    if (v.outcome !== 'allow' && v.outcome !== 'limited') refuse(app, c.actor, v);
+    const row = ownChat(c, c.params.id ?? '');
+    const pair = answerPair(app, row.id, c.params.mid ?? '');
+    if (!pair) throw new HttpError(404, 'That answer is not here, or it is not finished.', 'not_found');
+    if (c.limited !== null && i.kind !== 'family_link') throw new HttpError(403, 'Your role can share family links only.', 'not_allowed');
+    if (gateShut(app, c.actor, c.spaceId))
+      throw new HttpError(403, 'Your Admin has kept sharing outside the space to the Admin only.', 'export_gate');
+    const block = answerBlock(app, c.spaceId, msgOut(pair.a).sources);
+    if (block) throw new HttpError(403, block, 'living');
+    const raw = token(24);
+    const id = newId();
+    app.db.tx(() => {
+      app.db.run(
+        "INSERT INTO shares(id,space_id,kind,target_type,target_id,token_hash,created_by,created,expires) VALUES(?,?,?,'answer',?,?,?,?,?)",
+        id,
+        c.spaceId,
+        i.kind,
+        pair.a.id,
+        sha256(raw),
+        c.user.id,
+        now(),
+        app.clock() + i.days * 86_400_000,
+      );
+      audit(app.db, {
+        space: c.spaceId,
+        actor: c.user.id,
+        role: c.actor.baseRole,
+        action: 'share.created',
+        target: `answer ${pair.a.id}`,
+        detail: { kind: i.kind, days: i.days },
+        rid: c.rid,
+      });
+    });
+    const s = app.db.one<{ created: string; expires: number }>('SELECT created,expires FROM shares WHERE id=?', id);
+    if (!s) throw new HttpError(500, 'Something went wrong on our side.', 'server');
+    return {
+      share: {
+        id,
+        kind: i.kind,
+        targetType: 'answer',
+        targetId: pair.a.id,
+        created: s.created,
+        expires: new Date(s.expires).toISOString(),
+        views: 0,
+        revoked: false,
+        createdBy: c.user.name,
+      },
+      link: `${app.cfg.origin}/s/${raw}`,
+    };
   });
 
   r.add(chat.suggestions, GUARD, async (c) => ({ suggestions: suggestionsFor(c) }));

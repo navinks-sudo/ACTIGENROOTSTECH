@@ -205,6 +205,29 @@ export function PublicShare({ token }: { token: string }): ReactNode {
                   <p className="hint">{t('public.noPlace')}</p>
                 </Card>
               ) : null}
+              {d.answer ? (
+                <Card>
+                  <h2>{d.answer.question}</h2>
+                  <p className="hint">
+                    {d.answer.engine === 'none'
+                      ? 'A list of what was found in the family files, not written by AI.'
+                      : 'A draft written by AI from the family files. Check it before you rely on it.'}
+                  </p>
+                  <p style={{ whiteSpace: 'pre-wrap' }}>{d.answer.text}</p>
+                  {d.answer.sources.length ? (
+                    <>
+                      <h3>Sources</h3>
+                      <ul style={{ margin: 0, paddingLeft: 18 }}>
+                        {d.answer.sources.map((s) => (
+                          <li key={s.n}>
+                            [{s.n}] {s.open ? <a href={`/api/s/${token}/sources/${s.n}`}>{s.title}</a> : s.title}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : null}
+                </Card>
+              ) : null}
               {d.people.length ? (
                 <Card>
                   <h2>{t('public.tree')}</h2>

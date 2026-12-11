@@ -7,11 +7,18 @@ import { createApp } from '../create.ts';
 import { seedCanvas } from './canvas.ts';
 import { seedReference } from './reference.ts';
 import { seedArchivesSample } from './archives.ts';
-import { seedSample } from './sample.ts';
+import { backfillSamples, seedSample } from './sample.ts';
 
 const root = resolve(import.meta.dirname, '..', '..', '..');
 const cfg = loadConfig(process.env, root);
 const app = createApp(cfg);
+// --backfill-samples only brings old sample spaces up to date (sex from the seed, event titles without "(Sample)"); it seeds nothing.
+if (process.argv.includes('--backfill-samples')) {
+  const b = backfillSamples(app);
+  console.log(`Sample spaces updated: ${b.people} people given their sex, ${b.events} event titles tidied.`);
+  app.db.close();
+  process.exit(0);
+}
 const ref = seedReference(app.db, join(root, 'seed'));
 console.log(`Reference data loaded: ${ref.features} features, ${ref.cells} role cells.`);
 seedCanvas(app, /^S[123]-/);
