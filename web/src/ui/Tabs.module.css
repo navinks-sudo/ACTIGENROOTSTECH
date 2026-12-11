@@ -1,31 +1,54 @@
+/* The track carries the background, so the gliding highlight (drawn behind the tabs) shows on top of it. */
 .tabs {
   display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: var(--sp-1, 4px);
+  background: var(--paper2);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--r2, 12px) + 4px);
+}
+/* The open tab: a raised card with the brand colour, so it is seen at a glance. */
+.tabs > span[aria-hidden='true'] {
+  background: var(--surf);
+  box-shadow:
+    var(--sh1),
+    inset 0 -2px 0 var(--teal);
 }
 .list {
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--paper2);
-  border-radius: calc(var(--r2, 12px) + 4px);
+  gap: var(--sp-1, 4px);
 }
 .tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
+  gap: var(--sp-2, 8px);
+  min-height: 40px;
+  padding: 0 var(--sp-4, 16px);
   border: 0;
   border-radius: var(--r2, 12px);
   background: transparent;
   color: var(--ink2);
-  font: 600 14px/1 var(--sans, system-ui);
+  font: 500 var(--fs-14, 14px) / 1 var(--sans, system-ui);
+  white-space: nowrap;
   cursor: pointer;
   transition:
     color var(--dur-base) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out);
 }
-.tab:hover {
+.tab svg {
+  opacity: 0.75;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+.tab:not(.on):hover {
   color: var(--ink);
+  background: color-mix(in srgb, var(--surf) 55%, transparent);
+}
+.tab:hover svg {
+  opacity: 1;
 }
 .tab:active {
   transform: scale(calc(1 - 0.03 * var(--m)));
@@ -36,4 +59,14 @@
 }
 .on {
   color: var(--teal2);
+  font-weight: 650;
+}
+.on svg {
+  opacity: 1;
+  color: var(--teal);
+}
+@media (hover: none) {
+  .tab {
+    min-height: 44px;
+  }
 }

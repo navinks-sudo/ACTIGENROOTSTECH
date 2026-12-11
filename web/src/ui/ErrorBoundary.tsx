@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Button } from './Button.tsx';
 import styles from './ErrorBoundary.module.css';
+import { isStaleBuild, reloadForUpdate } from '../staleBuild.ts';
 
 interface Props {
   /** Names the part of the app, in plain words, for the message ("the library"). */
@@ -18,6 +19,9 @@ export class ErrorBoundary extends Component<Props, State> {
   override state: State = { failed: false };
   static getDerivedStateFromError(): State {
     return { failed: true };
+  }
+  override componentDidCatch(error: unknown): void {
+    if (isStaleBuild(error)) reloadForUpdate();
   }
   override componentDidUpdate(prev: Props): void {
     if (this.state.failed && prev.resetKey !== this.props.resetKey) this.setState({ failed: false });
