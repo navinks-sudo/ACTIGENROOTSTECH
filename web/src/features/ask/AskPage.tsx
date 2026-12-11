@@ -15,6 +15,7 @@ import { cx } from '../../ui/cx.ts';
 import { useNow } from '../../useNow.ts';
 import { chatAsText, leafOf, pathTo, plainText, readEvents, siblingsOf } from './logic.ts';
 import { Composer, ItemMenu, MessageView, Sidebar } from './Parts.tsx';
+import { VoiceMode } from './VoiceMode.tsx';
 import styles from './Ask.module.css';
 
 type Attached = { id: string; name: string; pct?: number };
@@ -62,6 +63,7 @@ export function AskPage(): ReactNode {
   const [exportMenu, setExportMenu] = useState(false);
   const [speaking, setSpeaking] = useState<string | null>(null);
   const [said, setSaid] = useState('');
+  const [voiceOn, setVoiceOn] = useState(false);
   const [atBottom, setAtBottom] = useState(true);
   const abort = useRef<AbortController | null>(null);
   const fresh = useRef<string | null>(null);
@@ -154,8 +156,8 @@ export function AskPage(): ReactNode {
 
   // ---- asking ----
   const ask = useCallback(
-    async (parentId: string | null, text: string | undefined, attached: readonly Attached[]): Promise<void> => {
-      if (abort.current) return;
+    async (parentId: string | null, text: string | undefined, attached: readonly Attached[]): Promise<string | null> => {
+      if (abort.current) return null;
       let id = activeId;
       setFailure(null);
       setAtBottom(true);
@@ -170,7 +172,7 @@ export function AskPage(): ReactNode {
         }
       } catch (e) {
         toast(msg(e), { tone: 'bad' });
-        return;
+        return null;
       }
       const at = new Date().toISOString();
       const blank = { sources: [], status: 'done' as const, engine: 'none', rating: 0, ratingNote: '', created: at };
@@ -187,6 +189,7 @@ export function AskPage(): ReactNode {
       abort.current = ac;
       let answerId = 'tmp-a';
       let finished = false;
+      let result: string | null = null;
       try {
         const res = await fetch(`/api/chats/${id}/ask`, {
           method: 'POST',
@@ -214,6 +217,7 @@ export function AskPage(): ReactNode {
             finished = true;
             const done = e.answer;
             setMessages((p) => p.map((m) => (m.id === answerId ? done : m)));
+            result = done.text;
             setSaid(`Answer ready, with ${done.sources.length} ${done.sources.length === 1 ? 'source' : 'sources'}.`);
           }
         }
@@ -237,6 +241,7 @@ export function AskPage(): ReactNode {
         fresh.current = null;
         setStreamId(null);
       }
+      return result;
     },
     [activeId, toast],
   );
@@ -249,6 +254,12 @@ export function AskPage(): ReactNode {
     setFiles([]);
     void ask(path.at(-1)?.id ?? null, text, att);
   };
+  // voice chat asks under the newest message, like typing would
+  const lastId = useRef<string | null>(null);
+  useEffect(() => {
+    lastId.current = path.at(-1)?.id ?? null;
+  }, [path]);
+  const voiceAsk = useCallback((text: string) => ask(lastId.current, text, []), [ask]);
   const newChat = useCallback((): void => {
     abort.current?.abort();
     setActiveId(null);
@@ -538,10 +549,20 @@ export function AskPage(): ReactNode {
           onPickLibrary={() => setPicker(true)}
           onUpload={onUpload}
           inputRef={input}
+          onVoice={() => setVoiceOn(true)}
         />
         <p className={styles.foot}>
           Answers come only from your own files and can be wrong. Check the sources. Ctrl K: new chat · /: type a question
         </p>
+        {voiceOn ? (
+          <VoiceMode
+            ask={voiceAsk}
+            onClose={() => {
+              setVoiceOn(false);
+              input.current?.focus();
+            }}
+          />
+        ) : null}
         <VisuallyHidden>
           <span role="status" aria-live="polite">
             {said}

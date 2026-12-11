@@ -461,6 +461,7 @@ export function Composer(p: {
   onPickLibrary: () => void;
   onUpload: (f: File) => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  onVoice?: () => void;
 }): ReactNode {
   const [attach, setAttach] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -549,11 +550,17 @@ export function Composer(p: {
             onClick={voice.toggle}
           />
         ) : null}
-        <span id="ask-hint" className={cx(styles.count, left < 400 && styles.countNear)}>
-          {left < 400 ? `${left.toLocaleString()} characters left` : 'Enter to send · Shift Enter for a new line'}
+        <span id="ask-hint" className={cx(styles.count, left < 400 && styles.countNear, voice.on && styles.countOn)}>
+          {voice.on
+            ? 'Listening… speak now'
+            : left < 400
+              ? `${left.toLocaleString()} characters left`
+              : 'Enter to send · Shift Enter for a new line'}
         </span>
         {p.busy ? (
           <IconButton icon="stop" variant="primary" label="Stop answering" onClick={p.onStop} />
+        ) : !p.value.trim() && p.onVoice && voice.available && !p.offline ? (
+          <IconButton icon="wave" variant="primary" label="Talk with voice" onClick={p.onVoice} />
         ) : (
           <IconButton type="submit" icon="send" variant="primary" label={p.offline ? 'Offline: cannot send' : 'Send'} disabled={!canSend} />
         )}
