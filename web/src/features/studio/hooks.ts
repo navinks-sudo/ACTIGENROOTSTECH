@@ -3,7 +3,7 @@ import { ApiError } from '../../api.ts';
 
 export type Resource<T> =
   | { status: 'loading'; data: null; error: null; reload: () => void }
-  | { status: 'ready'; data: T; error: null; reload: () => void }
+  | { status: 'ready'; data: T; error: null; reload: () => void; /** When the data on screen arrived (milliseconds). */ at: number }
   | { status: 'error'; data: null; error: ApiError; reload: () => void };
 
 const asApiError = (e: unknown): ApiError =>
@@ -14,10 +14,11 @@ const asApiError = (e: unknown): ApiError =>
  * `every` (milliseconds) asks again in the background without going back to "loading", so a live screen does not flicker.
  */
 export function useResource<T>(load: () => Promise<T>, key: string, every?: number): Resource<T> {
-  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; data: T | null; error: ApiError | null }>({
+  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; data: T | null; error: ApiError | null; at: number }>({
     status: 'loading',
     data: null,
     error: null,
+    at: 0,
   });
   const [tick, setTick] = useState(0);
   const loadRef = useRef(load);
@@ -27,8 +28,8 @@ export function useResource<T>(load: () => Promise<T>, key: string, every?: numb
     let live = true;
     const run = (): void => {
       loadRef.current().then(
-        (data) => live && setState({ status: 'ready', data, error: null }),
-        (e: unknown) => live && setState((s) => (s.data !== null ? s : { status: 'error', data: null, error: asApiError(e) })),
+        (data) => live && setState({ status: 'ready', data, error: null, at: Date.now() }),
+        (e: unknown) => live && setState((s) => (s.data !== null ? s : { status: 'error', data: null, error: asApiError(e), at: 0 })),
       );
     };
     run();
@@ -38,7 +39,7 @@ export function useResource<T>(load: () => Promise<T>, key: string, every?: numb
       if (timer) window.clearInterval(timer);
     };
   }, [key, tick, every]);
-  if (state.status === 'ready' && state.data !== null) return { status: 'ready', data: state.data, error: null, reload };
+  if (state.status === 'ready' && state.data !== null) return { status: 'ready', data: state.data, error: null, reload, at: state.at };
   if (state.status === 'error' && state.error) return { status: 'error', data: null, error: state.error, reload };
   return { status: 'loading', data: null, error: null, reload };
 }

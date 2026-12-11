@@ -117,3 +117,21 @@ export const initialsOf = (name: string): string =>
     .join('')
     .slice(0, 2)
     .toUpperCase();
+
+export interface PageGroup {
+  id: 'waiting' | 'working' | 'person' | 'ready' | 'approved' | 'exported' | 'stopped';
+  label: string;
+  n: number;
+}
+const PAGE_GROUPS: [PageGroup['id'], string, string[]][] = [
+  ['waiting', 'Waiting to start', ['uploaded']],
+  ['working', 'Being worked on', ['checking', 'splitting', 'evaluating', 'restoring', 'reading', 'extracting', 'validating']],
+  ['person', 'Needs a person', ['needs_review']],
+  ['ready', 'Ready', ['ready']],
+  ['approved', 'Approved', ['approved']],
+  ['exported', 'Exported', ['exported']],
+  ['stopped', 'Stopped', ['failed', 'rejected', 'cancelled']],
+];
+/** The page-run states in plain words, in the order a page goes through them. Every group is listed, with 0 where no page is. */
+export const pageGroups = (states: Readonly<Record<string, number>>): PageGroup[] =>
+  PAGE_GROUPS.map(([id, label, keys]) => ({ id, label, n: keys.reduce((n, k) => n + (states[k] ?? 0), 0) }));

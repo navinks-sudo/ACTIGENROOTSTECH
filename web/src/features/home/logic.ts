@@ -1,5 +1,6 @@
 // The small decisions the Home screen makes, kept apart from the screen so they can be tested.
 import type { Mark } from '../../motion/MarkLine.tsx';
+import { dayGroup, lastDays, type DayGroup } from '../../time.ts';
 
 export interface Timeline {
   from: number | null;
@@ -63,3 +64,27 @@ export function previewKind(mime: string): 'image' | 'audio' | 'video' | 'paper'
 
 export const sizeText = (n: number): string =>
   n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+export interface RibbonEvent {
+  id: string;
+  kind: 'added' | 'checked' | 'person' | 'finished';
+  at: string;
+}
+export interface RibbonDay<E extends RibbonEvent> {
+  /** Local midnight that starts the day. */
+  start: number;
+  events: E[];
+}
+/** The last `n` local days, oldest first, each with the events that happened on it (in the order given). */
+export function ribbonDays<E extends RibbonEvent>(events: readonly E[], now: number, n = 14): RibbonDay<E>[] {
+  const starts = lastDays(now, n);
+  return starts.map((start, i) => {
+    const end = starts[i + 1] ?? Infinity;
+    return { start, events: events.filter((e) => Date.parse(e.at) >= start && Date.parse(e.at) < end) };
+  });
+}
+/** Events under the headings Today, This week and Earlier, in that order, leaving out empty headings. */
+export function groupByDay<E extends RibbonEvent>(events: readonly E[], now: number): { group: DayGroup; events: E[] }[] {
+  const order: DayGroup[] = ['Today', 'This week', 'Earlier'];
+  return order.map((group) => ({ group, events: events.filter((e) => dayGroup(e.at, now) === group) })).filter((g) => g.events.length > 0);
+}

@@ -16,6 +16,8 @@ export const StudioProject = z.object({
   /** The person who added most of its files. */
   lead: z.string().nullable(),
   lastAdded: Iso.nullable(),
+  /** The newest file added, or page typed or checked, in it. */
+  lastActivity: Iso.nullable(),
   /** The newest picture file in it that this person may see, for the picture views. */
   cover: Id.nullable(),
 });
@@ -62,8 +64,10 @@ export const StudioOverview = z.object({
     queued: z.number().int(),
     notConnected: z.number().int(),
   }),
-  /** The last eight days: files in the space at the end of each day, and checks asked for on each day. */
+  /** The last fourteen days: files in the space at the end of each day, and checks asked for on each day. */
   trend: z.object({ files: z.array(z.number().int()), waiting: z.array(z.number().int()) }),
+  /** How many pages stand in each page-run state now (the newest run of each page). States with no pages are left out. */
+  pageStates: z.record(z.string(), z.number().int()),
   /** Running and queued batches first, then the most recent. */
   batches: z.array(StudioBatch),
 });

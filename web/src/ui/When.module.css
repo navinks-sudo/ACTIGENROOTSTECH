@@ -1,0 +1,69 @@
+.when {
+  position: relative;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 45%, transparent);
+  text-underline-offset: 3px;
+  cursor: default;
+  border-radius: 4px;
+}
+.when:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+/* Out of sight but read by screen readers, until the time is hovered or the link around it is focused. */
+.tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: min(320px, 80vw);
+  padding: 7px 10px;
+  border-radius: var(--r1);
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 12px/1.35 var(--sans);
+  white-space: normal;
+  text-align: left;
+  box-shadow: var(--sh2);
+  pointer-events: none;
+  clip-path: inset(50%);
+  opacity: 0;
+  transform: translate(-50%, calc(4px * var(--m)));
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.when:hover .tip,
+.when:focus-visible .tip,
+:focus-visible > .when .tip,
+:focus-visible > * > .when .tip {
+  clip-path: none;
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+/* a time near the right edge: the tip ends at the time's right edge */
+.when[data-align='end'] .tip {
+  left: auto;
+  right: 0;
+  transform: translateY(calc(4px * var(--m)));
+}
+.when[data-align='end']:hover .tip,
+.when[data-align='end']:focus-visible .tip,
+:focus-visible > .when[data-align='end'] .tip {
+  transform: none;
+}
+.sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.iso {
+  font: 400 11px var(--mono);
+  opacity: 0.7;
+}
