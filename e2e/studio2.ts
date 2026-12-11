@@ -440,7 +440,7 @@ await scenario({ name: 'studio2', port: 8154, email: WHO.Admin }, async (t) => {
     'help: it says what works and what is not connected, from this workspace',
     /Not connected/.test(await t.text('#studio-main')) && /What works today in/.test(await t.text('#studio-main')),
   );
-  await page.eval('document.querySelector(\'[aria-label^="Account menu"]\').click()');
+  await page.eval('document.querySelector(\'[aria-label*="account menu for"]\').click()');
   await wait(200);
   check(
     'help: the Studio account menu has Help',

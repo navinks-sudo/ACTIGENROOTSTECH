@@ -253,7 +253,9 @@ await scenario({ name: 'rootsshell', port: 8102, email: 'sam.okafor@walsh.exampl
   await page.until("document.querySelector('dialog[open]')", 'the Add another space dialog', 2000);
   check('space: the dialog says why', (await t.text('dialog')).includes('Adding a space is not connected'));
   await press(t, 'Escape');
-  await page.eval("[...document.querySelectorAll('.topbar button')].find((b) => b.getAttribute('aria-label') === 'New').click()");
+  await page.eval(
+    "[...document.querySelectorAll('.topbar button')].find((b) => (b.getAttribute('aria-label') ?? b.innerText.trim()) === 'New').click()",
+  );
   await page.until("document.querySelector('[role=menu]')", 'the New menu', 2000);
   const nw = await t.text('[role=menu]');
   check('new: Add records and New story are offered', nw.includes('Add records') && nw.includes('New story'), nw);
@@ -261,9 +263,12 @@ await scenario({ name: 'rootsshell', port: 8102, email: 'sam.okafor@walsh.exampl
   check(
     'new: Esc closes the menu and puts focus back on its button',
     (await count(t, '[role=menu]')) === 0 &&
-      (await page.eval<string>("document.activeElement?.getAttribute('aria-label') ?? ''")) === 'New',
+      (await page.eval<string>("document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.innerText.trim() ?? ''")) ===
+        'New',
   );
-  await page.eval("[...document.querySelectorAll('.topbar button')].find((b) => b.getAttribute('aria-label') === 'Help').click()");
+  await page.eval(
+    "[...document.querySelectorAll('.topbar button')].find((b) => (b.getAttribute('aria-label') ?? b.innerText.trim()) === 'Help').click()",
+  );
   await page.until("document.querySelector('[role=menu]')", 'the Help menu', 2000);
   await page.eval("[...document.querySelectorAll('[role=menuitem]')].find((b) => b.textContent.includes('How reading works')).click()");
   await page.until("document.querySelector('dialog[open]')", 'How reading works', 2000);
