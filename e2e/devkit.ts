@@ -1,6 +1,6 @@
 // The reviewers' kit page (/dev/kit) in a real browser: it opens without errors, nothing runs off the side at 1440 or 390 wide, every control has a name,
 // reduced motion really switches movement off, the keyboard works on the tabs, and a picture of each part is saved to evidence/devkit.
-// It starts its own copy of the app on port 8096 with an empty database.
+// It starts its own copy of the app on port 8105 with an empty database.
 // Run:  node --env-file=.local/env e2e/devkit.ts        (the app must be built first: npm run build)
 import { spawn, type ChildProcess } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
@@ -10,7 +10,7 @@ import { Browser } from './cdp.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const shots = resolve(root, '..', 'evidence', 'devkit');
-const PORT = Number(process.env.E2E_PORT ?? 8096);
+const PORT = Number(process.env.E2E_PORT ?? 8105);
 const base = `http://127.0.0.1:${PORT}`;
 const dataDir = mkdtempSync(join(tmpdir(), 'actigen-kit-'));
 const env = { ...process.env, ACTIGEN_DATA_DIR: dataDir, ACTIGEN_PORT: String(PORT) };

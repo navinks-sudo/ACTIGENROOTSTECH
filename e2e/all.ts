@@ -1,9 +1,13 @@
 // Runs the browser runs one after the other and reports each, so one failing run does not hide the others.
 // Run:  node --env-file=.local/env e2e/all.ts
 import { spawnSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
+// The sample pictures (actigen-screens/assets) sit above the app folder; found once here so every run, also from a worktree, uses them.
+for (let d = root; !process.env.SAMPLE_ASSETS && dirname(d) !== d; d = dirname(d))
+  if (existsSync(join(d, 'actigen-screens', 'assets'))) process.env.SAMPLE_ASSETS = join(d, 'actigen-screens', 'assets');
 const runs = [
   'run.ts',
   'flow.ts',

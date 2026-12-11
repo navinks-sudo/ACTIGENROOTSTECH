@@ -3,11 +3,13 @@
 // result, names no model or provider, and does what it says. Pictures go to evidence/screens/roots-pages.
 // It starts its own copy of the app on port 8103 with a fresh sample database (signed in as the sample owner).
 // Run:  node --env-file=.local/env e2e/roots-pages.ts        (the app must be built first: npm run build)
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { picture } from './fixtures.ts';
 import { root, scenario, wait, type Run } from './harness.ts';
 
 const SHOTS = resolve(root, '..', '..', 'evidence', 'screens', 'roots-pages');
+mkdirSync(SHOTS, { recursive: true });
 const READY = "document.querySelector('#page-title')";
 const BANNED = /\b(Gemini|GPT|ChatGPT|OpenAI|Anthropic|Claude|Hedra|D-ID|Runway|Kling|Veo|Wan|LLM|Qwen|Surya|Tesseract|model)\b/;
 

@@ -2,6 +2,7 @@
 // each opens, has one heading, names every control, fits at 1440 and 390, and does what it says. Pictures go to evidence/screens/individual.
 // It starts its own copy of the app on port 8104 with a fresh sample database (signed in as the sample owner, who has notifications).
 // Run:  node --env-file=.local/env e2e/individual2.ts        (the app must be built first: npm run build)
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { BOARD_ROUTES } from '../web/src/boardRoutes.ts';
 import { TOOL_BOARDS } from '../web/src/features/toolboards/boards.ts';
@@ -9,6 +10,7 @@ import { picture } from './fixtures.ts';
 import { root, scenario, wait, type Run } from './harness.ts';
 
 const SHOTS = resolve(root, '..', '..', 'evidence', 'screens', 'individual');
+mkdirSync(SHOTS, { recursive: true });
 const READY = "document.querySelector('#page-title')";
 
 /** Opens a screen at 1440 and 390, checks the things every screen must do, and saves both pictures under the board's number. */

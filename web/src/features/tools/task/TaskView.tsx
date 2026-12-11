@@ -21,6 +21,7 @@ interface Look {
   tabIndex?: number;
   style?: CSSProperties;
   'aria-current'?: boolean;
+  'aria-hidden'?: boolean;
   colSpan?: number;
 }
 /** The words and values every part carries. */
@@ -37,7 +38,7 @@ export function TaskView({ nodes }: { nodes: readonly TaskNode[] }): ReactNode {
   return nodes.map((n, i) => <Part key={i} node={n} />);
 }
 
-function Part({ node }: { node: TaskNode }): ReactNode {
+function Part({ node, hide = false }: { node: TaskNode; hide?: boolean }): ReactNode {
   if (typeof node === 'string') return node;
   switch (node.kind) {
     case 'glyph':
@@ -53,12 +54,12 @@ function Part({ node }: { node: TaskNode }): ReactNode {
     case 'action':
       return <Action el={node} />;
     default:
-      return <Plain el={node} />;
+      return <Plain el={node} hide={hide} />;
   }
 }
 
 /** Layout, text, and every part that is only a shape with words in it. */
-function Plain({ el }: { el: Elem }): ReactNode {
+function Plain({ el, hide }: { el: Elem; hide: boolean }): ReactNode {
   // A part the design marks as chosen says so to a screen reader, as well as by its colour.
   const chosen = el.on && (el.kind === 'chip' || el.kind === 'role' || el.kind === 'box') ? { 'aria-current': true } : {};
   // A label that belongs to no field is plain text.
@@ -71,10 +72,19 @@ function Plain({ el }: { el: Elem }): ReactNode {
     ...(columnOnPhone(el) ? { 'data-column': '' } : {}),
     ...(stacksOnPhoneGrid(el) ? { 'data-stack': '' } : {}),
   };
-  const p: Look = { ...look(el.words, el.vars), ...chosen, ...scrolls, ...phone, ...(el.colSpan ? { colSpan: el.colSpan } : {}) };
+  const p: Look = {
+    ...look(el.words, el.vars),
+    ...chosen,
+    ...scrolls,
+    ...phone,
+    ...(el.colSpan ? { colSpan: el.colSpan } : {}),
+    ...(hide ? { 'aria-hidden': true } : {}),
+  };
   const props: Look = { ...p, className: cx(p.className, ...extra) };
   if (VOID.has(tag)) return createElement(tag, props);
-  return createElement(tag, props, ...el.kids.map((k, i) => <Part key={i} node={k} />));
+  // The letter in a round role chip is decoration: the role's name is written next to it.
+  const letter = (k: TaskNode): boolean => el.kind === 'role' && typeof k !== 'string' && 'tag' in k && k.tag === 'i';
+  return createElement(tag, props, ...el.kids.map((k, i) => <Part key={i} node={k} hide={letter(k)} />));
 }
 
 /** Not working yet: the design shows it, so it is drawn, and it is a plain span so nothing offers to be pressed. */

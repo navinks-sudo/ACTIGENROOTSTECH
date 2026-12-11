@@ -219,8 +219,8 @@ export const STUDIO_CASES: StudioCase[] = [
       await b.until("/\\d+ typed pages/.test(document.querySelector('dialog[open]').innerText)", 'the count of what would be exported');
       const text = await b.eval<string>("document.querySelector('dialog[open]').innerText");
       report(
-        'the window says what works and what is not connected',
-        /This project in one zip/.test(text) && /Tags as a spreadsheet/.test(text) && /Not connected/.test(text),
+        'the window offers the zip, the tags spreadsheet and the searchable PDF',
+        /This project in one zip/.test(text) && /Tags as a spreadsheet/.test(text) && /Searchable PDF/.test(text),
       );
       report('the window counts what would be exported', /files, \d+ typed pages/.test(text));
       if (role !== 'Admin') {
