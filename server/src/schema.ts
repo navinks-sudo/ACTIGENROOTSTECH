@@ -214,5 +214,14 @@ CREATE TABLE sso_configs(space_id TEXT PRIMARY KEY REFERENCES spaces(id), issuer
 CREATE TABLE sso_identities(space_id TEXT NOT NULL REFERENCES spaces(id), subject TEXT NOT NULL, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created TEXT NOT NULL,
   PRIMARY KEY(space_id, subject));
 CREATE TABLE sso_flows(state_hash TEXT PRIMARY KEY, space_id TEXT NOT NULL, verifier TEXT NOT NULL, nonce TEXT NOT NULL, bind_hash TEXT NOT NULL, created INTEGER NOT NULL);
+`, // Module 5 photos: photos cut by hand from an album page (the page is never changed), tags a person types on a photo, and the face box a
+  // person chose as someone's picture (feature 120; deleted with the box).
+  `
+CREATE TABLE album_photos(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), album_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  photo_id TEXT NOT NULL UNIQUE REFERENCES files(id) ON DELETE CASCADE, x REAL NOT NULL, y REAL NOT NULL, w REAL NOT NULL, h REAL NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL);
+CREATE INDEX album_photos_album ON album_photos(album_id);
+CREATE TABLE photo_tags(file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE, space_id TEXT NOT NULL, tag TEXT NOT NULL COLLATE NOCASE, by TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY(file_id, tag));
+ALTER TABLE people ADD COLUMN picture_tag TEXT REFERENCES face_tags(id) ON DELETE SET NULL;
 `,
 ];

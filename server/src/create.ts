@@ -16,6 +16,7 @@ import { homeRoutes } from './routes/home.ts';
 import { libraryRoutes } from './routes/library.ts';
 import { miscRoutes } from './routes/misc.ts';
 import { faceRoutes } from './routes/faces.ts';
+import { photoRoutes } from './routes/photos.ts';
 import { peopleRoutes } from './routes/people.ts';
 import { familyRoutes } from './routes/family.ts';
 import { personRoutes } from './routes/person.ts';
@@ -52,6 +53,7 @@ export function buildRoutes(): Routes {
   peopleRoutes(r);
   familyRoutes(r);
   faceRoutes(r);
+  photoRoutes(r);
   personRoutes(r);
   miscRoutes(r);
   planRoutes(r);

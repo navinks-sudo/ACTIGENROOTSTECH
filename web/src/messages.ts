@@ -120,6 +120,7 @@ const en = {
   'nav.features': 'All features',
   'nav.home': 'Home',
   'nav.main': 'Main',
+  'nav.people': 'People and faces',
   'nav.photos': 'Photos & albums',
   'nav.readingroom': 'Reading room',
   'nav.search': 'Ask & search',

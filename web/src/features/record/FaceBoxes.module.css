@@ -112,3 +112,50 @@
 .list li > span {
   margin-right: 8px;
 }
+/* A named box settles in once when the photo opens; under reduced motion it only fades. */
+.box {
+  animation: box-in var(--d-base) var(--e-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+@keyframes box-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+.named {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.history {
+  font-size: 13.5px;
+}
+.history summary {
+  cursor: pointer;
+  color: var(--teal2);
+}
+.history summary:focus-visible {
+  outline: 3px solid var(--teal2);
+  outline-offset: 2px;
+}
+.history ol {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding-left: 22px;
+}
+.history li[data-act='removed'] b {
+  color: var(--mut);
+}
+@media (prefers-reduced-motion: reduce) {
+  .box {
+    animation-name: box-fade;
+  }
+}
+@keyframes box-fade {
+  from {
+    opacity: 0;
+  }
+}

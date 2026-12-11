@@ -39,8 +39,23 @@ export const FaceIn = z
   .refine(inside, 'The box must be inside the picture.')
   .refine((b) => !b.personId !== !b.newName, 'Choose a person or type a new name.');
 
+export const FaceEvent = z.object({ action: z.enum(['named', 'removed']), name: z.string(), by: z.string(), at: Iso });
+export type FaceEvent = z.infer<typeof FaceEvent>;
+
 export const faces = {
-  list: ep('GET', '/api/files/:id/faces', Empty, z.object({ tags: z.array(FaceTag), max: z.number().int() })),
+  /** allowed: false when the space has switched faces off; then no boxes are listed. */
+  list: ep(
+    'GET',
+    '/api/files/:id/faces',
+    Empty,
+    z.object({ tags: z.array(FaceTag), max: z.number().int(), allowed: z.boolean().default(true) }),
+  ),
+  /** Every box named and removed on this photo, oldest first (from the audit trail, so a removed name is still accounted for). */
+  history: ep('GET', '/api/files/:id/faces/history', Empty, z.object({ events: z.array(FaceEvent) })),
+  /** Feature 120: the person's picture is the box drawn around their face (no new image is made). Null takes it away. */
+  picture: ep('PUT', '/api/people/:id/picture', z.object({ tagId: Id.nullable() }), Ok),
+  /** On request: every face box of this person and their picture are deleted, and face permission is switched off. */
+  forget: ep('DELETE', '/api/people/:id/face-data', Empty, z.object({ deletedBoxes: z.number().int(), deletedPicture: z.boolean() })),
   add: ep('POST', '/api/files/:id/faces', FaceIn, z.object({ tag: FaceTag })),
   remove: ep('DELETE', '/api/faces/:id', Empty, Ok),
 };

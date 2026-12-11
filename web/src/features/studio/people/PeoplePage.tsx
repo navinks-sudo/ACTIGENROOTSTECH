@@ -5,6 +5,7 @@ import { Link } from '../../../router.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Collection, CollectionCard, CollectionThumb, type Column } from '../../../ui/index.ts';
+import { FaceRules, ForgetFace } from '../../photos/FaceRules.tsx';
 import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
@@ -67,7 +68,16 @@ export function PeoplePage(): ReactNode {
           </Link>
         ),
     },
-    { id: 'do', header: 'Do', cell: toggle },
+    {
+      id: 'do',
+      header: 'Do',
+      cell: (p) => (
+        <span className={kit.rowActions}>
+          {toggle(p)}
+          <ForgetFace person={p} onDone={q.reload} />
+        </span>
+      ),
+    },
   ];
   return (
     <div className={kit.page}>
@@ -81,6 +91,11 @@ export function PeoplePage(): ReactNode {
                 sub={`${d.total} ${d.total === 1 ? 'person' : 'people'} in this workspace. Face grouping is allowed for ${allowed}.`}
                 actions={
                   <>
+                    {level(81) !== 'Hidden' ? (
+                      <Link className={kit.link} to="/app/tree">
+                        Family tree and at a glance
+                      </Link>
+                    ) : null}
                     {level(83) !== 'Hidden' ? (
                       <Link className={kit.link} to="/studio/people/add">
                         Add people from records
@@ -110,6 +125,7 @@ export function PeoplePage(): ReactNode {
                   from exports.
                 </p>
               </div>
+              <FaceRules />
               <Panel title="People" aside={<span className={kit.mutInline}>Photo groups need the reading engine (see below)</span>}>
                 <Collection
                   id="studio-people"

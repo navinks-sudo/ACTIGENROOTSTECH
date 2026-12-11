@@ -8,7 +8,7 @@ import { navigate } from '../../../router.tsx';
 import { Button } from '../../../ui/Button.tsx';
 import { Chip } from '../../../ui/Chip.tsx';
 import { Tabs } from '../../../ui/Tabs.tsx';
-import { FaceBoxes } from '../../record/FaceBoxes.tsx';
+import { PhotoPanels } from '../../photos/PhotoDetails.tsx';
 import { useCrumb, useStudio } from '../context.tsx';
 import { useResource } from '../hooks.ts';
 import { NotConnected } from '../kit/NotConnected.tsx';
@@ -194,7 +194,7 @@ function Reader({
           )}
         </Panel>
       </div>
-      <FaceBoxes file={file} />
+      <PhotoPanels file={file} studio />
     </>
   );
 }

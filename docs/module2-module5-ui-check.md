@@ -35,6 +35,50 @@ Status words: **Done**; **Done except AI** (the screen and data path work; the e
 Rows: Module 2 = 22 features + 5 further features + 2 view rules + 10 scenarios. Module 5 = 41 features + 6 further features + 2 view rules +
 9 scenarios + 8 face-gate rules + 1 state machine.
 
+The tables below this section are the state **before** the build. The next section gives the state after it.
+
+## After the build (same rows, same status words)
+
+| Module, audience     | Done (before -> after) | Done except AI |  Partly | Missing | N/A | Rows |
+| -------------------- | ---------------------: | -------------: | ------: | ------: | --: | ---: |
+| Module 2, Individual |               23 -> 23 |       13 -> 13 |  1 -> 1 |  0 -> 0 |   2 |   39 |
+| Module 2, Enterprise |               23 -> 25 |       11 -> 11 |  4 -> 2 |  0 -> 0 |   1 |   39 |
+| Module 2, Archives   |               10 -> 25 |        1 -> 11 | 25 -> 2 |  2 -> 0 |   1 |   39 |
+| Module 5, Individual |               13 -> 19 |       41 -> 44 | 10 -> 3 |  2 -> 0 |   1 |   67 |
+| Module 5, Enterprise |               13 -> 18 |       41 -> 45 | 10 -> 3 |  2 -> 0 |   1 |   67 |
+| Module 5, Archives   |               10 -> 18 |        2 -> 45 | 46 -> 3 |  8 -> 0 |   1 |   67 |
+
+What was built (server routes guarded and audited; one migration appended at the end of `server/src/schema.ts`):
+
+- **Archives reach the Studio** (`web/src/app.tsx`): every `/studio/*` Studio page opens in `StudioApp` for archives as for organisations
+  (their own collection and reading-room pages stay); for both, `/app/people/:id` goes to the Studio evidence page, `/app/files/:id` to the
+  Studio reading page and `/app/tools/N` to `/studio/tools/N` (no more canvas drawings). Archive menu gains "People and faces"
+  (`server/src/nav.ts`). So archives now match the Enterprise column row for row.
+- **Album page splitter** (12; scenario 1): `/app/albums/split` (contact sheet of photos), `/app/albums/:id` and `/studio/files/:id/album`
+  (`web/src/features/photos/AlbumSplitter.tsx`). Draw, move, resize rectangles by pointer or keyboard; live print previews; overlap warning;
+  each rectangle becomes its own photo file (inherits "living" and collection; the page is never changed); take back; Studio shows pixel
+  boxes, who and when. Finding the photos by itself says Not connected. `GET/POST /api/files/:id/album`, `DELETE /api/album-photos/:id`.
+- **Profile cut-out** (120): "Use as their picture" on a named face box; shown on the person page; cleared on withdrawal or deletion.
+  `PUT /api/people/:id/picture`.
+- **Face data deletion** (136, gate): "Delete face data" on `/app/faces` and `/studio/people` removes every box of the person, the picture and
+  the permission at once (`DELETE /api/people/:id/face-data`, Admin only).
+- **Faces switch per space** (scenario 3): `GET/PUT /api/space/faces`; when off no box is shown or can be added (`faces_off`).
+- **Photo caption and tags**: "About this photo" panel on the photo page and the Studio reading page (`GET/PUT /api/files/:id/photo`);
+  describing by itself says Not connected.
+- **"This is a document, not a photo"** (scenario 9): `POST /api/files/:id/kind`, refused while faces or album links exist.
+- **Studio face details**: tag history kept after removal (`GET /api/files/:id/faces/history`), "drawn by hand, no score" per box; tree and
+  "At a glance" link on the Studio People page (Module 2: 81, 109).
+
+Still open (the Partly rows left):
+
+- Module 2: 99 Life timeline has no Studio screen (works at `/app/history`); 100 Records on a map shows places in date order, no map.
+- Module 5: restore step through Module 3 (the Restorer work is on a sibling branch); consent wording version and "given by" per space;
+  the image job state machine has only `needs_review` and `done` for an album page (no queued, improving, detecting, describing steps).
+
+Checks: `npm run typecheck`, `lint`, `format:check`, `npm test` (461 pass, 0 fail; new `server/test/photos.test.ts`, `web/test/photos.test.ts`),
+`npm run build`. Screens: `evidence/screens/module2-5/` (made with `e2e/module25.ts` on a local server with the sample data; the Walsh sample
+family has no photos, so the Individual album page shows its empty state).
+
 `docs/module2-check.md` is still right for the Individual view and for the Enterprise Studio pages it names. What it did not say: the
 Enterprise Studio has no link to the tree diagram or "At a glance" (they live at `/app/tree`, outside the Studio, and opening a person there
 lands on the canvas drawing of S4-22, because `personRoute` is Individual-only, `app.tsx:96`), and Archives reach none of the Studio pages.

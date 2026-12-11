@@ -48,6 +48,7 @@ const ICON_FOR: Record<string, string> = {
   'nav.capture': 'upload',
   'nav.connect': 'link',
   'nav.check': 'check',
+  'nav.people': 'face',
   'nav.history': 'history',
   'admin.overview': 'users',
   'admin.roles': 'shield',

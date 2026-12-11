@@ -6,7 +6,7 @@ import { AllFeatures, AreaPage } from './pages/home.tsx';
 import { FeaturePage } from './pages/feature.tsx';
 import { Landing } from './pages/landing.tsx';
 import { FirstRun, SocialStep } from './pages/socialStep.tsx';
-import { BoardPage, FeatureBoard, FileBoardPage } from './pages/board.tsx';
+import { BoardPage } from './pages/board.tsx';
 import { BOARD_ROUTES } from './boardRoutes.ts';
 import { TOOL_BOARDS } from './features/toolboards/boards.ts';
 import { navigate, match, useRoute } from './router.tsx';
@@ -23,6 +23,8 @@ import { ErrorState, Skeleton, ToastHost } from './ui.tsx';
 const AddPage = lazy(() => import('./features/add/AddPage.tsx').then((m) => ({ default: m.AddPage })));
 const RecordPage = lazy(() => import('./features/record/index.ts').then((m) => ({ default: m.RecordPage })));
 const FilesPage = lazy(() => import('./features/files/FilesPage.tsx').then((m) => ({ default: m.FilesPage })));
+const AlbumsPage = lazy(() => import('./features/photos/AlbumPages.tsx').then((m) => ({ default: m.AlbumsPage })));
+const AlbumPage = lazy(() => import('./features/photos/AlbumPages.tsx').then((m) => ({ default: m.AlbumPage })));
 const PeoplePage = lazy(() => import('./features/people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })));
 const FamilyAddPage = lazy(() => import('./features/family/AddPage.tsx').then((m) => ({ default: m.AddPage })));
 const TimelinesPage = lazy(() => import('./features/timelines/TimelinesPage.tsx').then((m) => ({ default: m.TimelinesPage })));
@@ -94,12 +96,16 @@ function Routes(): ReactNode {
   if (roots) return roots;
   const person = me.accountType === 'individual' ? personRoute(path) : null;
   if (person) return person;
+  // An organisation or an archive sees a person in the Studio, with the evidence for each fact and link.
+  if (me.accountType !== 'individual' && (m = at('/app/people/:id'))) return <Redirect to={`/studio/people/${m.id ?? ''}/evidence`} />;
   if (path === '/app/home') return <HomePage />;
   if (path === '/app/add') return <AddPage />;
   if (path === '/app/library') return <FilesPage area="documents" />;
   if (path === '/app/photos') return <FilesPage area="photos" />;
   if (path === '/app/videos') return <FilesPage area="videos" />;
   if (path === '/app/audio') return <FilesPage area="audio" />;
+  if (path === '/app/albums/split') return <AlbumsPage />;
+  if ((m = at('/app/albums/:id'))) return <AlbumPage id={m.id ?? ''} />;
   if (path === '/app/tree') return <PeoplePage />;
   if (path === '/app/tree/add') return <FamilyAddPage />;
   if (path === '/app/history') return <TimelinesPage />;
@@ -118,7 +124,7 @@ function Routes(): ReactNode {
   if (path === '/app/features') return me.accountType === 'individual' ? <FeaturesPage /> : <AllFeatures />;
   if ((m = at('/app/tools/:n')) && /^\d{1,3}$/.test(m.n ?? '')) return <FeaturePageFor n={Number(m.n)} />;
   if ((m = at('/app/files/:id')))
-    return me.accountType === 'individual' ? <RecordPage id={m.id ?? ''} /> : <FileBoardPage id={m.id ?? ''} />;
+    return me.accountType === 'individual' ? <RecordPage id={m.id ?? ''} /> : <Redirect to={`/studio/files/${m.id ?? ''}/read`} />;
   if (path === '/studio/collections') return <CollectionsPage />;
   if (path === '/studio/reading-room') return <ReadingRoomPage />;
   if (path === '/admin/access-rules') return <AccessRulesPage />;
@@ -157,8 +163,9 @@ function FeaturePageFor({ n }: { n: number }): ReactNode {
   const me = useMe();
   const own = ownToolPage(n);
   if (own) return own;
-  const fallback = <FeaturePage n={n} />;
-  return me.accountType === 'individual' ? <ToolPage n={n} fallback={fallback} /> : <FeatureBoard n={n} fallback={fallback} />;
+  // An organisation or an archive opens the working Studio page of the feature, not the drawing of it.
+  if (me.accountType !== 'individual') return <Redirect to={`/studio/tools/${n}`} />;
+  return <ToolPage n={n} fallback={<FeaturePage n={n} />} />;
 }
 const Redirect = ({ to }: { to: string }): ReactNode => {
   useEffect(() => navigate(to, true), [to]);
@@ -266,7 +273,8 @@ function Gate(): ReactNode {
   // An organisation's people work in the Studio: its first page is the project list, and its own pages have their own frame.
   if (me.accountType === 'enterprise' && (path === '/' || path === '/app' || path === '/app/home'))
     return <Redirect to="/studio/projects" />;
-  if (me.accountType === 'enterprise' && isStudioPath(path))
+  // Archives work in the same Studio pages as an organisation (people and faces, research, reading a file); their own collection pages stay below.
+  if (me.accountType !== 'individual' && isStudioPath(path))
     return (
       <RouteFrame name="the Studio" resetKey={path}>
         <StudioApp />
