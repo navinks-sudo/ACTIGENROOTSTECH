@@ -5,7 +5,7 @@ All 161 ACTIGEN features as an Enterprise Studio account sees them, from the rol
 - **Built**: works end to end on your own files. **Built except AI**: everything works except the part an AI engine makes, which says "Not connected" until an engine key is added.
 - Role columns: Full, Limited, View only, Request approval, Hidden (the server enforces these).
 
-- **Hidden by default here:** 31 family and personal features (90, 91, 107–118 except 119/120, 121–134, 139, 143, 150: Memory Fun, story films, talking portraits, family pages and the like) are Hidden for every role until the Admin switches them on in **All features**. The role columns below are what applies once they are on. The list is in `shared/familyFeatures.ts`.
+- **Hidden by default here:** 31 family and personal features (90, 91, 107–118, 121–134, 139, 143, 150: Memory Fun, story films, talking portraits, family pages and the like) are Hidden for every role until the Admin switches them on in **All features**. The role columns below are what applies once they are on. The list is in `shared/familyFeatures.ts`.
 
 | No. | Feature                        | Area               | Built           | Admin   | Operator         | Checker   | Viewer    |
 | --- | ------------------------------ | ------------------ | --------------- | ------- | ---------------- | --------- | --------- |
