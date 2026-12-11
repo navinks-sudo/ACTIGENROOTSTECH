@@ -247,4 +247,14 @@ CREATE TABLE audio_marks(id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT
   kind TEXT NOT NULL CHECK(kind IN ('person','place','date')), value TEXT NOT NULL, from_ms INTEGER NOT NULL, to_ms INTEGER NOT NULL, quote TEXT NOT NULL DEFAULT '',
   by TEXT NOT NULL, at TEXT NOT NULL, CHECK(from_ms>=0 AND to_ms>from_ms));
 `,
+  // Module 3 restoration results: what was measured and done to a page or photo, and the cleaned copy kept beside the original (never over
+  // it). One row per try; Studio accepts or rejects a row, a re-run adds a new one, so the history stays.
+  `
+CREATE TABLE restorations(id TEXT PRIMARY KEY, space_id TEXT NOT NULL REFERENCES spaces(id), file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+  page INTEGER NOT NULL, job_id TEXT, profile TEXT NOT NULL CHECK(profile IN ('document','certificate','photo','film_frame')),
+  source TEXT NOT NULL CHECK(source IN ('pipeline','browser','engine')), decision TEXT NOT NULL CHECK(decision IN ('enhanced','skipped','kept_original')),
+  label TEXT NOT NULL CHECK(label IN ('Cleaned','Restored with AI','Original')), report TEXT NOT NULL, options TEXT NOT NULL DEFAULT '{}', image TEXT,
+  review TEXT CHECK(review IN ('pending','accepted','rejected')), review_note TEXT NOT NULL DEFAULT '', reviewed_by TEXT, created_by TEXT NOT NULL, created TEXT NOT NULL);
+CREATE INDEX restorations_file ON restorations(space_id, file_id, page);
+`,
 ];

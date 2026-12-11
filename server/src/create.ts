@@ -5,6 +5,7 @@ import { notConnected, type Engine } from './engine.ts';
 import { Limiter } from './limiter.ts';
 import { Routes } from './router.ts';
 import { makeScanner, type Scanner } from './scanner.ts';
+import { makeRestorer, type Restorer } from './restorer.ts';
 import { authRoutes } from './routes/auth.ts';
 import { accountRoutes } from './routes/account.ts';
 import { featureRoutes } from './routes/features.ts';
@@ -31,14 +32,16 @@ import { projectRoutes } from './routes/projects.ts';
 import { spaceToolRoutes } from './routes/spaceTools.ts';
 import { pageRoutes } from './routes/pages.ts';
 import { audioRoutes } from './routes/audio.ts';
+import { restorationRoutes } from './routes/restoration.ts';
 
-export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number } = {}): App {
+export function createApp(cfg: Config, o: { engine?: Engine; scanner?: Scanner; clock?: () => number; restorer?: Restorer } = {}): App {
   return {
     cfg,
     db: new Db(cfg.dataDir),
     limiter: new Limiter(),
     engine: o.engine ?? notConnected,
     scanner: o.scanner ?? makeScanner(cfg),
+    restorer: o.restorer ?? makeRestorer(cfg),
     clock: o.clock ?? Date.now,
   };
 }
@@ -70,6 +73,7 @@ export function buildRoutes(): Routes {
   researchProjectRoutes(r);
   pageRoutes(r);
   audioRoutes(r);
+  restorationRoutes(r);
   return r;
 }
 export { loadConfig };

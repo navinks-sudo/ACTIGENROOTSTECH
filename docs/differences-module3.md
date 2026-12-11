@@ -1,0 +1,19 @@
+# ACTIGEN web app: visible differences, Module 3 restoration engine
+
+Same rule as the other differences files: where the specification shows something nothing real stands behind, the screen shows the real
+thing or says **Not connected** with the plain reason. The full check, per audience, is `docs/module3-check.md`.
+
+| What                  | Specification                                  | Now                                                                                                                                                                        | Reason                                                   |
+| --------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Where the work runs   | Restoring service (mod_res) with OpenCV and AI | Code steps run in the person's browser (`web/src/quality/restore.ts`); the server stores the copy. `ACTIGEN_RESTORER=http` calls a real service through the same interface | No image library on the server; the service is not built |
+| Engine name           | Model and version per step                     | "Own code in your browser, version 1"; an HTTP engine's own name and version when connected                                                                                | Nothing is named that did not run                        |
+| AI repair and colour  | Tears, scratches, colour, upscale              | **Not connected**, with the reason in the report; a browser copy can never carry the label "Restored with AI"                                                              | Needs the AI engine                                      |
+| Page flattening       | Dewarp curved pages, four-corner perspective   | Turn upright (sideways only), straighten up to 15 degrees, cut a dark scanner edge. Corners that come into view after straightening are white paper                        | Curved pages and perspective are not built               |
+| Glare                 | Flag only                                      | Flagged with "what the light burnt out cannot be brought back"; never painted over                                                                                         | As specified                                             |
+| Who sees the copy     | Latest accepted result                         | The newest cleaned copy that is not rejected, also while it waits for review                                                                                               | A family has no reviewer; Studio staff can reject it     |
+| Archives screens      | Studio views                                   | Archives have no `/studio/*` screens, so the same two views sit at the top of the archive file page (`/app/files/:id`), above the drawn board                              | Same server rules, no new shell                          |
+| Measures from browser | Measured by the service                        | Stored as the browser sent them and marked as browser work; the server checks the label and the picture type                                                               | Shortcut until the service exists                        |
+| Storage               | Restored copies count against the quota        | Not counted yet                                                                                                                                                            | Later                                                    |
+
+Checked with type checks, lint, format, the full test run and the build, and on a local copy of the app (screens in
+`evidence/screens/module3/`). No browser run (`e2e/`) was added.

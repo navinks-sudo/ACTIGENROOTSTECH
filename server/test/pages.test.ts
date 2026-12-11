@@ -51,8 +51,8 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
   let project: string;
   const rows = (job: string): DocPageRow[] =>
     h.app.db.all<DocPageRow>('SELECT * FROM doc_pages WHERE job_id=? ORDER BY file_id, page', job);
-  const drain = (fault?: (r: DocPageRow) => Error | null): void => {
-    while (tick(h.app, { fault }) > 0);
+  const drain = async (fault?: (r: DocPageRow) => Error | null): Promise<void> => {
+    while ((await tick(h.app, { fault })) > 0);
   };
   const add = async (name: string, bytes: Buffer, by: Person = admin): Promise<string> =>
     FileId.parse((await upload(h, by, 1, name, bytes, { 'x-collection': project, 'x-living': 'no' })).body).file.id;
@@ -102,7 +102,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     const f = await add('register.pdf', pdf());
     const { id } = await run([f]);
     assert.ok(rows(id).every((r) => r.state === 'uploaded'));
-    drain();
+    await drain();
     const [p1, p2, p3] = rows(id);
     assert.equal(p1?.state, 'needs_review');
     assert.equal(p1?.source, 'file_text');
@@ -147,7 +147,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     const nothing = await add('photo.png', PNG);
     assert.equal((await call(h, admin, 'PUT', `/api/files/${typedBlank}/pages/1`, { text: '  ' })).status, 200);
     const { id } = await run([typedBlank, nothing]);
-    drain();
+    await drain();
     const blank = rows(id).find((r) => r.file_id === typedBlank);
     const none = rows(id).find((r) => r.file_id === nothing);
     assert.equal(blank?.state, 'ready');
@@ -174,7 +174,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     writeFileSync(filePath(h.app, space, changed), Buffer.concat([PNG, Buffer.from('more')]));
     writeFileSync(filePath(h.app, space, fake), Buffer.alloc(PNG.length));
     const { id } = await run([changed, fake]);
-    drain();
+    await drain();
     for (const r of rows(id)) {
       assert.equal(r.state, 'rejected');
       assert.match(r.reason, /not opened/);
@@ -185,23 +185,23 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     const f = await add('slow.png', PNG);
     const { id } = await run([f]);
     const fault = (r: DocPageRow): Error | null => (r.state === 'reading' ? new Error('disk away') : null);
-    drain(fault);
+    await drain(fault);
     let r = rows(id)[0];
     assert.equal(r?.state, 'reading');
     assert.equal(r?.attempts, 1);
     assert.equal(r?.run_after, T + BACKOFF_MS[0]);
-    assert.equal(tick(h.app, { fault }), 0, 'nothing is due before the wait is over');
+    assert.equal(await tick(h.app, { fault }), 0, 'nothing is due before the wait is over');
     T += BACKOFF_MS[0];
-    drain(fault);
+    await drain(fault);
     r = rows(id)[0];
     assert.equal(r?.attempts, 2);
     assert.equal(r?.run_after, T + BACKOFF_MS[1]);
     T += BACKOFF_MS[1];
-    drain(fault);
+    await drain(fault);
     assert.equal(rows(id)[0]?.run_after, T + BACKOFF_MS[2]);
     assert.match(rows(id)[0]?.reason ?? '', /5 minutes/);
     T += BACKOFF_MS[2];
-    drain(fault);
+    await drain(fault);
     r = rows(id)[0];
     assert.equal(r?.state, 'failed');
     assert.equal(r?.failed_step, 'reading');
@@ -210,7 +210,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     assert.equal(studio.retryPages.out.parse(again.body).changed, 1);
     assert.equal(rows(id)[0]?.state, 'reading');
     assert.equal(rows(id)[0]?.attempts, 0);
-    drain();
+    await drain();
     assert.equal(rows(id)[0]?.state, 'needs_review');
   });
 
@@ -222,7 +222,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     const fault = (r: DocPageRow): Error | null => (r.page === 57 && r.state === 'reading' ? new Error('stuck') : null);
     for (const wait of [0, ...BACKOFF_MS]) {
       T += wait;
-      drain(fault);
+      await drain(fault);
     }
     const all = rows(id);
     assert.equal(all.filter((r) => r.state === 'failed').length, 1);
@@ -230,7 +230,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     assert.equal(all.filter((r) => r.state === 'needs_review').length, 199);
     const failed = all.find((r) => r.page === 57);
     await call(h, admin, 'POST', `/api/studio/batches/${id}/retry`, { pageIds: [failed?.id] });
-    drain();
+    await drain();
     assert.equal(rows(id).find((r) => r.page === 57)?.state, 'needs_review');
     assert.equal(h.app.db.one<{ text: string }>('SELECT text FROM transcripts WHERE file_id=? AND page=57', f)?.text, 'Entry 57');
   });
@@ -245,12 +245,12 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
       T + LEASE_MS,
       held?.id ?? '',
     );
-    drain();
+    await drain();
     assert.equal(rows(id).find((r) => r.file_id === f)?.state, 'checking', 'still held');
     assert.equal(rows(id).find((r) => r.file_id === g)?.state, 'needs_review');
     assert.equal((await batch(id)).batch.status, 'running');
     T += LEASE_MS;
-    drain();
+    await drain();
     const r = rows(id).find((x) => x.file_id === f);
     assert.equal(r?.state, 'needs_review');
     assert.equal(r?.lease_owner, null);
@@ -263,10 +263,10 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     const [first] = rows(id);
     const one = await call(h, admin, 'POST', `/api/studio/batches/${id}/cancel`, { pageIds: [first?.id] });
     assert.equal(studio.cancelPages.out.parse(one.body).changed, 1);
-    tick(h.app, { limit: 1 });
+    await tick(h.app, { limit: 1 });
     const all = await call(h, admin, 'POST', `/api/studio/batches/${id}/cancel`, {});
     assert.equal(studio.cancelPages.out.parse(all.body).changed, 2);
-    drain();
+    await drain();
     assert.ok(rows(id).every((r) => r.state === 'cancelled'));
     assert.match(rows(id)[0]?.reason ?? '', /Cancelled by Helen/);
     assert.equal((await batch(id)).batch.status, 'done');
@@ -293,7 +293,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
   it('review: approve, send back with a note, export; and a new run with changed settings keeps the old results', async () => {
     const f = await add('review.txt', Buffer.from('John Walsh, farmer'));
     const { id } = await run([f], operator);
-    drain();
+    await drain();
     assert.equal((await call(h, checker, 'POST', `/api/studio/files/${f}/pages/1/send-back`, { note: '' })).status, 400);
     const back = await call(h, checker, 'POST', `/api/studio/files/${f}/pages/1/send-back`, { note: 'The surname is Welsh' });
     assert.equal(back.status, 200, JSON.stringify(back.body));
@@ -332,7 +332,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     );
     const second = await run([f], operator);
     assert.notEqual(second.id, id);
-    drain();
+    await drain();
     assert.equal(rows(id)[0]?.state, 'exported');
     const now2 = rows(second.id)[0];
     assert.equal(now2?.settings_version, '1');
@@ -348,7 +348,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     await call(h, operator, 'PUT', `/api/files/${f}/pages/1`, { text: 'Typed by Marcus' });
     await call(h, checker, 'POST', `/api/files/${f}/pages/1/check`, {});
     const { id } = await run([f]);
-    drain();
+    await drain();
     assert.equal(rows(id)[0]?.state, 'ready');
     assert.equal(rows(id)[0]?.source, 'person');
   });
@@ -356,7 +356,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
   it('another space cannot see, stop, retry or decide anything of these runs', async () => {
     const f = await add('private.txt', Buffer.from('Private words'));
     const { id } = await run([f]);
-    drain();
+    await drain();
     const page = rows(id)[0]?.id;
     assert.equal((await call(h, stranger, 'GET', `/api/studio/batches/${id}`)).status, 404);
     assert.equal((await call(h, stranger, 'POST', `/api/studio/batches/${id}/cancel`, {})).status, 404);
@@ -372,7 +372,7 @@ describe('Page runs: page states, the worker, retry, cancel, review', () => {
     assert.equal((await call(h, operator, 'POST', '/api/studio/runs', { fileIds: [f] })).status, 200);
     assert.equal((await call(h, checker, 'POST', '/api/studio/runs', { fileIds: [f] })).status, 403);
     assert.equal((await call(h, viewer, 'POST', '/api/studio/runs', { fileIds: [f] })).status, 403);
-    drain();
+    await drain();
     assert.equal((await call(h, viewer, 'POST', `/api/studio/files/${f}/pages/1/send-back`, { note: 'no' })).status, 403);
     assert.equal((await call(h, checker, 'POST', `/api/studio/files/${f}/pages/1/send-back`, { note: 'Please look again' })).status, 200);
     const job = h.app.db.one<{ job_id: string }>('SELECT job_id FROM doc_pages WHERE file_id=?', f)?.job_id ?? '';
